@@ -1,0 +1,1260 @@
+% !TEX program = xelatex
+% 说明：本文档建议使用 XeLaTeX + BibTeX 编译。
+% 编译顺序：xelatex -> bibtex -> xelatex -> xelatex
+% 本版本为 V4 Final Scope-Locked：在 V3 基础上做最后一次执行层收缩。
+% 1) D_pct 的经验 CDF 固定由 train split 估计，validation/test 只查表，避免 evaluation-set-dependent normalization；
+% 2) Unit probe 增加 candidate-internal incremental probe，presence 只作为必要条件，不再被误当作 QES 机制充分性；
+% 3) Partial-visibility probe 加入 absent-object negative controls 与分桶响应曲线，排除“所有分数随场景完整度一起上涨”的伪相关；
+% 4) B_zero 降级为工程 smoke checkpoint，不进入主表或论文贡献；正式实验只维护 B_full 与 B_partial；
+% 5) 删除 D_rel 与 Local Token Evidence；mixed-coverage 降为 appendix-only robustness；occupancy 默认只缓存、不进入主方法；
+% 6) 方法消融缩减为三项：Global-vs-Unit、Absolute-vs-Gallery-relative、Consensus removal；
+% 7) 保留五个 observation stages，因为它们是同一预处理流程的低成本测量点，并服务 progressive early-decision；
+% 8) 从本版本起原则上只允许删减，不再新增主实验分支，目标仍为 20--24 周闭环投稿。
+
+\documentclass[12pt,a4paper]{ctexart}
+
+\usepackage{geometry}
+\geometry{left=2.5cm,right=2.5cm,top=2.4cm,bottom=2.4cm}
+
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{longtable}
+
+\ifdefined\setmonofont
+  \setmonofont{FreeMono.otf}[Scale=MatchLowercase, BoldFont=FreeMonoBold.otf]
+\fi
+
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.25em}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\emergencystretch}{3em}
+
+\newcommand{\cgeo}{c_{\mathrm{geo}}^{\mathrm{oracle}}}
+\newcommand{\cvis}{c_{\mathrm{vis}}^{\mathrm{oracle}}}
+\newcommand{\Avis}{A_{\mathrm{vis}}^{\mathrm{oracle}}}
+\newcommand{\Dabs}{D_{\mathrm{abs}}^{\mathrm{ann}}}
+\newcommand{\Dpct}{D_{\mathrm{pct}}^{\mathrm{ann}}}
+\newcommand{\qes}{\mathrm{QES}}
+\newcommand{\gt}{i^{\star}}
+
+\title{
+\textbf{部分观测下基于查询证据一致性的选择性文本--三维场景检索研究计划}\\[0.3em]
+\large Selective Text-to-3D Scene Retrieval under Partial Observation with Query-Evidence Consensus
+}
+
+\author{}
+\date{2026 年 9 月}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+文本--三维场景检索（Text-to-3D Scene Retrieval, T3SR）根据自然语言描述从三维场景库中检索目标场景。RoMa、IDeal 和 Struct-Align 分别研究场景级点云--文本匹配、不完整文本查询和零样本结构对齐，但主流 T3SR 评测仍主要基于完整、静态的三维场景。与此同时，3D-Mem、OVI-MAP 与 SceneLM 等工作说明，真实机器人或具身系统中的场景记忆往往由 RGB-D/图像序列逐步构建 \cite{yang2025_3dmem,deng2026ovimap,lilja2026scenelm}。
+
+本研究把问题严格收缩为：
+\begin{quote}
+\textbf{当三维场景只被部分观测时，检索系统能否根据当前可观测证据判断 Top-1 结果是否值得接受，并在证据不足或候选竞争激烈时可靠地拒绝？}
+\end{quote}
+
+研究使用 ScanNet 原始 RGB-D 轨迹、相机位姿和完整重建构造 trajectory-derived partial scenes，并与 SceneDepict-3D2T 文本对齐。完整场景信息只用于\textbf{离线 benchmark 构造与诊断分析}，绝不作为测试时模型输入。离线分析不再把“对象可见”或某个二值象限直接等同于 answerability / model failure，而是连续建模三个可审计因素：\textbf{Object Visibility Sufficiency}、\textbf{absolute object-level gallery ambiguity} 以及\textbf{query-length-adjusted discriminability}。其中绝对候选集合大小保留现实含义，而同长度分位指标用于控制 query object 数 $M$ 带来的机械性判别力增长。核心结论依赖连续条件风险与 error-first audit，2$\times$2 图只作解释性可视化。
+
+方法层面保留轻量 Query-aware Evidence Sufficiency（QES），但增加一个前置硬门槛：在构造 unit consensus 之前，必须先验证 text encoder 对 object unit 确实具有可用语义。具体先用 full-scene object annotations 检验 object-prompt 对 scene presence 的 AUROC/AP，再检验 partial trajectory 上 unit score 是否随真实 object visibility 增长。只有这两项 probe 通过，才计算 gallery-relative unit margin、winner consistency、reciprocal rank 与 consensus，并与全局 retrieval margin / entropy 联合预测当前 Top-1 的可靠性。unit 输入不默认使用孤立名词，而是在 train split 上从少量固定模板中选择一个统一 prompt，测试集不再调参。
+
+预期贡献集中为三点：\textbf{(1) trajectory-derived partial-observation T3SR protocol 与可审计数据链；(2) 控制 query length 后的连续 visibility--ambiguity failure analysis；(3) 经 unit-semantic probe 验证后的 gallery-relative query-evidence consensus 选择性检索与 progressive early-decision 评价。} 目标是在 20--24 周内形成一篇完整投稿。
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% =========================================================
+\section{为什么要缩小原计划}
+
+原计划的核心直觉仍然保留：
+\[
+\text{未观察到证据} \neq \text{观察到反证}.
+\]
+但六个月论文不能同时解决完整语义逻辑、点云补全、时序蒸馏、主动探索和可靠性校准。V4 继续保持 scope lock，并修正 V2 仍存在的四个执行接口：
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{绝对候选判别性与 query 长度分离。} 对象越多，满足全部对象的 gallery candidate set 天然越小，因此 $D_{\rm ann}$ 会机械地随 $M$ 增长。V4 保留实际候选歧义 $\Dabs$，同时新增同长度分位校正 $\Dpct$，不再让“长 query”自动等价于“高判别性”。
+\item \textbf{2$\times$2 象限不再决定课题生死。} 高 visibility + 高 discriminability 右上格可能样本稀少，容易造成假阴性。V4 用连续条件风险和 error-first audit 判断 residual failure 是否存在，2$\times$2 仅保留为读者友好的摘要图。
+\item \textbf{补齐 backbone 时间线。} 明确 $B_{\rm zero}\rightarrow B_{\rm full}\rightarrow B_{\rm partial}$；第 3--4 周必须完成 $B_{\rm full}$，否则第 5 周没有资格做正式 partial degradation 生死实验。
+\item \textbf{先验证 unit embedding，再谈 consensus。} $f_T(\text{``sofa''})$ 对一个主要在完整句子上训练的文本塔可能是 OOD。V4 在 QES 前增加 object-presence probe 与 partial-visibility probe；若接近随机，unit-consensus 方法线立即 No-Go。
+\end{enumerate}
+
+主论文仍明确删除以下高风险方向：
+\begin{enumerate}[label=\arabic*.]
+\item 不做 point cloud completion 或 partial-to-complete semantic hallucination；
+\item 不把 support/contradiction/unknown 三状态语义推理作为投稿必需方法；
+\item 不使用 later-to-earlier progressive KL；
+\item 不做 next-best-view 或 active exploration；
+\item 不把 full-scene-derived coverage / visibility / discriminability 作为推理输入。
+\end{enumerate}
+
+论文的最小闭环调整为：
+\[
+\boxed{
+\begin{aligned}
+&\text{Data-chain audit}+\text{Unit-semantic probes}\\
++{}&\text{Partial-scene protocol}+\text{Continuous failure analysis}\\
++{}&\text{Gallery-relative QES}+\text{Selective / Early decision}
+\end{aligned}
+}
+\]
+
+其中，free/occupied/unknown 空间结构只作为预处理阶段缓存的观测 metadata：RGB-D trajectory 与 camera pose 天然允许构造观测自由空间，而随机删点不具备这类信息。V4 默认不把它作为主方法分支；仅当 validated unit-QES 在第 13 周 No-Go 时，才允许做一次低成本 fallback 检查。
+
+\section{研究背景与相关工作}
+
+\subsection{Text-to-3D Scene Retrieval}
+
+给定自然语言查询 $q\in\mathcal{Q}$ 和包含 $N$ 个三维场景的图库 $\mathcal{P}=\{P_1,\ldots,P_N\}$，T3SR 学习相似度函数 $s(q,P_i)$ 并根据该分数排序图库。RoMa/PointCloud--Text Matching 构建 SceneDepict-3D2T，系统研究场景级点云--文本匹配 \cite{feng2025roma}；IDeal 研究不完整文本 query 的交互式补全 \cite{feng2025ideal}；Struct-Align 关注 zero-shot T3SR 与局部结构对齐 \cite{li2026structalign}。这些工作没有把由真实 RGB-D trajectory 产生的逐步部分场景作为主任务变量。
+
+\subsection{Partial 3D Retrieval 并非新概念：本文的边界}
+
+对象级 partial shape retrieval 已有长期研究历史，相关综述系统总结了“给定部分三维形状，从完整模型库中检索相似对象”的方法与评价 \cite{liu2013partialretrieval}；SHREC'16 也设置了 Partial Shape Queries for 3D Object Retrieval track，对不同部分程度和扫描质量的对象级查询进行评测 \cite{pratikakis2016shrecpartial}。因此本文\textbf{不声称首次研究 partial 3D retrieval}。
+
+本文与该方向的边界在于：
+\begin{quote}
+本文研究的是\textbf{自然语言到室内场景库的跨模态检索}，图库条目来自逐步构建的 scene memory；核心问题不是恢复对象形状，而是判断当前跨场景证据是否足以支持一个可靠检索决策。
+\end{quote}
+
+\subsection{增量三维记忆与开放词汇场景表示}
+
+3D-Mem 研究面向具身探索和推理的增量三维记忆 \cite{yang2025_3dmem}；OVI-MAP 从 streaming RGB-D 和 camera poses 构建开放词汇 instance-semantic map \cite{deng2026ovimap}；SceneLM 进一步研究持续更新的场景语言记忆与 language-grounded retrieval/localization \cite{lilja2026scenelm}。这些工作说明“场景记忆逐步构建”本身不能作为主要创新，本文必须把贡献落在\textbf{cross-scene retrieval reliability under partial observation}。
+
+\subsection{Selective Prediction 与可靠跨模态检索}
+
+选择性分类（classification with a reject option）的经典工作明确研究 coverage 与 risk 的权衡 \cite{elyaniv2010foundations,geifman2017selective}；现代神经网络 calibration 则常用 ECE、Brier 等指标评价概率可靠性 \cite{guo2017calibration}。在跨模态检索中，FUME、Trustworthy Visual-Textual Retrieval 和 Over the Top-1 已经分别从可信学习与检索不确定性角度研究可靠性 \cite{duan2025fume,qin2025trustworthy,gomez2025overtop1}，ACM MM 2025 也已有 reliable 2D--3D retrieval 工作 \cite{yang2025noiserobust2d3d}。
+
+因此本文不能把“加一个 confidence head”本身当作创新。方法贡献必须体现 partial observation 特有的结构：
+\[
+\boxed{\text{query units 在当前 gallery 中是否获得一致且有竞争优势的证据}}
+\]
+而不是只复用 $s_{(1)}$、margin 和 entropy。
+
+\subsection{Free / Occupied / Unknown：真实 trajectory 的额外信息}
+
+经典 occupancy mapping（如 OctoMap）显式区分 occupied、free 与 unknown space \cite{hornung2013octomap}。RGB-D depth 与 camera pose 可以通过 ray casting 标记相机到 depth endpoint 之前的 observed-free voxels、endpoint 邻域的 occupied voxels，以及未被任何射线经过的 unknown voxels。随机 point dropout 无法保留这种观测因果结构。
+
+本文只利用这一事实作为两层价值：
+\begin{enumerate}[label=(\arabic*)]
+\item 数据层：说明 trajectory-derived partial observation 不等价于 random point dropout；
+\item 方法层（可选）：提供 frontier ratio、map-growth rate 等\textbf{可观测的不完整性特征}。
+\end{enumerate}
+本文不把 observed-free space 直接解释为“某个语义对象不存在”；只有在额外知道对象应出现的空间区域时，这类信息才可能升级为真正的语义 contradiction，而该问题超出本篇六个月主线。
+
+\subsection{自然语言语义标注边界}
+
+ScanRefer 与 ReferIt3D 提供 3D 语言 grounding 数据 \cite{chen2020scanrefer,achlioptas2020referit3d}，但 ScanNet 的闭集语义/实例标签与自然语言中的颜色、大小、关系和细粒度名词并不完全一致。OpenLex3D 进一步说明开放词汇 3D 语义远比传统 closed-set 标签丰富 \cite{kassab2025openlex3d}。
+
+因此本研究不强行监督 attribute/relation evidence，而是构造一个可审计的 object-groundable natural-language subset；同时准备 annotation-generated controlled subset 作为数据链失败时的保底分析集，但二者必须分开报告，不能用 controlled query 冒充原始自然语言 benchmark。
+
+
+% =========================================================
+\section{任务定义与严格边界}
+
+\subsection{核心任务}
+
+对于场景 $i$ 的 RGB-D 观测序列
+\[
+F_i^{(1)},F_i^{(2)},\ldots,F_i^{(T)},
+\]
+构造前缀部分场景
+\[
+P_i^{(t)}=\mathrm{Fuse}(F_i^{(1)},\ldots,F_i^{(t)}).
+\]
+图库允许不同场景处于不同观测进度：
+\[
+\mathcal{P}^{(t)}=\{P_1^{(t_1)},P_2^{(t_2)},\ldots,P_N^{(t_N)}\}.
+\]
+给定 query $q$，检索 backbone 输出
+\[
+\hat{i}=\arg\max_i s(q,P_i^{(t_i)}),
+\]
+可靠性模型输出
+\[
+r(q,\mathcal{P}^{(t)})\in[0,1].
+\]
+最终选择性决策为
+\[
+\mathrm{Decision}(q)=
+\begin{cases}
+\mathrm{Accept}\ \hat{i}, & r\ge\tau,\\
+\mathrm{Abstain}, & r<\tau.
+\end{cases}
+\]
+
+\subsection{本文不使用单一“真 answerability”变量}
+
+真实 answerability 同时受对象可见性、属性/关系是否观察到、gallery 中候选相似程度、描述歧义等多种因素影响。本研究不定义一个试图包办全部因素的二值 oracle answerability，而只维护三个\textbf{可审计的离线诊断量}：
+\begin{enumerate}[label=(\arabic*)]
+\item $\cvis(q,t)$：Object Visibility Sufficiency，描述目标场景中可映射 query objects 当前被观察到的程度；
+\item $\Dabs(q)$：Absolute Annotation-level Ambiguity，描述仅依据这些对象语义时，gallery 中实际还剩多少候选；
+\item $\Dpct(q)$：Length-adjusted Discriminability，在相同 object count $M$ 的 queries 内对 $\Dabs$ 做经验分位归一化，用于控制“query 越长，候选越少”的机械效应。
+\end{enumerate}
+
+其中 $\Dabs$ 与 $\Dpct$ 承担不同角色：$\Dabs$ 保留真实检索候选规模的 operational meaning；$\Dpct$ 仅用于控制 query length confounding。V4 不再引入额外的 object-independence 判别量，避免把室内对象共现的强相关结构强行解释成独立边缘偏离。
+
+这些变量均只用于离线诊断，不参与 QES 的 forward() 或 loss；它们也不等价于完整自然语言 answerability。
+
+\subsection{本文明确不做的事情}
+
+为保证六个月闭环，主论文明确不做：
+\begin{enumerate}[label=(\arabic*)]
+\item point cloud completion；
+\item 从 20\% observation “恢复”完整场景语义；
+\item 完整 support/contradiction/unknown 三状态语义推理；
+\item active exploration / next-best-view；
+\item 将 $\cgeo$、$\cvis$、$\Dabs$、$\Dpct$、full-scene feature 等 oracle 信息作为模型输入；
+\item 把 relation/attribute supervision 设为投稿必需项；
+\item 为追求网络复杂度而增加图网络、大模型 parser 或多阶段蒸馏。
+\end{enumerate}
+
+允许的唯一低成本增强是：在构造 RGB-D partial memory 时顺便保存 free/occupied/unknown occupancy metadata；只有主 QES 已经成立后，才测试这些 observable occupancy features 是否进一步改善可靠性。
+
+
+% =========================================================
+\section{核心研究问题与可验证假设}
+
+\subsection{RQ1：trajectory-derived partial observation 是否稳定改变 T3SR？}
+
+研究
+\[
+R@K(c),\qquad c\in\{0.2,0.4,0.6,0.8,1.0\},
+\]
+其中 $c$ 是离线构造 stage，不作为模型输入。
+
+\textbf{H1：} 对至少一个训练充分的可控 backbone，trajectory-derived partial scenes 会在中低 observation stage 造成稳定性能下降，并且其退化模式与同点数 random point dropout 不完全相同。零样本 $B_{\rm zero}$ 只用于 smoke test，正式结论至少依赖 $B_{\rm full}$。
+
+\subsection{RQ2：控制 query length 后，visibility / gallery ambiguity 能解释多少错误？}
+
+V4 不再把 residual failure 定义为某个固定 2$\times$2 象限。对每个 query-stage 样本定义
+\[
+Y_{qt}=\mathbb I[\hat i_{qt}\neq i^\star_q].
+\]
+主分析研究连续条件风险
+\[
+P(Y=1\mid \cvis,\Dabs,M,\text{stage}),
+\]
+并以 $\Dpct$ 替换 $\Dabs$ 做稳健性对照。2$\times$2 visibility--ambiguity 图只用于可视化，不承担 Go/No-Go 结论。
+
+\textbf{H2：} 即使控制 object visibility、absolute gallery ambiguity、query object count $M$ 与 observation stage，仍存在跨多个独立 scenes 反复出现的 residual errors / false-confident errors，而不是仅集中在低可见度、长 query 或少数含糊样本上。
+
+\subsection{RQ3：文本塔的 object-unit 表征是否真的可用？}
+
+在使用任何 unit consensus 之前，先验证 object prompt 对 scene semantics 的最低能力。对 object $o$，以 full-scene annotation 定义
+\[
+y_i^{(o)}=\mathbb I[o\in\mathcal O(P_i^{\mathrm{full}})],
+\]
+并检查
+\[
+a_{o,i}=\cos(f_T(T(o)),z_i)
+\]
+对该标签的 AUROC/AP。随后在包含该对象的 scene trajectory 内检查 unit score 是否随真实 voxel visibility $r_o^{(t)}$ 增长。
+
+\textbf{H3：} 至少一个固定、在 train split 选定的 object prompt 模板能够在 full scenes 上产生显著高于随机的 object-presence signal，并在 partial trajectories 上对 object visibility 具有稳定正相关；否则 QES unit 方法线直接 No-Go。
+
+\subsection{RQ4：gallery-relative unit evidence 是否提供 margin / entropy 之外的新可靠性信号？}
+
+仅在 RQ3 的 probe 通过后，对 query object units 分别计算其对当前 gallery 所有 scenes 的支持分布。关注：
+\begin{enumerate}[label=(\arabic*)]
+\item 每个 unit 是否把同一个 scene 推为 winner；
+\item Top-1 scene 对每个 unit 的相对竞争 margin 是否为正；
+\item 不同 units 的 winner / rank 是否高度分散。
+\end{enumerate}
+
+\textbf{H4：} 在控制全局 Top-1 similarity、margin、entropy 后，unit-level gallery consensus 仍与 retrieval correctness 稳定相关，并能改善 Risk--Coverage。
+
+\subsection{RQ5：progressive observation 是否能带来更早且更稳定的安全决策？}
+
+不训练时序网络，只把同一 query 的 observation sequence 用于评价。
+
+\textbf{H5：} 相比 margin / entropy，QES 能在给定目标风险下以更低 observation cost 首次接受正确结果，并减少错误的早期接受。
+
+\section{数据集与 Progressive Partial-Scene Protocol}
+
+\subsection{基础数据}
+
+主实验使用：
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{ScanNet}：RGB-D video、camera poses、3D reconstruction、semantic/instance annotation \cite{dai2017scannet}；
+\item \textbf{SceneDepict-3D2T}：建立在 ScanNet scenes 上的 scene-level textual descriptions \cite{feng2025roma}；
+\item ScanRefer / ReferIt3D：只辅助语言到对象类别的映射分析，不把 object grounding 任务混入主任务 \cite{chen2020scanrefer,achlioptas2020referit3d}。
+\end{enumerate}
+
+\subsection{Gate 0：在训练任何模型之前打通数据与标注链}
+
+这是六个月计划的第一优先级。第 1--2 周必须验证：
+\begin{enumerate}[label=(\arabic*)]
+\item SceneDepict-3D2T description 能否稳定恢复对应的 ScanNet \texttt{sceneXXXX\_YY}；
+\item SceneDepict 使用的 split 与 ScanNet scene split 如何对应；
+\item official / released RoMa features 与 ScanNet reconstruction 的对应关系是否足够明确；
+\item query object noun 到 ScanNet raw instance label / category 的映射率；
+\item 过滤后的 object-groundable subset 是否仍保有足够 gallery discriminability。
+\end{enumerate}
+
+必须输出一张 Data Health Table：
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Subset & \#Scenes & \#Queries & MapRate & Median $|\mathcal C_{\mathrm{ann}}(q)|$\\
+\midrule
+Full natural queries & -- & -- & -- & --\\
+Object-groundable natural subset & -- & -- & -- & --\\
+Controlled object queries（fallback） & -- & -- & 100\% & --\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+只看 MapRate 不够：如果过滤让 query 变得高度同质，$|\mathcal C_{\mathrm{ann}}(q)|$ 会显著增大，此时必须调整 subset 规则，而不是继续扩大训练。
+
+\subsection{统一坐标系：axisAlignment 是硬性检查项}
+
+ScanNet semantic / instance annotation 与 cleaned reconstruction 使用固定 scene coordinate conventions。若 full mesh 采用 axis-aligned frame，则从 RGB-D pose 反投影得到的世界坐标也必须施加同一个 scene \texttt{axisAlignment} 变换：
+\[
+\tilde{\mathbf x}_w=T_{\mathrm{axis}}T_{wc}^{(t)}
+\begin{bmatrix}\mathbf x_c\\1\end{bmatrix}.
+\]
+
+整个项目只允许一种最终比较坐标系。必须用 1--3 个 scenes 人工叠加检查：partial cloud、full mesh、instance voxels 三者是否重合。未经这一检查，不允许计算任何 visibility label。
+
+\subsection{从真实传感器轨迹构造 partial scenes}
+
+对深度图像素 $(u,v)$，深度为 $d(u,v)$，利用相机内参 $K$ 反投影：
+\[
+\mathbf{x}_c=d(u,v)K^{-1}[u,v,1]^\top.
+\]
+经 camera-to-world pose 与统一的 axis alignment 后累积：
+\[
+P^{(t)}=\bigcup_{k=1}^{t}P(F_k).
+\]
+工程上跳过 invalid pose、限制 depth range、按固定帧间隔采样，并在固定 voxel size 下下采样。
+
+论文措辞使用 \textbf{real sensor trajectory-derived partial observations}，不把 ScanNet 人工扫描轨迹表述成真实机器人主动探索策略。
+
+\subsection{Oracle 几何覆盖率：只用于 stage construction}
+
+将 partial 与 full scene 在同一坐标系和同一 voxel size 下离散化：
+\[
+V_t=\mathrm{Voxel}(P^{(t)}),\qquad
+V_F=\mathrm{Voxel}(P^{\mathrm{full}}),
+\]
+定义
+\[
+\cgeo(t)=\frac{|V_t\cap V_F|}{|V_F|}.
+\]
+目标 stages：
+\[
+\mathcal C=\{0.2,0.4,0.6,0.8,1.0\}.
+\]
+选择最早满足对应 coverage 的 frame prefix。
+
+\textbf{关键规则：}
+\[
+\boxed{\cgeo\ \text{只用于 benchmark construction / analysis，不输入模型。}}
+\]
+
+\subsection{Object-groundable Natural-Language Subset}
+
+对每个 query 提取核心对象词
+\[
+\mathcal O(q)=\{o_1,\ldots,o_M\}.
+\]
+主分析要求：
+\begin{enumerate}[label=(\arabic*)]
+\item 对象词能通过确定性词典 + 人工抽查映射到 ScanNet instance category；
+\item GT full scene 中存在对应实例；
+\item 映射无明显同义/上下位歧义；
+\item 原始自然语言仍保留，不把 relation/attribute 从 query 文本输入中删除；只是 oracle 诊断仅对可映射 object units 建标签。
+\end{enumerate}
+
+统计
+\[
+\mathrm{MapRate}=\frac{\#\text{usable natural queries}}{\#\text{all natural queries}},
+\]
+并对 200 条 query 做人工 audit，记录 object mapping error、描述歧义和明显 noisy correspondence。该 audit rate 由本项目自行报告，不直接套用其他论文的小样本比例。
+
+\subsection{Object Visibility Sufficiency：使用 voxel overlap，不使用点集合交集}
+
+对于 query object $o_m$ 在 GT full scene 中的 instance voxels $V_m^{\mathrm{full}}$，定义当前 partial observation 覆盖到的体素：
+\[
+V_m^{(t)}=V_m^{\mathrm{full}}\cap V_t.
+\]
+对象可见比例：
+\[
+r_m^{(t)}=\frac{|V_m^{(t)}|}{|V_m^{\mathrm{full}}|}.
+\]
+这避免了把不同采样密度的 mesh vertices 与 RGB-D points 做“精确集合交集”的错误记号。
+
+主分析优先保留完整向量 $\{r_m^{(t)}\}$。若需要一个保守的 query-level summary，定义
+\[
+\cvis(q,t)=\min_{m=1,\ldots,M}r_m^{(t)},
+\]
+并仅为 2$\times$2 分组定义
+\[
+\Avis(q,t)=\mathbb I[\cvis(q,t)\ge\tau_v].
+\]
+这里不再引入额外的 $\eta$ 饱和参数。$\tau_v$ 由 train split 预设，并在主文报告敏感性。为检查 query length bias，结果按 $M=1$、$M=2$、$M\ge3$ 分层报告。
+
+\subsection{Annotation-level Gallery Ambiguity：绝对量与长度校正量分开}
+
+只使用 full-scene object annotations 构造与被评测模型独立的候选集合：
+\[
+\mathcal C_{\mathrm{ann}}(q)
+=\{i:\mathcal O(q)\subseteq \mathcal O(P_i^{\mathrm{full}})\}.
+\]
+
+首先保留一个具有直接 operational meaning 的绝对歧义/判别量：
+\[
+\Dabs(q)
+=\frac{\log\left(N/|\mathcal C_{\mathrm{ann}}(q)|\right)}{\log N},
+\qquad 0\le\Dabs\le1.
+\]
+当所有 scenes 都满足 object set 时 $\Dabs\approx0$；当只有 GT scene 满足时 $\Dabs=1$。该量回答“只看这些对象，实际还剩多少 gallery candidates”。
+
+但 $\Dabs$ 会随 query object count $M$ 天然上升，因此不能直接跨不同 $M$ 比较。V4 先在 train split 上固定长度 strata
+\[
+s(M)\in\{M=1,\ M=2,\ M\ge3\},
+\]
+并仅用 train queries 估计经验 CDF：
+\[
+\widehat F^{\mathrm{train}}_{s}(d)
+=\frac{1}{|\mathcal Q^{\mathrm{train}}_s|}
+\sum_{q'\in\mathcal Q^{\mathrm{train}}_s}
+\mathbb I[\Dabs(q')\le d].
+\]
+对 train/validation/test 中任意 query，统一定义
+\[
+\Dpct(q)
+=\widehat F^{\mathrm{train}}_{s(M(q))}\!\left(\Dabs(q)\right).
+\]
+因此 validation/test 不重新估计 CDF，只执行固定查表变换。这样 $\Dpct\in[0,1]$ 的含义在不同 evaluation split 上保持一致，同时避免精确 $M=4,5,\ldots$ 样本过少造成经验 CDF 不稳定。
+
+后续所有“判别性/歧义”结论必须说明使用的是 $\Dabs$ 还是 train-referenced $\Dpct$。二值 high/low 切分仅用于画图，不再决定 residual failure 是否存在。
+
+\subsection{Mixed-Coverage Gallery：仅作附录稳健性}
+
+主实验使用统一 observation stage，便于解释 visibility 与 progressive trends。只有主结果已经稳定且时间允许时，附录增加一次 heterogeneous gallery：
+\[
+c_i\sim\mathcal D_C.
+\]
+该实验最多占一张附录图/表，用于检查 QES 是否依赖“所有 scenes 同样稀疏”的理想化条件；它不进入 Go/No-Go、主方法或六个月关键路径。
+
+\subsection{Free / Occupied / Unknown metadata：现在存，方法后测}
+
+在生成 partial scene 时，利用每帧 depth ray 顺便维护 sparse occupancy：
+\[
+O_t(x)\in\{\mathrm{free},\mathrm{occupied},\mathrm{unknown}\}.
+\]
+这一步与经典 occupancy mapping 一致 \cite{hornung2013octomap}。建议至少保存：observed free voxels、occupied voxels、frontier voxels、相邻 stage 的新增观测体素数。主方法不依赖这些量；但一旦重新处理全部 RGB-D 很昂贵，因此在数据预处理阶段顺手缓存，后续只需低成本测试 observable incompleteness features。
+
+\subsection{Controlled Object-Query Fallback}
+
+如果 natural-language MapRate 过低或过滤后 $|\mathcal C_{\mathrm{ann}}|$ 大幅上升，构造一个\textbf{单独报告}的 controlled subset：根据 ScanNet instance annotations 选取具有给定 candidate count 的 object combinations，并用固定模板生成文本，例如
+\begin{quote}
+``a room containing a sofa, a table, and a bookshelf''.
+\end{quote}
+该 subset 的作用是做机制验证和保底 benchmark，不取代 SceneDepict-3D2T natural-language 主结果。
+
+
+% =========================================================
+\section{Baseline 与工程路线}
+
+\subsection{Baseline 1：RoMa Full-Scene Reference}
+
+优先跑通 RoMa full-scene evaluation，保存 query--gallery similarity matrix 与官方指标 \cite{feng2025roma}。RoMa partial feature extraction 设置\textbf{两周工程截止线}；若无法可靠恢复其预处理流程，不继续逆向，把 RoMa 保留为 full-scene reference。
+
+\subsection{Baseline 2：可控 Dual Encoder，明确三个状态}
+
+主实验维护一个完全可控的 3D/text dual encoder，可使用公开 point-cloud backbone 并视算力采用 ULIP 类预训练初始化 \cite{xue2023ulip}：
+\[
+z_q=f_T(q),\qquad z_i=f_P(P_i^{(t)}),\qquad
+s_i=\cos(z_q,z_i).
+\]
+
+正式论文只维护两个训练状态：
+\begin{enumerate}[label=(\arabic*)]
+\item $B_{\mathrm{full}}$：在完整 SceneDepict scenes 上训练/微调，\textbf{必须在第 4 周结束前产生固定 checkpoint}，用于正式测量 partial observation distribution shift；
+\item $B_{\mathrm{partial}}$：从 $B_{\mathrm{full}}$ 初始化，再用随机采样的真实 trajectory stages 做普通 contrastive fine-tuning，不使用 full future feature、oracle coverage 或 privileged numeric input。
+\end{enumerate}
+
+工程上允许使用一个冻结预训练 checkpoint $B_{\mathrm{zero}}$ 做 pipeline / prompt smoke test，但它\textbf{不进入主表、不承担论文结论，也不视为第三个正式 backbone 状态}。
+QES 实验时冻结 backbone。正式 partial degradation / false-confidence 结论至少基于 $B_{\mathrm{full}}$，并用 $B_{\mathrm{partial}}$ 检查 reliability 问题是否在 partial-aware training 后仍然存在。
+
+\subsection{第 4 周 Backbone Gate}
+
+在 full-scene validation 上，$B_{\mathrm{full}}$ 必须表现为一个正常可用的 retrieval model，而不是接近 random / trivial baseline。若 full-scene retrieval 本身尚未稳定，不允许把后续 partial performance degradation 解释为新的 failure mode，应先修 backbone 或数据。
+
+\subsection{可靠性 Baselines}
+
+至少比较：
+\begin{enumerate}[label=\arabic*.]
+\item Top-1 similarity；
+\item Top1--Top2 margin；
+\item softmax entropy；
+\item Temperature Scaling \cite{guo2017calibration}；
+\item Over-the-Top-1 风格 uncertainty baseline（若接口允许）\cite{gomez2025overtop1}；
+\item QES：gallery-relative unit evidence + retrieval statistics。
+\end{enumerate}
+
+FUME 与 Trustworthy Visual-Textual Retrieval 主要作为 related work 与设计参考，不强制迁移其完整训练框架 \cite{duan2025fume,qin2025trustworthy}。
+
+\section{六周内必须完成的“生死实验”}
+
+\subsection{生死实验 0：数据链是否成立}
+
+在模型创新之前先回答：
+\begin{enumerate}[label=(\arabic*)]
+\item description $\leftrightarrow$ ScanNet scene ID 是否稳定；
+\item object mapping 是否达到可用比例；
+\item object-groundable filtering 是否显著破坏 gallery ambiguity / discriminability；
+\item partial / full / instance annotation 是否在同一 axis-aligned coordinate frame；
+\item 200-query audit 是否显示标签噪声可控。
+\end{enumerate}
+任何一项失败都先修数据，不进入 QES。
+
+\subsection{实验 0.5：Unit-Semantic Probe Gate（优先于 consensus）}
+
+这是 QES 方法线的最低成本前置门槛。V4 把 probe 拆成三个互补问题：\textbf{对象语义是否存在、对 partial visibility 的响应是否具有对象特异性、以及在 annotation-matched hard candidates 内 unit structure 是否仍提供增量信号}。三者都只在 train/validation 上用于方法决策，test 不参与 prompt 选择。
+
+对每个可映射 object $o$，full-scene presence label 为
+\[
+y_i^{(o)}=\mathbb I[o\in\mathcal O(P_i^{\mathrm{full}})].
+\]
+测试一个预先固定的小模板集合，例如
+\begin{align*}
+T_1(o)&=o,\\
+T_2(o)&=\text{``a }o\text{''},\\
+T_3(o)&=\text{``a room containing a }o\text{''},\\
+T_4(o)&=\text{``there is a }o\text{ in the room''}.
+\end{align*}
+
+\textbf{Probe A：Full-scene object presence（必要但不充分）。}
+对
+\[
+a_{o,i}=\cos(f_T(T(o)),z_i)
+\]
+计算 per-object AUROC/AP 与 macro average。该 probe 只回答“object prompt 是否至少携带对象存在语义”，不能证明它能在多个都含该对象的 scenes 之间识别 GT。若主要高频对象整体接近随机，则 unit-QES 直接 No-Go。
+
+\textbf{Probe B：Object-specific partial visibility response。}
+对包含 object $o$ 的 scene $i$，计算各 stage 的 $a_{o,i}^{(t)}$ 与 voxel visibility $r_{o,i}^{(t)}$。同时从该 scene 完整标注中采样 $K$ 个不存在的对象
+\[
+o^-_k\notin\mathcal O(P_i^{\mathrm{full}}),
+\]
+构造负对照校正分数
+\[
+\Delta a_{o,i}^{(t)}
+=a_{o,i}^{(t)}-
+\frac1K\sum_{k=1}^{K}a_{o^-_k,i}^{(t)}.
+\]
+主检验使用 within-scene/object 的
+\[
+\rho_{o,i}=\mathrm{Spearman}\!\left(\Delta a_{o,i}^{(t)},r_{o,i}^{(t)}\right),
+\]
+并跨 scene/object 做 cluster bootstrap。同时必须画 visibility bins 下的 $\Delta a$ 响应曲线，避免真实但非单调/饱和的响应被单个 Spearman 压成“无信号”。如果真实对象与 absent-object controls 的响应没有稳定差异，则 Probe B 不通过。
+
+\textbf{Probe C：Candidate-internal incremental unit signal。}
+Presence 很强仍可能无法解决 retrieval 最困难的情况：多个 candidates 都满足 query objects。对满足
+\[
+|\mathcal C_{\mathrm{ann}}(q)|\ge2
+\]
+的 train/validation queries，在 annotation-matched candidate set 内计算各 candidate 的聚合 unit compatibility
+\[
+\bar a_i(q)=\frac1M\sum_{m=1}^{M}\tilde a_{m,i},
+\]
+并报告
+\[
+\mathrm{PairAcc}_{\mathrm{unit}}
+=\Pr\!\left[
+\bar a_{i^\star}(q)>\bar a_j(q)
+\mid
+j\in\mathcal C_{\mathrm{ann}}(q)\setminus\{i^\star\}
+\right].
+\]
+这里不要求\textbf{单个} object unit 独立识别 GT；检验的是联合 unit structure 在 hard candidate set 内是否仍有非随机结构。作为更直接的增量检查，再比较固定 global retrieval score 与加入 unit summary 后的 candidate-pair discrimination；若 unit structure 对 hard candidates 完全没有增量信息，则后续 consensus 机制缺乏依据。
+
+\textbf{Prompt 选择规则。} $T^\star$ 只在 train split 上从上述固定模板中选择：先剔除 Probe A/B 明显无效的模板，再在剩余模板中优先选择 Probe C candidate-internal signal 更稳定者。模板集合、选择规则和阈值在查看 test 结果前冻结；validation/test 不重新选择模板。
+
+工程 smoke test 可在第 2--3 周用 $B_{\mathrm{zero}}$ 预跑，但只用于检查代码和淘汰明显无效模板；第 4 周 $B_{\mathrm{full}}$ 完成后必须重新执行 A/B/C，正式方法决策仅以 $B_{\mathrm{full}}$ 为准。
+
+\subsection{实验 1：Performance--Observation Curve}
+
+对 $c\in\{20,40,60,80,100\}\%$ 报告
+\[
+R@1,\ R@5,\ R@10,
+\]
+并比较 trajectory-derived partial scenes 与同点数 random dropout。仅有性能下降不等价于“模型失败”，它只确认 partial observation 改变了任务难度。正式曲线至少使用 $B_{\mathrm{full}}$。
+
+\subsection{实验 2：Continuous Conditional Risk + Error-First Audit}
+
+不再先切“高 visibility + 高 discriminability”再数错误。对所有 query-stage 样本定义
+\[
+Y_{qt}=\mathbb I[\hat i_{qt}\neq i_q^\star],
+\]
+拟合简单可解释的条件风险模型，例如：
+\[
+\mathrm{logit}\,P(Y=1)
+=\beta_0+f_1(\cvis)+f_2(\Dabs)+\beta_M M+\beta_t\,\mathrm{stage},
+\]
+其中 $f_1,f_2$ 可用分桶或低自由度 spline；稳健性分析中用 $\Dpct$ 替换 $\Dabs$。
+
+同时从\textbf{全部错误样本}出发做 error-first audit：报告其 $\cvis$、$\Dabs$、$\Dpct$、$M$、stage、confidence 分布和独立 scene 数；再做按 $M$/stage 匹配或分层的正确样本对照。目标不是证明错误“富集在高 $D$”，而是判断 residual errors 是否在控制这些可解释因素后仍稳定存在。
+
+\subsection{实验 3：False Confidence}
+
+定义
+\[
+m=s_{(1)}-s_{(2)},\qquad
+H(q)=-\sum_i p_i\log p_i.
+\]
+重点比较控制 $\cvis$、$M$、$\Dabs/\Dpct$ 后 wrong vs. correct 的 margin/entropy 分布，并统计 residual false-confident errors 是否跨多个独立 scenes 重复出现。2$\times$2 heatmap 只作可视化摘要，不作为唯一证据。
+
+\subsection{实验 4：Unit-Consensus Signal Test}
+
+只有 Probe A/B/C 通过后才执行。在不训练新 reliability 网络的情况下，对每个 object unit 计算整个 gallery 的 scene-level score，检查：
+\begin{enumerate}[label=(\arabic*)]
+\item 正确 vs. 错误样本的 unit winner consensus 是否显著不同；
+\item top candidate 的 per-unit relative margins 是否在错误样本上更分散；
+\item 在匹配相近 global margin、$M$ 与 stage 的样本中，上述差异是否仍存在。
+\end{enumerate}
+如果这些 query-unit structure features 与 correctness 基本无关，则 QES unit 方法线 No-Go；不再追加 local-token、relation graph 或复杂 attention。occupancy 只允许作为一次性 fallback 检查。
+
+\subsection{Go / No-Go 标准}
+
+\textbf{Go-A：} 数据链稳定，natural object-groundable subset 的 scene/query 数足够，过滤后 $|\mathcal C_{\mathrm{ann}}|$ 没有恶化到失去检索意义。
+
+\textbf{Go-B：} $B_{\mathrm{full}}$ 在 full-scene validation 上是正常可用的 retrieval model，并且 trajectory partial scenes 对其造成稳定、非随机删点等价的退化。
+
+\textbf{Go-C：} Unit Probe A/B/C 均给出可重复信号：object prompt 具有 presence semantics，visibility response 明显强于 absent-object controls，并且 annotation-matched hard candidates 内存在非随机的联合 unit incremental signal；否则 unit-QES No-Go。
+
+\textbf{Go-D：} 在连续条件风险 / error-first audit 中，控制 visibility、absolute ambiguity、$M$ 与 stage 后，仍有跨多个独立 scenes 的 residual false-confident errors，且置信区间足以支持进一步 reliability 分析。
+
+\textbf{Go-E：} unit-consensus / relative-margin 至少一个指标在 matched global-margin、$M$、stage 条件下仍与 correctness 有稳定关系。
+
+满足以下任一情况则 Pivot / Stop：
+\begin{enumerate}
+\item SceneDepict--ScanNet 映射或 annotation alignment 无法可靠建立；
+\item $B_{\mathrm{full}}$ 在完整场景上本身不可用；
+\item object presence probe 接近随机、visibility response 不优于 absent-object controls，或 candidate-internal unit signal 接近随机；
+\item residual error 只集中在低 visibility / 高 ambiguity / 少数含糊 scenes，控制后基本消失；
+\item unit-level gallery-relative evidence 没有额外信号；
+\item 第 6 周仍没有可重复的 partial-scene evaluation pipeline。
+\end{enumerate}
+
+\section{核心方法：Query-aware Evidence Sufficiency（QES）}
+
+\subsection{设计原则}
+
+QES 不尝试恢复未观察区域，也不使用 oracle visibility/discriminability。它只估计：
+\[
+\boxed{\text{当前 Top-1 是否同时获得多个 query units 的一致且有竞争优势的支持？}}
+\]
+关键变化是把 evidence 从\textbf{绝对分数}改成\textbf{gallery-relative structure}，并且只有 Unit Probe A/B/C 通过后才允许使用 unit features。
+
+\subsection{Query Object Units}
+
+从 query 中抽取 object units
+\[
+U_q=\{u_1,\ldots,u_M\}.
+\]
+例如
+\[
+q=\text{``a room with a sofa beside a window''}
+\]
+第一版 evidence units 只使用 $\{\text{sofa},\text{window}\}$；原始完整 query 仍用于主 retrieval backbone，``beside'' 不从检索 query 中删除，只是不对它构造 oracle object visibility label。
+
+\subsection{Prompt-validated MVP：scene embedding 上的 unit--gallery scores}
+
+V4 不默认把孤立名词直接送入 text tower。先按前述 probe，在 train split 的固定模板集合中选择统一 prompt $T^\star$；test split 固定不变。对每个 unit 使用
+\[
+z_{u_m}=f_T(T^\star(u_m)),
+\]
+并与缓存的每个 scene embedding 计算
+\[
+a_{m,i}=\cos(z_{u_m},z_i).
+\]
+这一步不需要重新训练 3D encoder，也不需要局部 patch supervision，但它的合法性依赖 object-presence AUROC/AP 与 partial-visibility sensitivity 已经通过 Gate。
+
+由于不同 object word 的 score scale 可能不同，对每个 unit 在当前 gallery 内标准化：
+\[
+\tilde a_{m,i}=\frac{a_{m,i}-\mu_m}{\sigma_m+\epsilon},
+\]
+其中 $\mu_m,\sigma_m$ 由该 unit 对当前 gallery 的 scores 计算；同时用 percentile / rank normalization 做稳健性对照。
+
+\subsection{Gallery-relative Unit Evidence}
+
+令全局 retrieval Top-1 为 $\hat i$。对 unit $m$ 定义：
+\[
+w_m=\arg\max_i \tilde a_{m,i},
+\]
+即该 unit 单独最支持的 scene；以及 top candidate 的 unit-level competitive margin：
+\[
+g_m=\tilde a_{m,\hat i}-\max_{i\neq\hat i}\tilde a_{m,i}.
+\]
+进一步定义 unit consensus：
+\[
+C(q)=\frac{1}{M}\sum_{m=1}^{M}\mathbb I[w_m=\hat i],
+\]
+以及 top candidate 在各 unit 排名中的平均 reciprocal rank：
+\[
+R_{\mathrm{unit}}(q)=\frac{1}{M}\sum_{m=1}^{M}\frac{1}{\mathrm{rank}_m(\hat i)}.
+\]
+还可计算 winner dispersion / entropy $H_w$，衡量多个 units 是否分别指向完全不同的 scenes。
+
+最终 query-evidence features 为
+\[
+\phi_{\mathrm{unit}}=
+[\mathrm{mean}(g_m),\min(g_m),\mathrm{std}(g_m),C(q),R_{\mathrm{unit}}(q),H_w,M].
+\]
+这些量无法由单一 $s_{(1)}$、global margin、entropy 完全推出，是 QES 相比普通 calibration baseline 的核心额外信息。
+
+\subsection{Retrieval-Distribution Features}
+
+同时使用
+\[
+\phi_{\mathrm{ret}}=[s_{(1)},\ s_{(1)}-s_{(2)},\ H(p)].
+\]
+最终
+\[
+\phi=[\phi_{\mathrm{unit}},\phi_{\mathrm{ret}}].
+\]
+
+\subsection{Reliability Head：保持极轻}
+
+主版本只预测当前 Top-1 correctness：
+\[
+r=\sigma(h_{\theta}(\phi)),
+\qquad
+ y_{\mathrm{corr}}=\mathbb I[\hat i=\gt].
+\]
+优先比较 logistic regression 与两层 MLP。损失只用
+\[
+\mathcal L_{\mathrm{QES}}=\mathrm{BCE}(r,y_{\mathrm{corr}}).
+\]
+
+\textbf{主方法不使用 $\cvis$、$\Dabs$、$\Dpct$ 作为训练标签或输入。} 这些 oracle variables 完全属于 benchmark analysis 层，避免 privileged-supervision 和 leakage 争议。
+
+\subsection{唯一方法 fallback：Observable Occupancy Features（默认不进入主实验）}
+
+数据预处理阶段仍缓存 free/occupied/unknown map，因为重跑 RGB-D ray casting 成本较高；但 V4 默认不把 occupancy 作为第二条方法分支。如果 validated unit-QES 在第 13 周 No-Go，才允许用已缓存统计做一次低成本 fallback：
+\[
+\phi_{\mathrm{occ}}=
+[\rho_{\mathrm{frontier}},\ \rho_{\mathrm{free}},\ \Delta V_{\mathrm{obs}},\ \Delta V_{\mathrm{occ}}].
+\]
+这些量只描述“当前地图还有多少未知/仍在快速增长”，不直接判断某个对象不存在。若一次性 fallback 仍不能改善固定 coverage risk，则方法线停止，不继续扩展 semantic contradiction 或新的网络分支。
+
+\subsection{Selective Retrieval}
+
+测试时：
+\[
+\mathrm{Decision}(q)=
+\begin{cases}
+\mathrm{Accept}\ \hat{i}, & r\ge\tau,\\
+\mathrm{Abstain}, & r<\tau.
+\end{cases}
+\]
+本文只声称“当前结果是否应被接受”，不声称系统知道下一步应该去哪里观察。
+
+\subsection{投稿必需版与 scope lock}
+
+\textbf{投稿必需版：}
+\[
+\boxed{
+\begin{aligned}
+&B_{\mathrm{full}}/B_{\mathrm{partial}}+\text{Validated Unit Prompts}\\
++{}&\text{Gallery-relative Unit Evidence}+\text{Small Reliability Head}
+\end{aligned}
+}
+\]
+
+\textbf{V4 Final Scope-Lock：}主文不再增加 optional method branch。occupancy 仅是 QES No-Go 时的一次性 fallback；attribute units、relation contradiction、local-token alignment、第二数据集、active exploration 均明确排除。五个 observation stages 保留，因为它们来自同一预处理流程且直接服务 progressive analysis，不视为独立方法分支。
+
+\section{评价指标}
+
+\subsection{标准检索指标}
+
+对每个 observation stage 报告
+\[
+R@1,\quad R@5,\quad R@10.
+\]
+同时报告 full natural query set 与 object-groundable natural subset，避免只在被过滤的“容易样本”上得出结论。
+
+\subsection{Continuous Visibility--Ambiguity Risk Surface}
+
+主分析不再报告单一 $R@1_{\mathrm{ans}}/R@1_{\mathrm{unans}}$，也不让 2$\times$2 象限决定结论。改为：
+\begin{enumerate}[label=(\arabic*)]
+\item $P(\mathrm{correct}\mid \cvis,\Dabs)$ 的二维分桶热力图；
+\item 在每个 $M$ 层内使用 $\Dpct$ 的 risk curve / heatmap；
+\item false-confidence rate 随 $\cvis,\Dabs/\Dpct$ 的连续变化；
+\item 2$\times$2 visibility--ambiguity 图仅作为易读摘要；
+\item error-first audit：从所有错误出发报告其 visibility、ambiguity、$M$、stage、confidence 和独立 scene 数。
+\end{enumerate}
+\subsection{Selective Retrieval：固定 Coverage 风险作为主指标}
+
+按照 selective prediction \cite{elyaniv2010foundations,geifman2017selective}，定义接受比例 $\mathrm{Coverage}_{\mathrm{sel}}$ 与被接受样本错误率 $\mathrm{Risk}$。主表优先报告：
+\[
+\mathrm{Risk}@50\%\mathrm{Coverage},
+\qquad
+\mathrm{Risk}@70\%\mathrm{Coverage},
+\]
+并同时报告整条 Risk--Coverage 曲线与
+\[
+\mathrm{AURC}_{\mathrm{risk}}.
+\]
+固定 coverage 风险比单纯 ECE 更直接回答“若系统只接受最有把握的一部分 query，错误率能降到多少”。
+
+\subsection{Calibration：secondary metrics}
+
+报告
+\[
+\mathrm{ECE},\qquad \mathrm{Brier\ Score}
+\]
+作为辅助指标 \cite{guo2017calibration}，但不把小幅 ECE 差异作为论文核心结论。
+
+\subsection{Progressive Stability}
+
+对同一 query 的 stage sequence $t=1,\ldots,T$，定义 Top-1 翻转次数：
+\[
+N_{\mathrm{flip}}(q)=\sum_{t=1}^{T-1}\mathbb I[\hat y_t\neq\hat y_{t+1}],
+\]
+以及稳定正确阶段：
+\[
+t_{\mathrm{stable}}(q)=
+\min\{t:\hat y_k=y_q,\ \forall k\ge t\}.
+\]
+这些指标只评价检索决策随证据累积是否稳定，不要求训练 temporal model。
+
+\subsection{Early Decision：给定目标风险的 Observation Cost}
+
+在 validation set 上选择全局阈值 $\tau_\epsilon$，使 selective risk 接近目标 $\epsilon$。测试时按 trajectory stage 依次评估，定义首次接受阶段：
+\[
+t_{\mathrm{accept}}^{\epsilon}(q)
+=\min\{t:r_t(q)\ge\tau_\epsilon\},
+\]
+若始终拒绝则记为 $T+1$。报告：
+\begin{enumerate}[label=(\arabic*)]
+\item 实际 test risk；
+\item 最终接受率；
+\item 平均首次接受 observation coverage / stage，即 $\mathrm{ObsCost}@\epsilon$。
+\end{enumerate}
+这直接对应“在保持给定错误率时，系统平均要观察多少才敢做决定”。
+
+
+% =========================================================
+\section{实验设计与消融}
+
+\subsection{主表 0：Data Health}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Subset & \#Scenes & \#Queries & MapRate & Median $|\mathcal C_{\mathrm{ann}}|$ & Audit Ambig.\\
+\midrule
+Full natural & -- & -- & -- & -- & --\\
+Object-groundable natural & -- & -- & -- & -- & --\\
+Controlled fallback & -- & -- & 100\% & -- & --\\
+\bottomrule
+\end{tabular}
+\caption{数据链健康度；过滤不能只提高 MapRate 而显著牺牲 gallery ambiguity / discriminability。}
+\end{table}
+
+同时报告 $M$ 分布，以及 $\Dabs$ 在不同 $M$ 下的分布，直观看到 query length 与绝对候选判别性的耦合。
+
+\subsection{前置验证表：Unit-Semantic Probes}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Backbone / Prompt & Presence AUROC/AP & Neg.-ctrl. Visibility & Candidate PairAcc & Pass?\\
+\midrule
+$B_{\mathrm{full}}$ + $T^\star$ & -- & -- & -- & --\\
+\bottomrule
+\end{tabular}
+\caption{A/B/C 三个 unit probes。$B_{\mathrm{zero}}$ 只做工程 smoke test，不进入论文主表。}
+\end{table}
+
+\subsection{主表 1：不同 observation stage 的检索性能}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lccccc}
+\toprule
+Method & 20\% & 40\% & 60\% & 80\% & 100\%\\
+\midrule
+RoMa Full Reference & -- & -- & -- & -- & --\\
+$B_{\mathrm{full}}$ & -- & -- & -- & -- & --\\
+$B_{\mathrm{partial}}$ & -- & -- & -- & -- & --\\
+\bottomrule
+\end{tabular}
+\caption{不同 observation stage 下的 R@1；同表另附 R@5/R@10。正式 partial-degradation 结论至少基于 $B_{\mathrm{full}}$。}
+\end{table}
+
+\subsection{主图 1：Conditional Risk Surface + Error-First Audit}
+
+主图使用 $\cvis\times\Dabs$ 的 correctness / false-confidence surface，并在相同 $M$ 内用 $\Dpct$ 做校正版本。图旁报告错误样本的独立 scene 数、$M$/stage 分布以及 matched-control 结果。2$\times$2 象限图放作摘要，不作为 Go/No-Go 的唯一依据。
+
+\subsection{主表 2：Selective Retrieval}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Confidence Method & Risk@50$\downarrow$ & Risk@70$\downarrow$ & Risk-AUC$\downarrow$ & ObsCost@Risk$\epsilon$$\downarrow$\\
+\midrule
+Top-1 Similarity & -- & -- & -- & --\\
+Margin & -- & -- & -- & --\\
+Entropy & -- & -- & -- & --\\
+Temperature Scaling & -- & -- & -- & --\\
+Over-the-Top-1 style & -- & -- & -- & --\\
+QES (Validated Unit Consensus) & -- & -- & -- & --\\
+\bottomrule
+\end{tabular}
+\caption{选择性检索与渐进式早停；ECE/Brier 放辅助表。}
+\end{table}
+
+\subsection{必要消融：只保留三项}
+
+主方法消融固定为三项，不再扩张：
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{Global vs. Unit Evidence}：$\phi_{\mathrm{ret}}$ vs. $\phi_{\mathrm{ret}}+\phi_{\mathrm{unit}}$，回答 unit evidence 是否提供额外可靠性信息；
+\item \textbf{Absolute vs. Gallery-relative}：原始 $a_{m,i}$ 统计 vs. gallery-normalized margin/rank，回答“相对竞争结构”是否必要；
+\item \textbf{Consensus removal}：完整 QES vs. 去掉 $C(q)$ / winner-consensus 核心量，回答跨 unit 一致性是否真正贡献。
+\end{enumerate}
+
+以下内容\textbf{不再称为方法消融}：$B_{\mathrm{full}}$ vs. $B_{\mathrm{partial}}$ 是 backbone robustness；$\Dabs$/$\Dpct$ 与 $M$ 是统计稳健性；natural vs. controlled 是 dataset robustness；mixed-coverage 仅附录；prompt 比较属于前置 probe。V4 不允许新增第四项主方法消融。
+
+\section{统计显著性与数据泄漏控制}
+
+\subsection{Paired Scene-Cluster Bootstrap}
+
+同一 ScanNet scene 可能对应多个 descriptions/stages，query 不是独立样本。所有方法差异使用\textbf{paired scene-cluster bootstrap}：
+\begin{enumerate}
+\item 以 scene 为 cluster 有放回采样；
+\item 同一 bootstrap replicate 中，所有方法使用完全相同的 sampled scenes；
+\item 被抽到的 scene 携带其全部 queries/stages；
+\item 重复 $B=1000$ 次；
+\item 直接对方法差值构造 95\% CI，而不是比较两条独立 CI 是否重叠。
+\end{enumerate}
+
+主要比较：
+\[
+\Delta \mathrm{Risk}@50,
+\quad
+\Delta \mathrm{Risk}@70,
+\quad
+\Delta \mathrm{AURC}_{\mathrm{risk}},
+\quad
+\Delta \mathrm{ObsCost}@\epsilon.
+\]
+ECE/Brier 的显著性只做 secondary analysis。
+
+\subsection{连续条件风险优先于硬阈值象限}
+
+$\tau_v$ 或任何 high/low discriminability threshold 只用于可视化摘要。核心 failure analysis 优先使用连续模型：
+\[
+\mathrm{logit}\,P(Y=1)
+=\beta_0+f_1(\cvis)+f_2(\Dabs)+\beta_M M+\beta_t\,\mathrm{stage}.
+\]
+为避免同时放入高度相关的绝对量和长度校正量造成解释困难，稳健性模型使用 $\Dpct$ \textbf{替换} $\Dabs$，而不是把二者机械地一起塞入同一个回归。若结论只在极窄阈值区间或某个单一模型设定下成立，必须视为脆弱结果。
+
+\subsection{Error-First Audit：从错误出发，而不是先把样本切空}
+
+对所有错误样本，先报告：
+\[
+\cvis,\quad \Dabs,\quad \Dpct,\quad M,\quad \mathrm{stage},\quad \mathrm{confidence},\quad \mathrm{scene\ id}.
+\]
+重点检查错误是否跨多个独立 scenes 重复出现，还是集中于少数含糊/错误标注 queries。再进行按 $M$、stage、相近 $\cvis$ 匹配/分层的正确样本对照。这里不要求“错误样本的 discriminability 必须高于正确样本”；真正的问题是控制可见性、query length 与 gallery ambiguity 后 residual false confidence 是否仍然存在。
+
+\subsection{Query Length 与 Discriminability Confounding}
+
+object-groundable filtering 可能让长 query 更难满足 visibility，同时 $\Dabs$ 会随 $M$ 机械上升。必须：
+\begin{enumerate}[label=(\arabic*)]
+\item 报告 $M$ 的分布；
+\item 按 $M=1,2,\ge3$ 分层报告 $\Dabs$ 与 error rate；
+\item 使用 $\Dpct=\widehat F_M(\Dabs)$ 做跨长度校正；
+\item 同时报 full natural query set 的标准 retrieval 结果；
+\item 报告过滤前后的 $|\mathcal C_{\mathrm{ann}}|$ 分布。
+\end{enumerate}
+
+\subsection{Unit Probe 的统计原则}
+
+Probe A 以 object 为语义单位，同时报告 per-object AUROC/AP 与 macro average，避免 chair/table 等高频类别主导结果。Probe B 必须使用 absent-object negative controls，并在同一 scene/object trajectory 内计算校正后的 visibility response；跨 scene 汇总使用 cluster bootstrap。Probe C 只在 $|\mathcal C_{\mathrm{ann}}(q)|\ge2$ 的 hard-candidate queries 上统计 candidate-pair signal，并按 scene 做 paired/cluster bootstrap。三个 probe 的模板选择和判据均由 train split 固定，test 只做一次最终评估。
+
+\subsection{严格防止 Oracle Leakage}
+
+代码层面把数据分成：
+\begin{verbatim}
+model_inputs/
+    current_partial_scene
+    query
+    retrieval_scores
+    validated_unit_gallery_scores
+    optional_current_occupancy_stats
+
+oracle_eval_only/
+    full_scene
+    geo_coverage
+    object_visibility_voxels
+    visibility_sufficiency
+    abs_annotation_ambiguity
+    length_adjusted_discriminability
+    audit_flags
+\end{verbatim}
+
+主 QES 的 forward() 和 loss 都不能读取 \texttt{oracle\_eval\_only/}。Unit prompt 模板只允许按 train split 上预先固定的 Probe A/B/C 规则选择一次，不能根据 validation/test retrieval 或 risk 指标反复挑模板。
+
+\subsection{Natural Query Label Audit}
+
+对至少 200 条 natural queries 做人工 audit：description 是否真的对应 GT scene、核心对象词映射是否合理、是否存在明显含糊/错配。主结果报告全量与 audit-clean subset；如果两者差异巨大，应把 label noise 明确写入限制，而不是通过重新定义 GT 来隐藏。
+
+\section{工程与算力控制}
+
+本版本的主要成本来自数据链，而不是 QES：
+\begin{enumerate}
+\item ScanNet RGB-D trajectory 解析、axis alignment 与 partial cloud / occupancy 预处理；
+\item object instance voxels 与 visibility labels；
+\item $B_{\mathrm{full}}$ full-scene fine-tuning 与 $B_{\mathrm{partial}}$ partial-aware fine-tuning；$B_{\mathrm{zero}}$ 仅是无需训练的 smoke checkpoint；
+\item gallery similarity matrix 与 unit--gallery score matrix 缓存。
+\end{enumerate}
+
+QES 只训练 logistic regression / 小 MLP，额外算力很低。推荐缓存：
+\begin{verbatim}
+scene_features[scene_id][stage]
+query_features[query_id]
+unit_features[query_id][unit]
+similarity_matrix[stage_or_mixed]
+unit_gallery_scores[query_id][unit][scene]
+occupancy_stats[scene_id][stage]   # optional
+\end{verbatim}
+
+工程顺序：
+\begin{enumerate}
+\item 先验证 3 scenes 的坐标系；
+\item 再做 20 scenes 的 partial/visibility prototype；
+\item 第 2--3 周可用 $B_{\mathrm{zero}}$ 预跑 probe 脚本，只验证工程链和明显无效模板；
+\item 第 3--4 周在 GPU 上训练 $B_{\mathrm{full}}$，同时 CPU 侧扩展 partial/visibility pipeline；
+\item 第 4 周用 $B_{\mathrm{full}}$ 完整执行 Probe A/B/C，正式方法决策以此为准；
+\item 再扩 validation split 做第 5--6 周正式生死实验；
+\item 只有 Gate 0 与 Week-6 Go 条件通过后才处理完整 train split / $B_{\mathrm{partial}}$；
+\item occupancy ray casting 与 partial fusion 同一次遍历完成，避免后期重新解析全部 \texttt{.sens}；
+\item 所有 confidence baselines 共享同一 similarity matrix。
+\end{enumerate}
+
+如果只有单张 24GB GPU，主路线仍可执行：把 point count 控制在 backbone 可承受范围、优先冻结大部分 backbone、缓存 scene features；方法层实验基本不受显存限制。
+
+
+% =========================================================
+\section{20--24 周实施计划}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X}
+\toprule
+时间 & 阶段 & 必须产出\\
+\midrule
+第 1--2 周 & Gate 0 数据链 & SceneDepict$\leftrightarrow$ScanNet ID；split；200-query mapping/audit；MapRate、$|\mathcal C_{\mathrm{ann}}|$、$M$、$\Dabs$；用 train split 固定 $\widehat F^{\mathrm{train}}_s$；3 scenes axisAlignment/visibility 检查。\\
+第 2--3 周 & Probe 脚本 smoke test & 可用 $B_{\mathrm{zero}}$ 预跑 A/B/C 与四个固定 prompts，只检查代码、negative controls 与明显无效模板；结果不进论文主表。\\
+第 3--4 周 & Pipeline + $B_{\mathrm{full}}$ & CPU/存储侧完成 20 scenes partial/occupancy/visibility；GPU 侧完成 full-scene dual encoder；第 4 周冻结 $B_{\mathrm{full}}$ 并完成正式 Probe A/B/C 与 $T^\star$ 冻结。\\
+第 5--6 周 & Scientific Gate & $B_{\mathrm{full}}$ R@K-vs-stage；trajectory vs. dropout；continuous conditional risk；error-first audit；false confidence；matched unit-consensus signal test；Continue/Pivot/Stop。\\
+第 7--9 周 & Benchmark Freeze + $B_{\mathrm{partial}}$ & natural subset/数据协议定型；训练 $B_{\mathrm{partial}}$ 作为 robustness baseline；重复 residual-failure 检查；缓存 scene/query/unit scores。controlled subset 仅在 natural data gate 需要时启用。\\
+第 10--12 周 & Minimal QES & 固定 $T^\star$；gallery-relative unit margins/consensus；logistic regression/两层 MLP；Risk@50/70、AURC；与 similarity/margin/entropy/temp scaling 对比。\\
+第 13 周 & Method Gate & 若 validated unit features 在 paired bootstrap 下无稳定收益，QES No-Go；只允许用已缓存 occupancy 做一次 fallback，不加新网络分支。\\
+第 14--16 周 & 三项消融 + Progressive & 仅完成 Global-vs-Unit、Absolute-vs-Relative、Consensus removal；完成 flip/stable/early-decision 指标；不新增方法分支。\\
+第 17--19 周 & 完整统计与复现 & paired scene-cluster bootstrap、error-first cases、统计稳健性；若主文已稳定，最多补一个 appendix mixed-coverage 图/表。\\
+第 20--22 周 & 写作 & 完整初稿、主图、主表、supplementary；内部 review。\\
+第 23--24 周 & 缓冲与投稿 & 只补 reviewer-critical 缺口、代码清理、复现实验、投稿；禁止新增研究问题。\\
+\bottomrule
+\end{tabularx}
+\caption{六个月 V4 Final Scope-Locked 时间规划。}
+\end{table}
+
+\subsection*{强制里程碑}
+
+\textbf{第 2 周：} 数据链 Gate 0 必须通过，并冻结 train-referenced $\Dpct$ 变换规则；否则先修数据或改 benchmark。
+
+\textbf{第 4 周：} partial/full/instance 坐标与 visibility 可人工验证；$B_{\mathrm{full}}$ full-scene retrieval 可用；Probe A/B/C 与 $T^\star$ 冻结。$B_{\mathrm{zero}}$ 到此退出正式实验。
+
+\textbf{第 6 周：} 必须完成 continuous conditional risk、error-first audit 与 matched unit-consensus signal test；若 residual failure 或 validated unit signal 不存在，停止 QES。
+
+\textbf{第 13 周：} QES 必须在至少 Risk@50/70 或 AURC 上稳定优于简单 confidence baselines；否则只允许一次 occupancy fallback，仍失败则方法线结束。
+
+\textbf{第 16 周：} 三项主消融全部结束。从此不再增加 ablation 或 optional branch。
+
+\textbf{第 19 周：} 完全 freeze，只做复现、统计和写作。
+
+\section{失败模式与替代方案}
+
+\subsection{风险 1：SceneDepict--ScanNet 数据链无法可靠恢复}
+
+\textbf{表现：} scene ID、split、released features 与 official reconstruction 的关系不清，或 instance annotations 无法稳定映射到当前 partial coordinates。
+
+\textbf{处理：} 第 2 周前必须定位；若只是 RoMa feature preprocessing 不透明，则转可控 backbone；若 natural descriptions 与 ScanNet scenes 本身无法可靠对应，则 natural benchmark No-Go，不能靠猜测配准硬做。
+
+\subsection{风险 2：Object-groundable filtering 让 query 失去判别性}
+
+如果 MapRate 提高但 $|\mathcal C_{\mathrm{ann}}|$ 大幅增大，说明过滤删除了真正区分场景的 relation/attribute/small-object 语义。
+
+\textbf{处理：} 不继续收紧过滤；保留 natural subset + controlled object-query subset 双轨。必须同时报告 $M$、$\Dabs$ 与 $\Dpct$，论文明确把 object-level analysis 作为受限诊断，不声称覆盖全部语言语义。
+
+\subsection{风险 3：$\Dabs$ 主要反映 query 更长，而非真正额外判别性}
+
+\textbf{表现：} $\Dabs$ 与 $M$ 强相关，所谓“高 discriminability”几乎全部由 $M\ge3$ queries 占据。
+
+\textbf{处理：} 主统计模型显式控制 $M$，并使用由 train split 固定的 $\Dpct$ 替换 $\Dabs$ 做稳健性分析；validation/test 不重新估计经验 CDF。
+
+\subsection{风险 4：$B_{\mathrm{full}}$ 未按时可用或 full-scene retrieval 本身太弱}
+
+\textbf{处理：} 第 3--4 周必须并行训练 $B_{\mathrm{full}}$；$B_{\mathrm{zero}}$ 只负责 smoke test。若第 4 周 full-scene validation 仍不可用，则延后 scientific gate，先修 backbone，不得拿零样本模型的失败冒充 partial-observation failure。
+
+\subsection{风险 5：Object prompt / unit embedding 没有语义}
+
+如果固定 prompts 对 full-scene object presence 接近随机、真实对象的 partial response 不优于 absent-object negative controls，或 annotation-matched hard candidates 内联合 unit signal 接近随机，则 gallery consensus 缺乏可验证机制。
+
+\textbf{处理：} Unit-QES 直接 No-Go。只允许保留 retrieval-distribution calibration 或测试一次已缓存的 occupancy features；不引入 local-token alignment、LLM parser 或 relation graph 强行救活。
+
+\subsection{风险 6：控制 visibility、ambiguity、$M$ 后 residual failure 基本消失}
+
+这说明大部分退化可以由信息不足或 query/object ambiguity 解释，缺少独立的 reliability model failure。
+
+\textbf{处理：} 不做复杂 QES；考虑把结果转成 benchmark/analysis work，或停止该选题。不要通过调 high/low threshold “制造”右上格错误。
+
+\subsection{风险 7：Gallery-relative unit evidence 没有新增信号}
+
+如果在 matched global margin、$M$、stage 条件下，unit consensus / relative margin 与 correctness 基本无关，则 QES 方法机制不成立。
+
+\textbf{处理：} 只允许测试一次已缓存的 observable occupancy features；仍无收益则方法线 No-Go。不得追加 local-token alignment、relation graph 或复杂 attention 来掩盖信号不存在。
+
+\subsection{风险 8：Free-space / occupancy 没有帮助}
+
+这不影响主 benchmark，因为 occupancy 的首要作用是说明 trajectory observation 具有 random dropout 不具备的观测结构。
+
+\textbf{处理：} 删除方法中的 occupancy branch，只保留 protocol / analysis 说明，不把它强行包装成 semantic contradiction。
+
+\subsection{风险 9：Backbone 的 partial OOD 过强}
+
+若 $B_{\mathrm{full}}$ 在 partial scenes 上几乎失效，QES 只是在给一个坏 backbone 做拒绝。
+
+\textbf{处理：} 必须训练 $B_{\mathrm{partial}}$ 作为对照；只有 partial-aware backbone 仍存在 false-confidence / residual failure，可靠性故事才更有说服力。
+
+\subsection{风险 10：统计功效不足}
+
+scene-cluster 是有效独立单位，增加同一 scene 的 query 数不能等价增加独立样本量。
+
+\textbf{处理：} 优先扩大 scene 数而不是重复 captions；使用 paired scene-cluster bootstrap；error-first audit 必须报告独立 scene 数；主 reliability 指标使用 Risk@50/70 和 AURC，ECE 仅作辅助。
+
+\section{论文最终 Storyline}
+
+建议最终只讲一条主线：
+\begin{enumerate}
+\item T3SR 主流评测主要基于完整静态 3D scenes \cite{feng2025roma,feng2025ideal,li2026structalign}；
+\item partial 3D retrieval 本身并不新，但既有 partial shape retrieval 主要是对象几何检索 \cite{liu2013partialretrieval,pratikakis2016shrecpartial}；
+\item 现实 scene memory 由连续传感器观测逐步构建，而且 trajectory 同时提供 occupied/free/unknown 观测结构 \cite{yang2025_3dmem,deng2026ovimap,hornung2013octomap}；
+\item 我们基于 ScanNet trajectory 建立 partial-observation T3SR protocol，并首先完成 SceneDepict--ScanNet--instance annotation 的可审计数据链；
+\item 仅看 R@1 随 coverage 下降不能证明模型失败，因此把离线诊断拆成 object visibility、absolute gallery ambiguity，并用 train-referenced within-$M$ percentile 控制 query length confounding；
+\item 不再依赖“高 visibility + 高 discriminability”硬象限，而用 continuous conditional risk 与 error-first audit 判断控制可解释因素后是否仍存在 residual false-confidence errors；
+\item 在提出 unit consensus 前，依次验证 object presence、对 absent-object controls 校正后的 partial visibility response，以及 annotation-matched hard candidates 内的联合 unit incremental signal；若任一关键机制缺失，方法线停止；
+\item 若 probe 通过，观察正确结果是否更常得到多个 query object units 对同一 candidate 的一致、具有竞争优势的 gallery-relative 支持；
+\item 因此提出 gallery-relative QES，用经过验证的 unit-level ranking / margin / consensus 补充普通 global margin / entropy；
+\item QES 不使用任何 full-scene oracle feature，在固定 selective coverage 和 progressive early-decision 上检验是否获得更低风险/更低 observation cost。
+\end{enumerate}
+
+建议核心英文表述：
+\begin{quote}
+\textbf{Reliable retrieval under partial 3D observation requires separating what has actually been observed from how ambiguous the query remains in the gallery, and only using unit-level evidence after verifying that the retrieval representation genuinely supports those semantic units.}
+\end{quote}
+
+\section{预期投稿定位}
+
+首选定位仍是 \textbf{multimedia retrieval / reliable multimodal retrieval / 3D scene retrieval}。ACM ICMR 类会议适合“protocol + analysis + lightweight method + reproducibility”的完整工作；投稿时再核对当届 CFP 与 CCF 官方目录。
+
+写作上必须克制：
+\begin{itemize}
+\item 不宣称首次 partial 3D retrieval；应明确与对象级 partial shape retrieval 的区别 \cite{liu2013partialretrieval,pratikakis2016shrecpartial}；
+\item 不宣称提出 Risk--Coverage / reject option；它来自成熟 selective prediction 文献 \cite{elyaniv2010foundations,geifman2017selective}；
+\item 不宣称 free space 直接等于 semantic contradiction；只把 occupied/free/unknown 作为 trajectory observation structure \cite{hornung2013octomap}；
+\item 不把 $\cvis$、$\Dabs$ 或 $\Dpct$ 称为“真 answerability”；它们只是可审计诊断维度；
+\item 方法创新聚焦在 gallery-relative query-unit evidence consensus，而不是“小 MLP”本身。
+\end{itemize}
+
+论文应强调：
+\begin{itemize}
+\item trajectory-derived partial 3D memory；
+\item data/annotation audit 与 reproducible protocol；
+\item continuous visibility--ambiguity failure analysis；
+\item query-unit gallery consensus；
+\item selective retrieval 与 progressive early decision。
+\end{itemize}
+
+
+% =========================================================
+\section{开始后的第一周清单}
+
+第一周优先级仍然是“先证明数据链”，并同时准备长度校正统计：
+\begin{enumerate}
+\item 获取 SceneDepict-3D2T 文本与 metadata，随机抽 20 个样本确认能否恢复 ScanNet \texttt{sceneXXXX\_YY}；
+\item 对照 ScanNet split，确认没有同 scene 跨 train/val/test；
+\item 抽样 100--200 条 query，提取 object nouns，建立第一版 deterministic synonym/category mapping；
+\item 统计 MapRate、$M$、$|\mathcal C_{\mathrm{ann}}(q)|$ 与 $\Dabs$，并仅用 train split 建立 $s(M)\in\{1,2,\ge3\}$ 的 $\widehat F^{\mathrm{train}}_s$ 查表；
+\item 人工 audit 至少 50 条：描述是否对应 scene、对象映射是否合理、是否存在明显歧义；
+\item 下载 1--3 个 ScanNet \texttt{.sens}、\texttt{\_vh\_clean\_2.ply}、aggregation/segmentation 与 scene metadata；
+\item 读取 scene \texttt{axisAlignment}，明确最终统一 coordinate frame；
+\item 导出 depth、pose、intrinsics，反投影 1 帧和前若干帧；
+\item 将 partial cloud 与 full mesh / instance labels 叠加可视化；
+\item 实现统一 voxelization，并对一个实例手工验证 $r_m^{(t)}$；
+\item 如果处理 depth rays，顺便保存 free/occupied/unknown sparse occupancy，暂不进入模型；
+\item 准备四个固定 object prompt、absent-object negative controls 与 candidate-internal probe 脚本；$B_{\mathrm{zero}}$ 仅用于 smoke test。
+\end{enumerate}
+
+第一周结束必须交付至少五个文件：
+\begin{verbatim}
+data_mapping_audit.csv
+scene_alignment_debug/sceneXXXX_YY.png
+query_discriminability_stats.csv   # M, |C_ann|, D_abs
+                                   # D_pct uses train CDF
+unit_prompt_probe_config.yaml
+pipeline_notes.md
+\end{verbatim}
+
+第二周目标：
+\begin{center}
+\fbox{\begin{minipage}{0.9\textwidth}\centering
+完成 Data Health Table，并在至少 3 个 scenes 上验证 partial/full/instance 坐标与 voxel visibility；
+\end{minipage}}
+\end{center}
+
+同时可用 $B_{\mathrm{zero}}$ 预跑 A/B/C probe 脚本；这些结果不进入正式表格。
+
+第三周目标：
+\begin{center}
+\fbox{\begin{minipage}{0.9\textwidth}\centering
+跑通 presence、negative-control visibility 与 candidate-internal 三个 probe 脚本，并启动 $B_{\mathrm{full}}$ 训练。
+\end{minipage}}
+\end{center}
+
+第 4 周结束前，\textbf{必须同时拿到可用的 $B_{\mathrm{full}}$ checkpoint 与 definitive Probe A/B/C，并冻结 $T^\star$}。在这两个条件满足前，不写 QES reliability network、不做 relation modeling、不做新 loss。
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,51 @@
+# Dataset junction and machine-local research data
+/data/
+
+# Signed ScanNet access forms contain personal information
+/ScanNet_TOS.pdf
+/ScanNet_TOS.docx
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Model weights and experiment checkpoints
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.safetensors
+*.msgpack
+*.h5
+**/runs/
+**/checkpoints/
+
+# Generated experiment outputs
+/outputs/logs/*
+/outputs/figures/*
+!/outputs/logs/.gitkeep
+!/outputs/figures/.gitkeep
+
+# LaTeX build products (keep source, bibliography, and final PDF)
+*.aux
+*.blg
+*.bbl
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.out
+*.synctex.gz
+*.toc
+
+# Editors and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,29 @@
+# 全项目统一的数据路径配置。代码里不要硬编码绝对路径，一律从这里读。
+# 工程内 data/ 是指向 data_root 的 junction，本地与云端保持同样的相对结构。
+
+data_root: data          # 本地 = E:\Codex\渐进局部场景下的 T3SR\data（junction）
+                         # 云端 AutoDL 上把 data/ 换成上传后的实际目录即可
+
+scannet:
+  root: ${data_root}/scannet
+  splits: ${data_root}/scannet/splits      # scannetv2_{train,val,test}.txt
+  raw: ${data_root}/scannet/raw            # <scanId>.sens / _vh_clean_2.ply / .txt ...
+  label_map: ${data_root}/scannet/scannetv2-labels.combined.tsv
+
+scenedepict:
+  root: ${data_root}/scenedepict
+  text_train: ${data_root}/scenedepict/3D_Text_Retrv_train_final_sorted.json
+  text_val: ${data_root}/scenedepict/3D_Text_Retrv_val_final_sorted.json
+  grid_train: ${data_root}/scenedepict/3D_Text_Retrv_grid_train.npy
+  grid_val: ${data_root}/scenedepict/3D_Text_Retrv_grid_val.npy
+  pos_train: ${data_root}/scenedepict/3D_Text_Retrv_pos_train.npy
+  pos_val: ${data_root}/scenedepict/3D_Text_Retrv_pos_val.npy
+
+weights:
+  root: ${data_root}/weights
+  openshape_pointbert_vitb32_rgb: ${data_root}/weights/openshape-pointbert-vitb32-rgb
+  clip_vit_base_patch32: ${data_root}/weights/clip-vit-base-patch32
+
+interim: ${data_root}/interim               # 中间产物：反投影点云、体素、stage 索引
+processed: ${data_root}/processed           # 最终可直接喂模型的缓存
+outputs: outputs                            # 表格/图/日志

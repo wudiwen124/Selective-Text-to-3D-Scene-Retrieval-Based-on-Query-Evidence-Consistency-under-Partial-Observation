@@ -1,0 +1,17 @@
+asset,split,file,size_mb,shape_or_count,status,note
+scenedepict_text,train,3D_Text_Retrv_train_final_sorted.json,3.44,564 scenes / 5640 pairs,ok,每 scene 10 条描述
+scenedepict_text,val,3D_Text_Retrv_val_final_sorted.json,0.92,141 scenes / 1410 pairs,ok,每 scene 10 条描述
+scenedepict_text,test,-,0,0,missing,官方未发布 test split
+scenedepict_feat,train,3D_Text_Retrv_grid_train.npy,881.25,"(564, 200, 1024) float64",ok,200 点 x 1024 维 grid 特征
+scenedepict_feat,val,3D_Text_Retrv_grid_val.npy,220.31,"(141, 200, 1024) float64",ok,200 点 x 1024 维 grid 特征
+scenedepict_pos,train,3D_Text_Retrv_pos_train.npy,2.58,"(564, 200, 3) float64",ok,scene-local 坐标
+scenedepict_pos,val,3D_Text_Retrv_pos_val.npy,0.65,"(141, 200, 3) float64",ok,scene-local 坐标
+scannet_split,train,scannetv2_train.txt,0.01,1201 scenes,ok,官方 v2 划分
+scannet_split,val,scannetv2_val.txt,0.00,312 scenes,ok,官方 v2 划分
+scannet_split,test,scannetv2_test.txt,0.00,100 scenes,ok,官方 v2 划分
+scannet_labelfile,-,-,0,0,waiting_tsol,需 ScanNet 使用协议审批
+scannet_sens,-,-,0,0,waiting_tsol,每个 scene 约数百 MB
+scannet_mesh,-,-,0,0,waiting_tsol,_vh_clean_2.ply
+scannet_segs,-,-,0,0,waiting_tsol,.0.010000.segs.json / .aggregation.json / .txt
+weights,-,openshape-pointbert-vitb32-rgb/model.pt,96.57,PointBERT-ViT-B/32,ok,B_zero 点云塔
+weights,-,clip-vit-base-patch32/pytorch_model.bin,577.21,ViT-B/32,ok,B_zero 文本塔
