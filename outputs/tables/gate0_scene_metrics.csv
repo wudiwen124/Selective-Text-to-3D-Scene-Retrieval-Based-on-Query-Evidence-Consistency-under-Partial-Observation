@@ -1,0 +1,4 @@
+﻿scene_id,frames_total,sampled_frames,valid_sampled_frames,mesh_vertices,full_mesh_voxels,final_partial_voxels,overlap_voxels,absolute_mesh_coverage,partial_voxel_precision,mesh_bbox_min,mesh_bbox_max,partial_bbox_min,partial_bbox_max,instances,status
+scene0000_00,5578,280,280,81369,53545,111256,44697,0.8347558128676814,0.4017491191486302,-3.636 -3.612 -0.065,3.405 3.637 2.960,-3.657 -3.653 -0.136,5.437 4.777 2.808,67,pilot_complete
+scene0001_00,1544,79,50,125526,20166,65765,17067,0.8463254983635823,0.2595149395575154,-2.222 -4.129 -0.086,2.621 3.783 2.195,-4.493 -4.411 -0.090,5.534 4.803 2.710,23,pilot_complete
+scene0002_00,5193,261,261,297362,45998,68013,38474,0.8364276707682943,0.565685971799509,-2.170 -2.712 -0.339,2.385 2.867 2.829,-2.828 -2.802 -0.593,2.406 3.031 2.854,70,pilot_complete

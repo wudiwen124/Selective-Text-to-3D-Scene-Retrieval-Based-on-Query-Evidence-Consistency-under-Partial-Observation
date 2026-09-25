@@ -1,0 +1,5 @@
+voxel_size_m,elapsed_seconds,peak_working_set_mb,scene0000_00_coverage,scene0001_00_coverage,scene0002_00_coverage,conclusion
+0.03,29.4,105.8,0.6636,0.6737,0.6705,exact intersection too strict for planned 100 percent stage
+0.05,11.0,89.8,0.8348,0.8463,0.8364,pilot main setting; 20 to 80 percent stages reachable
+0.10,4.5,79.5,0.9316,0.9187,0.9215,higher coverage but coarser spatial resolution
+

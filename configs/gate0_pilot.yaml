@@ -1,0 +1,18 @@
+scenes:
+  - scene0000_00
+  - scene0001_00
+  - scene0002_00
+
+scan_root: data/scannet/raw/scans
+descriptions: data/scenedepict/3D_Text_Retrv_train_final_sorted.json
+
+# Deterministic engineering-pilot settings. The final benchmark must revisit
+# resolution and stride after the 20-scene prototype.
+voxel_size_m: 0.05
+frame_stride: 20
+pixel_stride: 8
+min_depth_m: 0.1
+max_depth_m: 5.0
+absolute_coverage_targets: [0.2, 0.4, 0.6, 0.8, 1.0]
+seed: 20260925
+

@@ -8,7 +8,7 @@
 2. SceneDepict 预提取特征 npy 的形状，以及它与文本的行对齐关系；
 3. 与 ScanNet 官方 split 的隔离性（SceneDepict train⊆v2train，val⊆v2val）；
 4. B_zero 权重文件是否存在且为完整压缩包；
-5. 打印待办项（ScanNet 原始数据需等协议审批）。
+5. 统计已下载的 ScanNet 原始 `.sens` 与标签映射文件。
 """
 
 from __future__ import annotations
@@ -131,11 +131,21 @@ def main() -> int:
             failures += 1
         print(f"    {rel:55s} {os.path.getsize(path) / 1e6:8.1f} MB  {integrity}")
 
-    # --- 5. 待办 -------------------------------------------------------
-    print("\n[5] 待办：ScanNet 原始数据（等 Terms of Use 审批回信）")
+    # --- 5. ScanNet 原始数据 ------------------------------------------
+    print("\n[5] ScanNet 原始数据 pilot")
     raw_dir = os.path.join(DATA, "scannet", "raw")
-    n_sens = len([f for f in os.listdir(raw_dir) if f.endswith(".sens")]) if os.path.isdir(raw_dir) else 0
-    label_map = os.path.join(DATA, "scannet", "scannetv2-labels.combined.tsv")
+    n_sens = 0
+    if os.path.isdir(raw_dir):
+        n_sens = sum(
+            filename.endswith(".sens")
+            for _, _, filenames in os.walk(raw_dir)
+            for filename in filenames
+        )
+    label_candidates = (
+        os.path.join(DATA, "scannet", "scannetv2-labels.combined.tsv"),
+        os.path.join(raw_dir, "scannetv2-labels.combined.tsv"),
+    )
+    label_map = next((path for path in label_candidates if os.path.exists(path)), label_candidates[0])
     print(f"    scannet/raw 下的 .sens 文件数: {n_sens}")
     print(f"    scannetv2-labels.combined.tsv: {'已存在' if os.path.exists(label_map) else '缺失'}")
 

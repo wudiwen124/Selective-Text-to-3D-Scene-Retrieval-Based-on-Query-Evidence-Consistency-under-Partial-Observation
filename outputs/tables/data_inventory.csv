@@ -9,9 +9,9 @@ scenedepict_pos,val,3D_Text_Retrv_pos_val.npy,0.65,"(141, 200, 3) float64",ok,sc
 scannet_split,train,scannetv2_train.txt,0.01,1201 scenes,ok,官方 v2 划分
 scannet_split,val,scannetv2_val.txt,0.00,312 scenes,ok,官方 v2 划分
 scannet_split,test,scannetv2_test.txt,0.00,100 scenes,ok,官方 v2 划分
-scannet_labelfile,-,-,0,0,waiting_tsol,需 ScanNet 使用协议审批
-scannet_sens,-,-,0,0,waiting_tsol,每个 scene 约数百 MB
-scannet_mesh,-,-,0,0,waiting_tsol,_vh_clean_2.ply
-scannet_segs,-,-,0,0,waiting_tsol,.0.010000.segs.json / .aggregation.json / .txt
+scannet_labelfile,-,scannetv2-labels.combined.tsv,0.05,1 file,ok,2026-09-23 下载并完成字节校验
+scannet_sens,train,scene0000_00 / scene0001_00 / scene0002_00,6789.54,3 scenes,pilot_ok,本地大小与服务器一致；scene0001_00 有 37.0% 无效位姿
+scannet_mesh,train,_vh_clean_2.ply,19.71,3 scenes,pilot_ok,三场景 axis-aligned mesh 可读取
+scannet_segs,train,.0.010000.segs.json / .aggregation.json / .txt,3.12,3 scenes,pilot_ok,vertex-segment-instance-label 链已打通
 weights,-,openshape-pointbert-vitb32-rgb/model.pt,96.57,PointBERT-ViT-B/32,ok,B_zero 点云塔
 weights,-,clip-vit-base-patch32/pytorch_model.bin,577.21,ViT-B/32,ok,B_zero 文本塔

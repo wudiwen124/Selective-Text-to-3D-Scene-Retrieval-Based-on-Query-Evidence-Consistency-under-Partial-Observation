@@ -1,0 +1,3 @@
+﻿subset,scenes,queries,map_rate,usable_rate,median_candidate_count,status
+full natural queries (3-scene pilot),3,30,1.0,0.7333333333333333,1.0,pilot_only
+object-groundable natural subset (3-scene pilot),3,22,0.7333333333333333,1.0,1.0,pilot_only
