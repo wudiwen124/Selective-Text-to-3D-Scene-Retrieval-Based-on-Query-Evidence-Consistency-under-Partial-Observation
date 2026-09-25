@@ -1,0 +1,4 @@
+tag,voxel_size_m,scenes,final_absolute_mean,final_absolute_median,final_absolute_min,final_tolerant_partial_mean,final_tolerant_partial_min,invalid_pose_rate_mean,invalid_pose_rate_p90,scenes_with_invalid_poses,mean_seconds_per_scene,reach_20pct,reach_20pct_ratio,tolerant_at_20pct,reach_40pct,reach_40pct_ratio,tolerant_at_40pct,reach_60pct,reach_60pct_ratio,tolerant_at_60pct,reach_80pct,reach_80pct_ratio,tolerant_at_80pct,reach_100pct,reach_100pct_ratio,tolerant_at_100pct
+main,0.05,150,0.8538,0.8589,0.6183,0.987,0.9291,0.0304,0.064,53,4.13,150,1.0,0.3231,150,1.0,0.5713,150,1.0,0.7929,131,0.873,0.9558,0,0.0,0.987
+voxel003,0.03,150,0.737,0.7409,0.3789,0.969,0.8384,0.0304,0.064,53,5.86,150,1.0,0.3762,149,0.993,0.6453,138,0.92,0.8576,39,0.26,0.96,0,0.0,0.969
+voxel010,0.1,150,0.9194,0.9214,0.8114,0.9962,0.9648,0.0304,0.064,53,2.49,150,1.0,0.3131,150,1.0,0.5484,150,1.0,0.7656,150,1.0,0.9379,0,0.0,0.9962

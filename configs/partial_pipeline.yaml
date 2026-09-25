@@ -1,0 +1,24 @@
+# trajectory-derived partial scene 流水线配置（150-scene gallery）
+#
+# 与三场景 pilot 相比新增 occupancy 缓存：free / occupied / unknown 与 partial
+# fusion 在同一次 .sens 遍历里完成，避免后期重新解析 100 GB 的 .sens。
+
+scenes_file: configs/prototype_scenes.txt
+scan_root: data/scannet/raw/scans
+
+# 几何与采样
+voxel_size_m: 0.05
+frame_stride: 20
+pixel_stride: 8            # 反投影点云的像素抽样
+min_depth_m: 0.1
+max_depth_m: 5.0
+
+# occupancy
+occupancy_pixel_stride: 16 # 射线抽样，比点云更粗即可（只用于不完整度特征）
+occupancy_margin_m: 1.0
+
+# stage 目标（absolute mesh coverage）
+absolute_coverage_targets: [0.2, 0.4, 0.6, 0.8, 1.0]
+
+# 断点续跑：已有 outputs/partial/<tag>/<scene>.json 的场景直接跳过
+resume: true
