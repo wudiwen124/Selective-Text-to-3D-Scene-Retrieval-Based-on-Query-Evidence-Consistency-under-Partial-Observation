@@ -28,6 +28,7 @@ venv/
 # Generated experiment outputs
 /outputs/logs/*
 /outputs/figures/*
+/outputs/partial/*
 !/outputs/logs/.gitkeep
 !/outputs/figures/.gitkeep
 
