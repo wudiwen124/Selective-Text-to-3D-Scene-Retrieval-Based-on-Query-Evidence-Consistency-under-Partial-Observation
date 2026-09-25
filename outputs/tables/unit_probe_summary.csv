@@ -1,0 +1,7 @@
+backbone,probe,units_scored,units_skipped,macro_auroc,macro_ap,median_auroc
+oracle,A,102,202,1.0,1.0,1.0
+desc-clip,A,102,202,0.7652,0.4236,0.7836
+random,A,102,202,0.5124,0.1591,0.4998
+oracle,C,180,,0.6774,,
+desc-clip,C,180,,0.494,,
+random,C,180,,0.5143,,

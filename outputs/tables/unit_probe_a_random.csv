@@ -1,0 +1,305 @@
+unit,positives,auroc,average_precision,status
+alarm clock,1,,,skipped_low_variance
+armchair,8,0.6611,0.1096,ok
+baby mobile,1,,,skipped_low_variance
+backpack,40,0.577,0.3901,ok
+bag,23,0.4516,0.1762,ok
+ball,7,0.5814,0.0609,ok
+banister,1,,,skipped_low_variance
+banner,1,,,skipped_low_variance
+bar,9,0.3995,0.0647,ok
+barricade,1,,,skipped_low_variance
+basket,2,,,skipped_low_variance
+bath products,1,,,skipped_low_variance
+bath walls,1,,,skipped_low_variance
+bathrobe,1,,,skipped_low_variance
+bathroom cabinet,3,,,skipped_low_variance
+bathroom counter,4,,,skipped_low_variance
+bathroom stall,7,0.5804,0.095,ok
+bathroom stall door,7,0.4995,0.0552,ok
+bathroom vanity,21,0.4592,0.1609,ok
+bathtub,19,0.5042,0.157,ok
+beanbag chair,1,,,skipped_low_variance
+bed,36,0.5931,0.3266,ok
+bench,2,,,skipped_low_variance
+bicycle,3,,,skipped_low_variance
+bin,5,0.4234,0.0381,ok
+blackboard,1,,,skipped_low_variance
+blanket,4,,,skipped_low_variance
+blinds,4,,,skipped_low_variance
+board,7,0.5504,0.0584,ok
+boiler,1,,,skipped_low_variance
+book,13,0.6143,0.1128,ok
+bookshelf,19,0.4789,0.1433,ok
+boots,1,,,skipped_low_variance
+bottle,7,0.4226,0.0442,ok
+bowl,2,,,skipped_low_variance
+box,33,0.5014,0.2354,ok
+broom,2,,,skipped_low_variance
+bucket,3,,,skipped_low_variance
+bulletin board,6,0.5451,0.0482,ok
+cabinet,56,0.474,0.3737,ok
+cabinet door,1,,,skipped_low_variance
+car,2,,,skipped_low_variance
+carpet,1,,,skipped_low_variance
+cart,6,0.6227,0.0608,ok
+case,2,,,skipped_low_variance
+case of water bottles,1,,,skipped_low_variance
+ceiling,67,0.4817,0.4498,ok
+ceiling fan,1,,,skipped_low_variance
+ceiling light,8,0.5475,0.1363,ok
+chair,72,0.5103,0.5554,ok
+chest,1,,,skipped_low_variance
+clock,6,0.4769,0.0681,ok
+closet,4,,,skipped_low_variance
+closet door,2,,,skipped_low_variance
+closet rod,2,,,skipped_low_variance
+closet shelf,1,,,skipped_low_variance
+closet wall,2,,,skipped_low_variance
+closet walls,3,,,skipped_low_variance
+cloth,1,,,skipped_low_variance
+clothes,15,0.4578,0.1235,ok
+clothes dryer,1,,,skipped_low_variance
+clothes hanger,3,,,skipped_low_variance
+clothing,9,0.5437,0.0682,ok
+clothing rack,1,,,skipped_low_variance
+coat,2,,,skipped_low_variance
+coat rack,3,,,skipped_low_variance
+coffee box,1,,,skipped_low_variance
+coffee kettle,2,,,skipped_low_variance
+coffee maker,8,0.5326,0.0633,ok
+coffee table,14,0.5688,0.2798,ok
+column,3,,,skipped_low_variance
+compost bin,2,,,skipped_low_variance
+computer tower,12,0.5694,0.1434,ok
+conditioner bottle,1,,,skipped_low_variance
+container,1,,,skipped_low_variance
+controller,1,,,skipped_low_variance
+copier,8,0.4745,0.0619,ok
+couch,29,0.5007,0.1941,ok
+counter,15,0.4825,0.1046,ok
+crate,1,,,skipped_low_variance
+crib,1,,,skipped_low_variance
+cup,12,0.4994,0.1031,ok
+curtain,29,0.5614,0.2418,ok
+cutting board,1,,,skipped_low_variance
+decoration,1,,,skipped_low_variance
+desk,39,0.4726,0.2847,ok
+diaper bin,1,,,skipped_low_variance
+dining table,1,,,skipped_low_variance
+dish rack,4,,,skipped_low_variance
+dishwasher,4,,,skipped_low_variance
+dispenser,1,,,skipped_low_variance
+display case,1,,,skipped_low_variance
+divider,2,,,skipped_low_variance
+dollhouse,1,,,skipped_low_variance
+door,105,0.4197,0.6376,ok
+doorframe,63,0.487,0.4733,ok
+drawer,2,,,skipped_low_variance
+dresser,24,0.5231,0.1629,ok
+dumbbell,1,,,skipped_low_variance
+dustpan,1,,,skipped_low_variance
+elliptical machine,1,,,skipped_low_variance
+end table,7,0.5504,0.1369,ok
+fan,5,0.6676,0.0749,ok
+faucet,1,,,skipped_low_variance
+file cabinet,7,0.5544,0.0622,ok
+fire alarm,2,,,skipped_low_variance
+fire extinguisher,3,,,skipped_low_variance
+fireplace,3,,,skipped_low_variance
+floor,150,,,skipped_low_variance
+folded chair,1,,,skipped_low_variance
+folded ladder,1,,,skipped_low_variance
+folded table,1,,,skipped_low_variance
+food bag,1,,,skipped_low_variance
+food container,1,,,skipped_low_variance
+footrest,2,,,skipped_low_variance
+footstool,1,,,skipped_low_variance
+garage door,2,,,skipped_low_variance
+glass doors,1,,,skipped_low_variance
+grocery bag,1,,,skipped_low_variance
+guitar,1,,,skipped_low_variance
+guitar case,1,,,skipped_low_variance
+hair brush,1,,,skipped_low_variance
+hair dryer,5,0.4441,0.0472,ok
+hamper,1,,,skipped_low_variance
+hand dryer,1,,,skipped_low_variance
+hand rail,1,,,skipped_low_variance
+hand towel,1,,,skipped_low_variance
+hat,3,,,skipped_low_variance
+hatrack,1,,,skipped_low_variance
+headboard,1,,,skipped_low_variance
+headphones,2,,,skipped_low_variance
+heater,1,,,skipped_low_variance
+helmet,1,,,skipped_low_variance
+iron,3,,,skipped_low_variance
+ironing board,4,,,skipped_low_variance
+jacket,10,0.4614,0.0676,ok
+jar,1,,,skipped_low_variance
+kettle,1,,,skipped_low_variance
+keyboard,16,0.4697,0.1076,ok
+kitchen cabinet,11,0.535,0.1942,ok
+kitchen counter,13,0.5469,0.1005,ok
+kitchen island,3,,,skipped_low_variance
+ladder,5,0.6193,0.0922,ok
+lamp,27,0.3827,0.1445,ok
+laptop,5,0.6607,0.0627,ok
+laundry bag,1,,,skipped_low_variance
+laundry basket,4,,,skipped_low_variance
+laundry hamper,5,0.4524,0.0537,ok
+ledge,7,0.3317,0.0373,ok
+light switch,7,0.6923,0.1813,ok
+loft bed,1,,,skipped_low_variance
+loofa,1,,,skipped_low_variance
+luggage,1,,,skipped_low_variance
+mail tray,1,,,skipped_low_variance
+mailbox,1,,,skipped_low_variance
+map,1,,,skipped_low_variance
+mat,1,,,skipped_low_variance
+mattress,3,,,skipped_low_variance
+messenger bag,1,,,skipped_low_variance
+microwave,19,0.4444,0.1144,ok
+mini fridge,12,0.4535,0.097,ok
+mirror,43,0.4695,0.3001,ok
+mirror doors,1,,,skipped_low_variance
+monitor,25,0.5478,0.1828,ok
+mouse,3,,,skipped_low_variance
+mouthwash bottle,1,,,skipped_low_variance
+nightstand,24,0.4798,0.1527,ok
+object,56,0.5443,0.3868,ok
+office chair,20,0.4927,0.1447,ok
+organizer,1,,,skipped_low_variance
+ottoman,6,0.3727,0.0371,ok
+oven,2,,,skipped_low_variance
+paper bag,4,,,skipped_low_variance
+paper cutter,4,,,skipped_low_variance
+paper towel,1,,,skipped_low_variance
+paper towel dispenser,16,0.4049,0.0896,ok
+paper towel roll,5,0.6372,0.0693,ok
+person,5,0.4814,0.0432,ok
+piano,2,,,skipped_low_variance
+piano bench,1,,,skipped_low_variance
+picture,57,0.4767,0.3802,ok
+pillow,38,0.4584,0.2512,ok
+pipe,5,0.5034,0.0387,ok
+pizza box,0,,,skipped_low_variance
+plant,13,0.5284,0.0952,ok
+plastic bin,1,,,skipped_low_variance
+plastic container,1,,,skipped_low_variance
+plate,3,,,skipped_low_variance
+plunger,2,,,skipped_low_variance
+poster,1,,,skipped_low_variance
+poster cutter,1,,,skipped_low_variance
+poster printer,1,,,skipped_low_variance
+pot,1,,,skipped_low_variance
+potted plant,1,,,skipped_low_variance
+power outlet,2,,,skipped_low_variance
+power strip,1,,,skipped_low_variance
+printer,11,0.6449,0.1413,ok
+projector,3,,,skipped_low_variance
+purse,4,,,skipped_low_variance
+rack,1,,,skipped_low_variance
+radiator,28,0.4646,0.1777,ok
+rail,6,0.3206,0.034,ok
+range hood,4,,,skipped_low_variance
+recycling bin,16,0.4408,0.1044,ok
+refrigerator,17,0.5422,0.1228,ok
+remote,1,,,skipped_low_variance
+rod,1,,,skipped_low_variance
+rolled poster,1,,,skipped_low_variance
+rope,2,,,skipped_low_variance
+rug,1,,,skipped_low_variance
+santa,1,,,skipped_low_variance
+scale,3,,,skipped_low_variance
+scanner,1,,,skipped_low_variance
+screen,1,,,skipped_low_variance
+sewing machine,1,,,skipped_low_variance
+shampoo,1,,,skipped_low_variance
+shampoo bottle,1,,,skipped_low_variance
+shelf,58,0.5,0.3784,ok
+shirt,3,,,skipped_low_variance
+shoe,3,,,skipped_low_variance
+shoe rack,2,,,skipped_low_variance
+shorts,1,,,skipped_low_variance
+shower,8,0.3935,0.0625,ok
+shower control valve,1,,,skipped_low_variance
+shower curtain,16,0.5312,0.1178,ok
+shower curtain rod,2,,,skipped_low_variance
+shower door,3,,,skipped_low_variance
+shower floor,5,0.6428,0.112,ok
+shower head,2,,,skipped_low_variance
+shower wall,1,,,skipped_low_variance
+shower walls,13,0.4256,0.0821,ok
+shredder,1,,,skipped_low_variance
+sign,9,0.6738,0.1481,ok
+sink,51,0.4805,0.3248,ok
+smoke detector,2,,,skipped_low_variance
+soap,2,,,skipped_low_variance
+soap bottle,1,,,skipped_low_variance
+soap dish,8,0.6136,0.0851,ok
+soap dispenser,12,0.5097,0.2171,ok
+sofa chair,8,0.6127,0.0777,ok
+spray bottle,1,,,skipped_low_variance
+stack of chairs,2,,,skipped_low_variance
+stair rail,2,,,skipped_low_variance
+staircase,2,,,skipped_low_variance
+statue,1,,,skipped_low_variance
+step stool,1,,,skipped_low_variance
+sticker,1,,,skipped_low_variance
+stool,15,0.5531,0.1218,ok
+storage bin,7,0.6494,0.0855,ok
+storage box,1,,,skipped_low_variance
+storage container,2,,,skipped_low_variance
+stove,9,0.4287,0.0569,ok
+structure,2,,,skipped_low_variance
+studio light,1,,,skipped_low_variance
+suitcase,5,0.4359,0.0336,ok
+swiffer,1,,,skipped_low_variance
+switch,1,,,skipped_low_variance
+table,57,0.4956,0.42,ok
+tank,1,,,skipped_low_variance
+tea kettle,1,,,skipped_low_variance
+telephone,15,0.4943,0.109,ok
+telescope,1,,,skipped_low_variance
+thermostat,2,,,skipped_low_variance
+tire,1,,,skipped_low_variance
+tissue box,6,0.7049,0.0802,ok
+toaster,2,,,skipped_low_variance
+toaster oven,4,,,skipped_low_variance
+toilet,33,0.4719,0.2147,ok
+toilet brush,1,,,skipped_low_variance
+toilet paper,23,0.6761,0.2565,ok
+toilet paper dispenser,4,,,skipped_low_variance
+toilet paper holder,1,,,skipped_low_variance
+toilet paper rolls,1,,,skipped_low_variance
+toilet seat cover dispenser,5,0.5214,0.0413,ok
+toiletry,1,,,skipped_low_variance
+toothbrush,1,,,skipped_low_variance
+towel,27,0.3716,0.1823,ok
+traffic cone,1,,,skipped_low_variance
+trash bag,1,,,skipped_low_variance
+trash bin,8,0.4181,0.0567,ok
+trash can,90,0.5357,0.6374,ok
+tray,3,,,skipped_low_variance
+tripod,1,,,skipped_low_variance
+tube,5,0.4759,0.0409,ok
+tv,27,0.4023,0.1492,ok
+tv stand,9,0.5918,0.0901,ok
+umbrella,1,,,skipped_low_variance
+urinal,1,,,skipped_low_variance
+vacuum cleaner,1,,,skipped_low_variance
+vase,1,,,skipped_low_variance
+vending machine,1,,,skipped_low_variance
+wall,150,,,skipped_low_variance
+wall hanging,1,,,skipped_low_variance
+wardrobe cabinet,2,,,skipped_low_variance
+wardrobe closet,6,0.4144,0.038,ok
+washing machine,1,,,skipped_low_variance
+water bottle,4,,,skipped_low_variance
+water cooler,5,0.6386,0.0645,ok
+water fountain,2,,,skipped_low_variance
+water pitcher,4,,,skipped_low_variance
+whiteboard,24,0.5017,0.1782,ok
+whiteboard eraser,1,,,skipped_low_variance
+window,79,0.4994,0.5275,ok
+windowsill,7,0.4795,0.0522,ok
