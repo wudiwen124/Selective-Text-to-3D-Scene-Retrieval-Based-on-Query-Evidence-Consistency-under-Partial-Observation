@@ -1,0 +1,35 @@
+# Unit-Semantic Probe 配置（Gate 0 产出，第 2–3 周用 B_zero 预跑，第 4 周用 B_full 正式跑）
+# 模板集合与选择规则必须在本文件里冻结；validation/test 不再改。
+
+prompt_templates:
+  T1: "{object}"
+  T2: "a {object}"
+  T3: "a room containing a {object}"
+  T4: "there is a {object} in the room"
+
+prompt_selection:
+  rule: "先剔除 Probe A/B 明显无效的模板，再在剩余模板中选 Probe C candidate-internal signal 最稳定者"
+  frozen_split: train
+  frozen_after: "B_full checkpoint 完成时（第 4 周）"
+
+probe_a:
+  metric: [AUROC, AP]
+  aggregation: per-object 与 macro average
+  label: "y_i^(o) = I[o in O(P_i^full)]"
+
+probe_b:
+  metric: "Spearman(delta_a, r_o^(t)) per scene/object"
+  negative_controls: "每场景从完整标注里采 K 个确实不存在的对象"
+  K: 5
+  bootstrap: paired scene-cluster
+
+probe_c:
+  eligible: "|C_ann(q)| >= 2 的 train/validation query"
+  metric: "PairAcc_unit = P[a_bar(i*) > a_bar(j)]"
+
+gate0_audit:
+  gallery_scenes: 150
+  queries: 1500
+  map_rate: 0.9993
+  usable_rate: 0.2353
+  frozen_D_pct_source: configs/d_pct_cdf_train.csv

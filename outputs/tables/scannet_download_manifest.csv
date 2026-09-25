@@ -1,0 +1,6 @@
+scene_id,url,path,bytes,status
+scene0003_00,http://kaldir.vc.cit.tum.de/scannet/v1/scans/scene0003_00/scene0003_00.sens,E:\Codex\渐进局部场景下的 T3SR\data\scannet\raw\scans\scene0003_00\scene0003_00.sens,609532191,would_download
+scene0003_00,http://kaldir.vc.cit.tum.de/scannet/v2/scans/scene0003_00/scene0003_00.aggregation.json,E:\Codex\渐进局部场景下的 T3SR\data\scannet\raw\scans\scene0003_00\scene0003_00.aggregation.json,3777,would_download
+scene0003_00,http://kaldir.vc.cit.tum.de/scannet/v2/scans/scene0003_00/scene0003_00.txt,E:\Codex\渐进局部场景下的 T3SR\data\scannet\raw\scans\scene0003_00\scene0003_00.txt,521,would_download
+scene0003_00,http://kaldir.vc.cit.tum.de/scannet/v2/scans/scene0003_00/scene0003_00_vh_clean_2.0.010000.segs.json,E:\Codex\渐进局部场景下的 T3SR\data\scannet\raw\scans\scene0003_00\scene0003_00_vh_clean_2.0.010000.segs.json,483185,would_download
+scene0003_00,http://kaldir.vc.cit.tum.de/scannet/v2/scans/scene0003_00/scene0003_00_vh_clean_2.ply,E:\Codex\渐进局部场景下的 T3SR\data\scannet\raw\scans\scene0003_00\scene0003_00_vh_clean_2.ply,3335286,would_download
