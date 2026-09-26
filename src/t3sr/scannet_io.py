@@ -239,8 +239,64 @@ def read_ply_vertices(path: str | Path) -> np.ndarray:
 
 
 def transform_points(points: np.ndarray, transform: np.ndarray) -> np.ndarray:
+    """Apply a 4x4 transform to an (N, 3) point array."""
     homogeneous = np.column_stack((points, np.ones(points.shape[0], dtype=points.dtype)))
     return (transform @ homogeneous.T).T[:, :3].astype(np.float32, copy=False)
+
+
+def read_ply_vertices_rgb(path: str | Path) -> tuple[np.ndarray, np.ndarray]:
+    """Read xyz plus rgb from a binary little-endian PLY.
+
+    ScanNet 的 `_vh_clean_2.ply` 里带 `red/green/blue/alpha`（都是 uchar），
+    但 `read_ply_vertices` 只返回 xyz。OpenShape 的点云塔是 rgb 变体，
+    需要颜色，因此单独提供这个 reader（返回值归一到 [0,1]）。
+    """
+    path = Path(path)
+    scalar_types = {
+        "char": "i1", "uchar": "u1", "int8": "i1", "uint8": "u1",
+        "short": "<i2", "ushort": "<u2", "int16": "<i2", "uint16": "<u2",
+        "int": "<i4", "uint": "<u4", "int32": "<i4", "uint32": "<u4",
+        "float": "<f4", "float32": "<f4", "double": "<f8", "float64": "<f8",
+    }
+    with path.open("rb") as handle:
+        if handle.readline().strip() != b"ply":
+            raise ValueError(f"not a PLY file: {path}")
+        fmt = None
+        vertex_count = None
+        current_element = None
+        vertex_properties: list[tuple[str, str]] = []
+        while True:
+            raw = handle.readline()
+            if not raw:
+                raise EOFError(f"unterminated PLY header: {path}")
+            line = raw.decode("ascii").strip()
+            tokens = line.split()
+            if tokens[:1] == ["format"]:
+                fmt = tokens[1]
+            elif tokens[:1] == ["element"]:
+                current_element = tokens[1]
+                if current_element == "vertex":
+                    vertex_count = int(tokens[2])
+            elif tokens[:1] == ["property"] and current_element == "vertex":
+                vertex_properties.append((tokens[2], tokens[1]))
+            elif line == "end_header":
+                data_offset = handle.tell()
+                break
+
+    if fmt != "binary_little_endian":
+        raise NotImplementedError(f"only binary_little_endian PLY is supported here: {fmt}")
+    names = [name for name, _ in vertex_properties]
+    needed = {"x", "y", "z", "red", "green", "blue"}
+    if not needed.issubset(names):
+        raise ValueError(f"PLY lacks {sorted(needed - set(names))}: {path}")
+
+    dtype = np.dtype([(name, scalar_types[kind]) for name, kind in vertex_properties])
+    with path.open("rb") as handle:
+        handle.seek(data_offset)
+        data = np.fromfile(handle, dtype=dtype, count=vertex_count)
+    xyz = np.column_stack((data["x"], data["y"], data["z"])).astype(np.float32)
+    rgb = np.column_stack((data["red"], data["green"], data["blue"])).astype(np.float32)
+    return xyz, rgb / 255.0
 
 
 def voxel_indices(points: np.ndarray, voxel_size: float) -> np.ndarray:
@@ -308,4 +364,3 @@ def load_instances(
             }
         )
     return instances
-

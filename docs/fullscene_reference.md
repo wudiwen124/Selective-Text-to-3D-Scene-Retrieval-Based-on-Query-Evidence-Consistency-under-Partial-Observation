@@ -101,3 +101,87 @@ dl\python.exe scripts\train_b_full.py --backend pointnet --tag smoke `
 # 真实 3D 特征的 Probe A / C
 dl\python.exe scripts\probe_with_reference.py --checkpoint data\processed\b_full_reference_long.pt
 ```
+
+---
+
+## 6. 重要更正：B_zero 其实能加载（2026-09-26 晚）
+
+**此前"B_zero 拿不到"的判断是错的。** 错误原因：我按 `pointbert.py` / `point_encoder.py`
+这些**文件名**去搜，而 OpenShape 把 PointBERT 的实现放进了 `ppat.py`
+（Point-Patch-Attention Transformer 的缩写）。`src/models/__init__.py` 里写得很明确：
+
+```python
+elif config.model.name == "PointBERT":
+    model = ppat.make(config)
+```
+
+### 6.1 逐键匹配验证
+
+把 `ppat.py` + `pointnet_util.py` vendored 到 `third_party/openshape/`（只把
+`farthest_point_sample` 的 `dgl.geometry` 换成上游自带的纯 PyTorch 实现，去掉
+DGL 依赖），然后构造模型加载 checkpoint：
+
+| 项 | 结果 |
+| --- | --- |
+| 参数量 | 25.3 M |
+| checkpoint 张量数 | 159 |
+| **missing / unexpected keys** | **0 / 0（严格逐键匹配）** |
+| 架构参数 | scaling=3：dim 512 / depth 12 / heads 8 / mlp_dim 1024 / sa_dim 128 / patches 128 / prad 0.35 / nsamp 128，in_dim=6（xyz+rgb） |
+| 前向 | 真实 ScanNet 点云 + RGB → (1, 512) 归一化特征，0.1 秒 |
+
+通道数由 checkpoint 反推并自洽：`sa.mlp_convs.0` 需要 9 通道 = 3（分组后相对坐标）
++ 6（点特征 xyz+rgb）；`lift.0` 的 131 = sa_dim(128) + 3。
+
+### 6.2 真 B_zero 的 Probe 结果：出乎意料
+
+150 个 gallery 场景各采样 4096 点（带 RGB），用 B_zero 编码，与 CLIP ViT-B/32
+的 object prompt 特征做零样本对比：
+
+| 指标 | 数值 |
+| --- | ---: |
+| Probe A macro AUROC | **0.4744**（等于随机） |
+| Probe A macro AP | 0.1553 |
+| Probe C PairAcc | 0.4857（随机 0.5） |
+
+### 6.3 但不是编码器坏了——线性探针把它区分开了
+
+| object | 线性探针 AUROC | 零样本 AUROC |
+| --- | ---: | ---: |
+| chair | 0.789 | 0.557 |
+| window | 0.779 | 0.557 |
+| pillow | 0.788 | 0.365 |
+| sink | 0.756 | 0.550 |
+| tv | 0.736 | 0.389 |
+| couch | 0.724 | 0.463 |
+| door | 0.714 | 0.429 |
+| table | 0.675 | 0.501 |
+| shelf | 0.656 | 0.506 |
+| trash can | 0.643 | 0.472 |
+| curtain | 0.638 | 0.474 |
+| cabinet | 0.589 | 0.451 |
+
+特征健康度检查也正常：跨场景余弦 mean 0.48 / min 0.03 / max 0.87，无维度坍缩
+（0/512 个维度近似常数）。
+
+**结论：B_zero 的特征里确实含有物体存在信息（线性探针平均 AUROC ≈ 0.72），
+缺的是与 CLIP 文本空间的对齐（零样本 ≈ 0.47）。**
+
+最可能的原因是 `make()` 里的 `proj` 层（`nn.Linear(512, out_channel)`）不在
+checkpoint 中：checkpoint 的 key 是 `pc_encoder.sa.*` / `lift` / `cls_token` /
+`transformer`，即 `pc_encoder` 直接就是 `PointPatchTransformer`，而 raw CLS token
+没有经过那个把特征投到 CLIP 空间的对齐头。
+
+### 6.4 这件事对项目判断意味着什么
+
+- **B_zero 作为"probe 代码冒烟"的用途现在真的完成了**：计划里第 2–3 周允许的那件事，
+  已经用官方 checkpoint 跑过一遍。
+- **但它作为"提前预测 B_full 会不会好"的用途依然无效**——问题出在它自己的对齐坏了，
+  而不是任务没信号。这从反面印证了计划为什么规定"B_zero 不进主表、正式决策只以
+  B_full 为准"。
+- **判据没有变**：QES 方法线的生死仍然由 B_full 的 Probe A/B/C 决定。
+
+### 6.5 复现
+
+```powershell
+dl\python.exe scripts\run_b_zero_probe.py --prompt T2
+```
