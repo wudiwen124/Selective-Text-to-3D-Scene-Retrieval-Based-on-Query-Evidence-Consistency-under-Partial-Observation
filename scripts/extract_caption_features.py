@@ -58,10 +58,12 @@ def ordered_captions(records: list[dict]) -> tuple[list[str], list[str]]:
 
 
 def main() -> int:
-    from transformers import CLIPTextModel, CLIPTokenizer
+    from transformers import CLIPModel, CLIPTokenizer
 
     tokenizer = CLIPTokenizer.from_pretrained(str(CLIP_DIR))
-    model = CLIPTextModel.from_pretrained(str(CLIP_DIR))
+    # 必须用 text_projection(pooler_output)；CLIPTextModel 不含 text_projection，
+    # 用它抽出来的是未投影特征，和 CLIP 联合空间里的 3D 塔对不上（踩过一次）。
+    model = CLIPModel.from_pretrained(str(CLIP_DIR))
     model.eval()
 
     def embed(texts: list[str], batch: int = 64) -> np.ndarray:
@@ -75,7 +77,7 @@ def main() -> int:
                     max_length=77,
                     return_tensors="pt",
                 )
-                out = model(**tokens).pooler_output
+                out = model.text_projection(model.text_model(**tokens).pooler_output)
                 vectors.append((out / out.norm(dim=-1, keepdim=True)).cpu().numpy())
         return np.concatenate(vectors, axis=0)
 

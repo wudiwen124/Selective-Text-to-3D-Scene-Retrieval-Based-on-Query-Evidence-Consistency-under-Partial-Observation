@@ -54,12 +54,31 @@ PROMPTS = {
 
 
 def main() -> int:
-    from transformers import CLIPTextModel, CLIPTokenizer
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--unprojected",
+        action="store_true",
+        help="用 CLIPTextModel 的 pooler_output（未过 text_projection），仅用于复现早期错误结果",
+    )
+    args = parser.parse_args()
+
+    from transformers import CLIPModel, CLIPTextModel, CLIPTokenizer
 
     print(f"加载 CLIP 文本塔：{CLIP_DIR}")
     tokenizer = CLIPTokenizer.from_pretrained(str(CLIP_DIR))
-    model = CLIPTextModel.from_pretrained(str(CLIP_DIR))
-    model.eval()
+    if args.unprojected:
+        # 注意：CLIP 的文本嵌入是 text_projection(pooler_output)，而
+        # CLIPTextModel 不含 text_projection。用它抽出来的是**未投影**特征，
+        # 与任何在 CLIP 联合空间里对齐的模型（如 OpenShape B_zero）都无法比较。
+        # 2026-09-26 因此误判过"B_zero 的文本对齐坏了"，保留该分支用于复现。
+        print("警告：使用未投影的 pooler_output（仅用于复现早期错误结果）")
+        text_model = CLIPTextModel.from_pretrained(str(CLIP_DIR))
+        text_model.eval()
+    else:
+        full_model = CLIPModel.from_pretrained(str(CLIP_DIR))
+        full_model.eval()
 
     def embed(texts: list[str], batch: int = 64) -> np.ndarray:
         vectors = []
@@ -69,7 +88,15 @@ def main() -> int:
                 tokens = tokenizer(
                     chunk, padding=True, truncation=True, max_length=77, return_tensors="pt"
                 )
-                out = model(**tokens).pooler_output
+                out = (
+                    text_model(**tokens).pooler_output
+                    if args.unprojected
+                    # 显式走 text_model + text_projection，语义明确：
+                    # CLIP 的文本嵌入 = text_projection(pooler_output)
+                    else full_model.text_projection(
+                        full_model.text_model(**tokens).pooler_output
+                    )
+                )
                 out = out / out.norm(dim=-1, keepdim=True)
                 vectors.append(out.cpu().numpy())
         return np.concatenate(vectors, axis=0) if vectors else np.zeros((0, 512), np.float32)

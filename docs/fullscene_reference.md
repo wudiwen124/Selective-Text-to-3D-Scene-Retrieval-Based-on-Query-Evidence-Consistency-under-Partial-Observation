@@ -185,3 +185,47 @@ checkpoint 中：checkpoint 的 key 是 `pc_encoder.sa.*` / `lift` / `cls_token`
 ```powershell
 dl\python.exe scripts\run_b_zero_probe.py --prompt T2
 ```
+
+---
+
+## 7. 再次更正：不是 B_zero 的对齐坏了，是我抽错了文本特征
+
+第 6.3 节的结论"B_zero 特征缺 CLIP 对齐"**也是错的**。真正的原因是：
+
+**CLIP 的文本嵌入是 `text_projection(pooler_output)`，而我用的是 `CLIPTextModel`
+的 `pooler_output`——`CLIPTextModel` 根本不含 `text_projection`。**
+最初加载权重时那句 `text_projection.weight | UNEXPECTED` 就是线索，被我忽略了。
+
+修正后（`text_projection(text_model(...).pooler_output)`）的结果：
+
+| 指标 | 未投影（错） | **投影后（对）** |
+| --- | ---: | ---: |
+| B_zero Probe A macro AUROC | 0.4744 | **0.5542** |
+| B_zero Probe A macro AP | 0.1553 | 0.1990 |
+| B_zero Probe C PairAcc | 0.4857 | **0.5405** |
+
+信号回来了，虽然仍弱。
+
+### 7.1 修正后的四路对照（全部用投影后的文本特征）
+
+| backbone | 是否零样本 | Probe A macro AUROC | Probe A macro AP | Probe C PairAcc |
+| --- | --- | ---: | ---: | ---: |
+| oracle（正对照） | — | 1.000 | 1.000 | 0.677 |
+| desc-clip（文本-文本） | 是 | 0.716 | 0.342 | 0.487 |
+| reference_proj（真实 grid 特征 + 训练投影） | 否（投影头在本数据上训过） | 0.724 | 0.339 | 0.486 |
+| **B_zero（OpenShape PointBERT）** | 是 | **0.554** | 0.199 | **0.541** |
+| random（负对照） | — | 0.512 | 0.159 | 0.514 |
+
+两个观察：
+
+1. **零样本下，纯文本路线（desc-clip 0.716）明显强于 3D 路线（B_zero 0.554）。**
+   SceneDepict 的描述文本本身就把物体名写出来了，而 OpenShape 是在 Objaverse
+   物体级数据上训练的，室内场景点云对它来说是强 OOD。这正是 B_full 需要在
+   SceneDepict 上微调的原因。
+2. **Probe C 依然全员停在 0.49–0.54**，包括训练过的 reference_proj。这条仍然是最需要
+   警惕的信号，但弱表示上的失败不足以判定强 B_full 也会失败。
+
+### 7.2 第三层 reference 同步修正
+
+用投影后文本重训：**val R@1 0.106 → 0.116**，R@5 0.360 → 0.372，R@10 0.536 → 0.538。
+提升有限，说明瓶颈确实在"均值池化丢空间结构"，不在文本侧。
