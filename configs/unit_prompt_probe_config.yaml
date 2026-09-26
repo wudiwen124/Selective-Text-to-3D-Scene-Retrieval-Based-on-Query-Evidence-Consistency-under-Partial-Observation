@@ -31,5 +31,5 @@ gate0_audit:
   gallery_scenes: 150
   queries: 1500
   map_rate: 0.9993
-  usable_rate: 0.2353
+  usable_rate: 0.2447
   frozen_D_pct_source: configs/d_pct_cdf_train.csv

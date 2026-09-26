@@ -1,0 +1,2 @@
+tag,backend,epochs,batch_size,lr,train_scenes,val_scenes,elapsed_seconds,queries,train_R@1,train_R@5,train_R@10,train_median_rank,train_mean_rank,val_R@1,val_R@5,val_R@10,val_median_rank,val_mean_rank
+meshcheck,pointnet,5,4,0.001,8,8,0.5,80,0.3625,0.975,1.0,2.0,2.5,0.05,0.775,1.0,4.0,4.24

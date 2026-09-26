@@ -29,12 +29,14 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from t3sr.dual_encoder import (  # noqa: E402
     MiniPointEncoder,
+    OpenShapePointTower,
     TextProjection,
     TokenAttentionPool,
     encode_token_chunks,
     info_nce,
     retrieval_report,
 )
+from t3sr.b_zero import build_point_backbone, load_point_backbone  # noqa: E402
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -135,6 +137,36 @@ def load_point_clouds(scene_ids: list[str], rng: np.random.Generator) -> np.ndar
     return clouds
 
 
+def load_point_clouds_rgb(
+    scene_ids: list[str], rng: np.random.Generator, points: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """采样点云并带上颜色，供 OpenShape 点云塔使用（它要求 xyz+rgb 六通道）。"""
+    from t3sr.scannet_io import (
+        read_axis_alignment,
+        read_ply_vertices_rgb,
+        transform_points,
+    )
+
+    xyz_out = np.zeros((len(scene_ids), points, 3), dtype=np.float32)
+    rgb_out = np.zeros((len(scene_ids), points, 3), dtype=np.float32)
+    for index, scene in enumerate(scene_ids):
+        scene_dir = SCAN_ROOT / scene
+        vertices, colors = read_ply_vertices_rgb(
+            scene_dir / f"{scene}_vh_clean_2.ply"
+        )
+        vertices = transform_points(
+            vertices, read_axis_alignment(scene_dir / f"{scene}.txt")
+        )
+        replace = vertices.shape[0] < points
+        pick = rng.choice(vertices.shape[0], points, replace=replace)
+        chosen = vertices[pick].astype(np.float32)
+        center = chosen.mean(axis=0, keepdims=True)
+        scale = float(np.linalg.norm(chosen - center, axis=1).max())
+        xyz_out[index] = (chosen - center) / (scale if scale > 0 else 1.0)
+        rgb_out[index] = colors[pick].astype(np.float32)
+    return xyz_out, rgb_out
+
+
 def build_split(
     payload, split: str, limit: int | None, keep: set[str] | None = None
 ) -> tuple[list[str], torch.Tensor, torch.Tensor, list[int] | None]:
@@ -156,12 +188,28 @@ def build_split(
 
 
 @torch.no_grad()
-def encode_scenes(scene_tower, tensor: torch.Tensor) -> torch.Tensor:
+def subset_scenes(scene_input, index: torch.Tensor):
+    """取场景子集；若输入是 (xyz, rgb) 元组则两部分都取。"""
+    if isinstance(scene_input, tuple):
+        return tuple(part[index] for part in scene_input)
+    return scene_input[index]
+
+
+@torch.no_grad()
+def encode_scenes(scene_tower, scene_input) -> torch.Tensor:
     if scene_tower is None:
-        return tensor
+        return scene_input
+    if isinstance(scene_input, tuple):
+        # 分块编码：点云塔一次性吃下全部场景会很占内存
+        total = scene_input[0].shape[0]
+        chunks = [
+            scene_tower(*(part[start : start + 32] for part in scene_input))
+            for start in range(0, total, 32)
+        ]
+        return torch.cat(chunks, dim=0)
     if getattr(scene_tower, "takes_tokens", False):
-        return encode_token_chunks(scene_tower, tensor)
-    return scene_tower(tensor)
+        return encode_token_chunks(scene_tower, scene_input)
+    return scene_tower(scene_input)
 
 
 @torch.no_grad()
@@ -183,8 +231,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--backend",
-        choices=["frozen_features", "frozen_tokens", "token_attn", "pointnet"],
+        choices=[
+            "frozen_features", "frozen_tokens", "token_attn", "pointnet", "openshape",
+        ],
         required=True,
+    )
+    parser.add_argument(
+        "--points-per-scene", type=int, default=POINTS_PER_SCENE,
+        help="点云采样点数（CPU 冒烟时可调小）",
+    )
+    parser.add_argument(
+        "--unfreeze-point", action="store_true",
+        help="openshape backend：解冻点云骨干（默认冻结，只训 proj 与文本侧）",
     )
     parser.add_argument(
         "--attn-temp", type=float, default=0.07,
@@ -290,13 +348,36 @@ def main() -> int:
         )
     else:
         scene_dim = args.scene_dim
-        print(f"[pointnet] sampling {POINTS_PER_SCENE} points per scene from mesh")
-        train_scene = torch.tensor(load_point_clouds(train_scenes, rng))
-        val_scene = torch.tensor(load_point_clouds(val_scenes, rng))
-        scene_tower = MiniPointEncoder(out_dim=scene_dim)
+        if args.backend == "pointnet":
+            print(f"[pointnet] sampling {POINTS_PER_SCENE} points per scene from mesh")
+            train_scene = torch.tensor(load_point_clouds(train_scenes, rng))
+            val_scene = torch.tensor(load_point_clouds(val_scenes, rng))
+            scene_tower = MiniPointEncoder(out_dim=scene_dim)
+        else:
+            points = args.points_per_scene
+            print(f"[openshape] sampling {points} points (xyz+rgb) per scene from mesh")
+            train_xyz, train_rgb = load_point_clouds_rgb(train_scenes, rng, points)
+            val_xyz, val_rgb = load_point_clouds_rgb(val_scenes, rng, points)
+            train_scene = (torch.tensor(train_xyz), torch.tensor(train_rgb))
+            val_scene = (torch.tensor(val_xyz), torch.tensor(val_rgb))
+            backbone, load_report = load_point_backbone()
+            print(
+                f"  PointBERT 骨干逐键匹配 {load_report['exact_match']}"
+                f"（missing {len(load_report['missing_keys'])} / "
+                f"unexpected {len(load_report['unexpected_keys'])}）"
+            )
+            scene_tower = OpenShapePointTower(
+                backbone, out_dim=scene_dim, freeze_backbone=not args.unfreeze_point
+            )
+            total = sum(p.numel() for p in scene_tower.parameters())
+            trainable = sum(p.numel() for p in scene_tower.parameters() if p.requires_grad)
+            print(f"  可训练 {trainable / 1e6:.2f}M / 总计 {total / 1e6:.2f}M")
 
     text_tower = TextProjection(out_dim=scene_dim, hidden=args.text_hidden)
     if args.ridge:
+        if isinstance(train_scene, tuple):
+            print("--ridge 只适用于 frozen_features backend（闭式解需要固定场景向量）")
+            return 1
         # 闭式岭回归：把 caption 特征线性映射到场景特征空间。
         # 秒级、确定性、不需要调超参，用来判断"这批冻结特征本身能支撑多好的检索"，
         # 从而把"表征上限"和"优化没调好"两件事分开。
@@ -387,7 +468,7 @@ def main() -> int:
             else:
                 # 只编码本 batch 抽到的场景：候选就是 batch 内的其它场景，
                 # 同时避免每个 step 都重算全部 564 个场景的池化
-                scenes = encode_scenes(scene_tower, train_scene[picked])
+                scenes = encode_scenes(scene_tower, subset_scenes(train_scene, picked))
                 similarity = text_tower(captions) @ scenes.t()
             loss = info_nce(similarity, log_temperature)
             optimizer.zero_grad()

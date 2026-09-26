@@ -67,6 +67,37 @@ class OpenShapeBZero(nn.Module):
         )
 
 
+def build_point_backbone(in_dim: int = 6, patch_dropout: int = 0) -> PointPatchTransformer:
+    """构造 OpenShape PointBERT 骨干（B_full 与 B_zero 共用）。
+
+    ``patch_dropout`` 默认置 0：上游 forward 在 training 模式下会算
+    ``npoint = patches - patch_dropout``，而 0.35 会给出非整数点数让 FPS 报错。
+    """
+    architecture = dict(SCALING3)
+    architecture["patch_dropout"] = patch_dropout
+    return PointPatchTransformer(in_dim=in_dim, **architecture)
+
+
+def load_point_backbone(
+    checkpoint: Path | str = DEFAULT_CHECKPOINT, in_dim: int = 6
+) -> tuple[PointPatchTransformer, dict]:
+    """只构造并加载点云骨干（不带 tau），供 B_full 当初始化用。"""
+    backbone = build_point_backbone(in_dim=in_dim)
+    state = torch.load(checkpoint, map_location="cpu")
+    if hasattr(state, "state_dict"):
+        state = state.state_dict()
+    # checkpoint 里多了顶层的 tau，属于训练时的温度参数，骨干用不到
+    backbone_state = {k[len("pc_encoder.") :]: v for k, v in state.items() if k.startswith("pc_encoder.")}
+    missing, unexpected = backbone.load_state_dict(backbone_state, strict=False)
+    return backbone, {
+        "checkpoint": str(checkpoint),
+        "tensors": len(backbone_state),
+        "missing_keys": list(missing),
+        "unexpected_keys": list(unexpected),
+        "exact_match": not missing and not unexpected,
+    }
+
+
 def load_b_zero(
     checkpoint: Path | str = DEFAULT_CHECKPOINT, in_dim: int = 6
 ) -> tuple[OpenShapeBZero, dict]:

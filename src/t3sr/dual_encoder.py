@@ -92,6 +92,56 @@ class TokenAttentionPool(nn.Module):
         return F.normalize(self.proj(x[:, 0]), dim=-1)
 
 
+class OpenShapePointTower(nn.Module):
+    """B_full 的点云塔：OpenShape PointBERT 骨干 + 可训练 proj 头。
+
+    为什么需要这个 proj 头：OpenShape 的 `make()` 返回的是
+    ``Projected(PointPatchTransformer(...), nn.Linear(dim, out_channel))``，
+    但发布的 checkpoint 只含 ``pc_encoder.*``（即点云骨干本身），**没有 proj**。
+    所以 B_full 必须自己补上这一层并训练它——它就是把点特征投到 CLIP 文本空间的
+    那个对齐头。
+
+    两个实现细节：
+
+    * ``freeze_backbone=True`` 时骨干始终停在 eval 模式。骨干里有 BatchNorm，
+      训练模式下会更新 running stats，而我们希望保留预训练统计。
+    * 构造骨干时把 ``patch_dropout`` 置 0。上游 forward 在 training 模式下会做
+      ``npoint -= patch_dropout``，而 ``patch_dropout=0.35`` 会给出 127.65 这种
+      非整数点数，直接传给 FPS 会报错。该属性不进 state_dict，不影响加载。
+    """
+
+    def __init__(
+        self,
+        backbone: nn.Module,
+        backbone_dim: int = 512,
+        out_dim: int = 512,
+        freeze_backbone: bool = True,
+    ) -> None:
+        super().__init__()
+        self.backbone = backbone
+        self.proj = nn.Linear(backbone_dim, out_dim)
+        self.freeze_backbone = freeze_backbone
+        if freeze_backbone:
+            for parameter in self.backbone.parameters():
+                parameter.requires_grad = False
+            self.backbone.eval()
+
+    def train(self, mode: bool = True):
+        super().train(mode)
+        if self.freeze_backbone:
+            self.backbone.eval()
+        return self
+
+    def forward(self, xyz: torch.Tensor, rgb: torch.Tensor) -> torch.Tensor:
+        """xyz (B,N,3) 与 rgb (B,N,3) → (B,out_dim) 归一化特征。"""
+        features = torch.cat([xyz, rgb], dim=-1)
+        cls = self.backbone(
+            xyz.transpose(-1, -2).contiguous(),
+            features.transpose(-1, -2).contiguous(),
+        )
+        return F.normalize(self.proj(cls), dim=-1)
+
+
 def encode_token_chunks(tower: nn.Module, tokens: torch.Tensor, chunk: int = 64):
     """分块编码，避免一次性把所有场景 token 放进显存/内存。"""
     outputs = []

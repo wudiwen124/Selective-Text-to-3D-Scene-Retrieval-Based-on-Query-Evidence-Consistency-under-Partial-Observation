@@ -57,6 +57,13 @@ HOMOGRAPH_STOPLIST = {
     "frame",      # 部件 "wooden frame"（5/5）
     "paper",      # 材质，且 "paper towel" 等长词已单独覆盖（6/6）
     "machine",    # 泛称，且 "washing machine" 等长词已单独覆盖（8/13）
+    # 2026-09-26 人工 audit 新增：这四类在 200-query 抽查中实测 100% 缺失，
+    # 且逐条读原文确认是"非物体用法"或材质形容词，不是漏标。
+    "display",    # "creating a prominent display of books"（5/5 缺失）
+    "cover",      # "seat cover sheet"（11/11 缺失）
+    "vent",       # "the wood door at the bottom has a vent"（9/9 缺失）
+    "glass",      # "a rectangular door with a glass center"（37/37 缺失，几乎都是材质）
+    "centerpiece",  # "the bed itself is the prominent centerpiece of the room"（修辞用法）
 }
 
 # 确定性同义归一：surface form -> ScanNet raw_category。只放"同一个东西的不同叫法"。
@@ -80,6 +87,8 @@ DEFAULT_ALIASES = {
     "bookshelf": "shelf",
     "book shelf": "shelf",
     "bookcase": "shelf",
+    "bookshelves": "shelf",
+    "bookshelve": "shelf",
     "bike": "bicycle",
     "computer desk": "desk",
     "dining table": "table",
@@ -101,7 +110,9 @@ AMBIGUITY_GROUPS = [
     ["shelf", "bookcase", "shelving"],
     ["bag", "backpack", "purse", "handbag"],
     ["shoes", "shoe"],
-    ["table", "desk", "coffee table", "side table"],
+    # 上下位/粒度：描述说 end table / round table，标注往往只写 table
+    ["table", "desk", "coffee table", "side table", "end table", "round table",
+     "dining table", "kitchen table"],
     # 描述说 "bin"，标注写成 "storage bin"（scene0002_00 实测）
     ["bin", "storage bin", "plastic bin", "plastic storage bin", "trash bin",
      "recycling bin", "compost bin", "mail bin", "basket", "laundry basket"],
@@ -111,7 +122,8 @@ AMBIGUITY_GROUPS = [
     ["counter", "kitchen counter", "bathroom counter", "bathroom vanity"],
     ["ottoman", "footstool", "coffee table"],
     ["bed", "bunk bed", "mattress", "headboard"],
-    ["lamp", "ceiling lamp", "ceiling light", "light switch"],
+    ["lamp", "ceiling lamp", "ceiling light", "light switch", "table lamp",
+     "floor lamp", "desk lamp", "standing lamp"],
     ["sink", "bathroom sink", "kitchen sink"],
     # 描述说 stairs，标注只有 staircase / stair rail（scene0357_00 实测）
     ["stair", "stairs", "staircase", "stair rail"],
@@ -119,6 +131,14 @@ AMBIGUITY_GROUPS = [
     ["cushion", "couch cushions", "pillow"],
     ["rug", "carpet"],
     ["heater", "radiator"],
+    # 扶手/栏杆：描述说 handrail，标注写 rail 或 stair rail
+    ["rail", "handrail", "stair rail", "railing"],
+    # 容器类粒度：pitcher / bowl 常被标成 bottle / cup
+    ["bottle", "water bottle", "pitcher", "cup", "bowl", "soda can", "can"],
+    # 衣架与衣物
+    ["clothes", "clothes hanger", "hanger", "coat hanger"],
+    # 描述说 board，标注常写 whiteboard / bulletin board
+    ["board", "whiteboard", "bulletin board", "chalkboard", "blackboard"],
 ]
 
 _UNIT_TO_GROUP: dict[str, int] = {}
@@ -134,7 +154,11 @@ def normalize_text(text: str) -> str:
 def _plural_variants(label: str) -> set[str]:
     """一个名词标签可能的单复数写法（粗糙但确定性的英文规则）。"""
     variants: set[str] = set()
-    if label.endswith("ies"):
+    if label.endswith("ves"):
+        # 不规则复数：shelf→shelves、wolf→wolves、knife→knives
+        variants.add(label[:-3] + "f")
+        variants.add(label[:-3] + "fe")
+    elif label.endswith("ies"):
         variants.add(label[:-3] + "y")
     elif label.endswith("es") and label.endswith(("ses", "xes", "ches", "shes")):
         variants.add(label[:-2])
