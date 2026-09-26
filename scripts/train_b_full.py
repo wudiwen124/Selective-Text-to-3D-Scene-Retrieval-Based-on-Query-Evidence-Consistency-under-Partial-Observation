@@ -52,6 +52,25 @@ POINTS_PER_SCENE = 2048
 CAPTIONS_PER_SCENE = 10
 
 
+def query_conditioned_score(
+    text: torch.Tensor, tokens: torch.Tensor, attn_temp: torch.Tensor
+) -> torch.Tensor:
+    """查询引导注意力池化（soft 版本，含 ColBERT 式 max-sim 为其极限）。
+
+    text   : (B, D)        已 L2 归一化的查询嵌入
+    tokens : (S, N, D)     场景的 N 个 token（每 token 已 L2 归一化）
+    返回   : (B, S)        每条查询对每个场景的分数
+
+    score(q, s) = τ · log Σ_j exp( <t_q, p_sj> / τ )
+
+    τ→0 时退化为 max_j <t_q, p_sj>（ColBERT 后期交互）；τ 越大越接近均值池化。
+    与"固定池化"的本质区别：**每个场景的表示随查询而变**，所以模型能对不同
+    query 关注场景的不同部位——这正是 object presence 需要的能力。
+    """
+    similarity = torch.einsum("bd,snd->bsn", text, tokens)
+    return torch.logsumexp(similarity / attn_temp.clamp(min=1e-3), dim=-1) * attn_temp.clamp(min=1e-3)
+
+
 def load_grid_features(
     split: str,
     limit: int | None,
@@ -146,13 +165,16 @@ def encode_scenes(scene_tower, tensor: torch.Tensor) -> torch.Tensor:
 
 
 @torch.no_grad()
-def evaluate(text_tower, scene_tensor, scene_tower, captions, targets):
+def evaluate(text_tower, scene_tensor, scene_tower, captions, targets, attn_temp=None):
     text_tower.eval()
     if scene_tower is not None:
         scene_tower.eval()
-    scenes = encode_scenes(scene_tower, scene_tensor)
     flat = text_tower(captions.reshape(-1, captions.shape[-1]))
-    similarity = (flat @ scenes.t()).numpy()
+    if attn_temp is not None:
+        similarity = query_conditioned_score(flat, scene_tensor, attn_temp).numpy()
+    else:
+        scenes = encode_scenes(scene_tower, scene_tensor)
+        similarity = (flat @ scenes.t()).numpy()
     expanded = targets.repeat_interleave(CAPTIONS_PER_SCENE).numpy()
     return retrieval_report(similarity, expanded)
 
@@ -160,7 +182,17 @@ def evaluate(text_tower, scene_tensor, scene_tower, captions, targets):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
-        "--backend", choices=["frozen_features", "frozen_tokens", "pointnet"], required=True
+        "--backend",
+        choices=["frozen_features", "frozen_tokens", "token_attn", "pointnet"],
+        required=True,
+    )
+    parser.add_argument(
+        "--attn-temp", type=float, default=0.07,
+        help="查询引导注意力池化的温度；趋 0 即 ColBERT 式 max-sim",
+    )
+    parser.add_argument(
+        "--token-stride", type=int, default=1,
+        help="token 下采样步长（CPU 上跑注意力池化时用来控制成本）",
     )
     parser.add_argument("--tag", required=True)
     parser.add_argument("--epochs", type=int, default=80)
@@ -235,6 +267,27 @@ def main() -> int:
             f"[frozen_tokens] train {tuple(train_scene.shape)} "
             f"val {tuple(val_scene.shape)} + attention pooling"
         )
+    elif args.backend == "token_attn":
+        train_tokens = load_grid_tokens("train", args.limit_scenes)
+        val_tokens = load_grid_tokens("val", args.limit_scenes)
+        if train_idx is not None:
+            train_tokens = train_tokens[train_idx]
+            val_tokens = val_tokens[val_idx]
+        if args.token_stride > 1:
+            train_tokens = train_tokens[:, :: args.token_stride]
+            val_tokens = val_tokens[:, :: args.token_stride]
+        # 每个 token 单独 L2 归一化，使内积是余弦（ColBERT 惯例）
+        for array in (train_tokens, val_tokens):
+            norm = np.linalg.norm(array, axis=-1, keepdims=True)
+            array /= np.maximum(norm, 1e-8)
+        train_scene = torch.tensor(train_tokens)
+        val_scene = torch.tensor(val_tokens)
+        scene_dim = train_scene.shape[-1]
+        scene_tower = None
+        print(
+            f"[token_attn] train {tuple(train_scene.shape)} "
+            f"val {tuple(val_scene.shape)}，查询引导注意力池化 τ={args.attn_temp}"
+        )
     else:
         scene_dim = args.scene_dim
         print(f"[pointnet] sampling {POINTS_PER_SCENE} points per scene from mesh")
@@ -298,6 +351,7 @@ def main() -> int:
         return 0
 
     log_temperature = torch.nn.Parameter(torch.tensor(0.07))
+    attn_temp = torch.tensor(args.attn_temp) if args.backend == "token_attn" else None
     parameters = list(text_tower.parameters())
     if scene_tower is not None:
         parameters += list(scene_tower.parameters())
@@ -325,10 +379,16 @@ def main() -> int:
                 rng.integers(0, CAPTIONS_PER_SCENE, size=batch_size)
             )
             captions = train_captions[picked, which]
-            # 只编码本 batch 抽到的场景：候选就是 batch 内的其它场景，
-            # 同时避免每个 step 都重算全部 564 个场景的 token 池化
-            scenes = encode_scenes(scene_tower, train_scene[picked])
-            similarity = text_tower(captions) @ scenes.t()
+            if attn_temp is not None:
+                # 查询引导：直接用 batch 内场景的全部 token，不做固定池化
+                similarity = query_conditioned_score(
+                    text_tower(captions), train_scene[picked], attn_temp
+                )
+            else:
+                # 只编码本 batch 抽到的场景：候选就是 batch 内的其它场景，
+                # 同时避免每个 step 都重算全部 564 个场景的池化
+                scenes = encode_scenes(scene_tower, train_scene[picked])
+                similarity = text_tower(captions) @ scenes.t()
             loss = info_nce(similarity, log_temperature)
             optimizer.zero_grad()
             loss.backward()
@@ -336,7 +396,7 @@ def main() -> int:
             total_loss += float(loss)
         if epoch % log_every == 0 or epoch == args.epochs:
             report = evaluate(
-                text_tower, val_scene, scene_tower, val_captions, val_targets
+                text_tower, val_scene, scene_tower, val_captions, val_targets, attn_temp
             )
             history.append(
                 {"epoch": epoch, "loss": round(total_loss / steps_per_epoch, 4),
@@ -351,9 +411,11 @@ def main() -> int:
             )
 
     train_report = evaluate(
-        text_tower, train_scene, scene_tower, train_captions, train_targets
+        text_tower, train_scene, scene_tower, train_captions, train_targets, attn_temp
     )
-    val_report = evaluate(text_tower, val_scene, scene_tower, val_captions, val_targets)
+    val_report = evaluate(
+        text_tower, val_scene, scene_tower, val_captions, val_targets, attn_temp
+    )
     elapsed = time.perf_counter() - started
     print(
         f"\ntrain R@1 {train_report.recall_at[1]:.4f} (overfit check) | "

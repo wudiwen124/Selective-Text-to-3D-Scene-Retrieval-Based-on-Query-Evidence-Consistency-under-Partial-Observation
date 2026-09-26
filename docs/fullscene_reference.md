@@ -229,3 +229,75 @@ dl\python.exe scripts\run_b_zero_probe.py --prompt T2
 
 用投影后文本重训：**val R@1 0.106 → 0.116**，R@5 0.360 → 0.372，R@10 0.536 → 0.538。
 提升有限，说明瓶颈确实在"均值池化丢空间结构"，不在文本侧。
+
+---
+
+## 8. 复查发现的两个问题（2026-09-26 深夜）
+
+### 8.1 Bug：Probe 的 presence 标签用了精确字符串匹配
+
+`probe_a` 早先版本用 `unit in scene_labels[s]` 判断对象是否存在，**把
+`query_audit` 辛苦建的单复数等价类丢了**。影响：15/304 个 unit 的正例被少算，
+共 53/2745（1.9%）；最严重的是 `shoe`（正例 17 被算成 3，直接因低于阈值被跳过）,
+以及 `book`（19→13）、`kitchen cabinet`（16→11）、`cabinet`（61→56）。
+
+修正后受影响 unit 从 102 个涨到 104 个被评分，各项指标基本不变
+（desc-clip 0.716、B_zero 0.5545、reference_proj 0.7237）。
+
+**这个修正还暴露了第二处不一致**：`OracleEmbeddingBackbone` 建场景向量时也是
+按原始标签精确查表，于是它和新的等价类标签对不上，正对照的 AUROC 从 1.0
+掉到 0.9859。修好后回到 **1.000**。
+
+—— 这正说明了为什么要把 oracle 正对照留在流程里：它抓出了我自己修得不够彻底。
+
+### 8.2 设计问题：我用的都是"与查询无关的固定池化"
+
+用户的质疑成立。复查确认：
+
+| 位置 | 我实际用的 | 是否查询引导 |
+| --- | --- | --- |
+| 第三层 frozen_features | 200 token **均值池化**（或 max、mean+max 拼接） | ❌ |
+| 第二层 mini 点云编码器 | 逐点 **max 池化** | ❌ |
+| frozen_tokens（已放弃） | 可学习 CLS query 的注意力池化 | ❌ CLS 是常量，与文本无关 |
+
+**已补上真正的查询引导注意力池化**（`--backend token_attn`）：
+
+$$\mathrm{score}(q,s)=\tau\log\sum_j\exp\!\big(\langle t_q,p_{sj}\rangle/\tau\big)$$
+
+τ→0 退化为 ColBERT 式 max-sim。**每个场景的表示随查询而变**，模型可以对不同
+query 关注场景的不同部位。
+
+**实测结果（同为 60 epoch / batch 96 / 只训文本侧）**：
+
+| 配置 | token 数 | val R@1 | val R@5 | val R@10 |
+| --- | ---: | ---: | ---: | ---: |
+| 均值池化 | 200（池化） | 0.0816 | 0.3142 | 0.4929 |
+| **查询引导注意力池化** | 50 | **0.0830** | 0.3319 | 0.4943 |
+
+**同预算下没有差别。** 这**否定了我此前"均值池化丢了空间结构是主要瓶颈"的说法**：
+用 50 个 token 做查询引导注意力，并不比把一个池化向量喂进去更好。
+
+更合理的解释是：**瓶颈在冻结的场景特征本身**。场景侧不参与训练时，无论怎么在
+文本侧做池化，都只是在一个固定的 1024 维场景空间里找线性映射；token 并没有被
+训练成"适合被注意力挑选"的形式。查询引导注意力要发挥作用，前提是**点云编码器
+可训练**——那正是 B_full 该做的事。
+
+### 8.3 另一个必须说清的架构权衡
+
+查询引导打分（cross-encoder）**破坏预计算**：场景嵌入不再能离线算好，检索时必须
+对每个 query-scene 对重新前向。计划里的 Baseline 2 明确要求 dual encoder
+（$z_q=f_T(q)$、$z_i=f_P(P_i)$、$s_i=\cos(z_q,z_i)$），Progressive / early-decision
+评价也要反复调用——所以固定嵌入是架构上的默认选择。
+
+**结论**：查询引导注意力不该放在"最后打分"这一步，而应该放进**点云编码器内部**
+（用文本 query 对点 token 做 cross-attention，再输出一个可预计算的场景嵌入，
+或者接受 cross-encoder 成本）。这同样要求可训练的点云塔。
+
+### 8.4 复现
+
+```powershell
+dl\python.exe scripts\train_b_full.py --backend token_attn --tag attn_s4_e60 `
+    --epochs 60 --batch-size 96 --lr 0.002 --attn-temp 0.07 --token-stride 4
+dl\python.exe scripts\train_b_full.py --backend frozen_features --tag pool_mean_e60 `
+    --pooling mean --epochs 60 --batch-size 96 --lr 0.002
+```

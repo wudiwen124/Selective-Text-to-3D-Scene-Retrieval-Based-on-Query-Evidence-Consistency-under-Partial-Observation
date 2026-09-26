@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from t3sr.b_zero import encode_point_clouds, load_b_zero  # noqa: E402
-from t3sr.query_audit import load_scene_labels  # noqa: E402
+from t3sr.query_audit import Lexicon, load_ontology, load_scene_labels  # noqa: E402
 from t3sr.scannet_io import read_ply_vertices_rgb  # noqa: E402
 from t3sr.unit_probe import EmbeddingBackbone, probe_a, probe_c  # noqa: E402
 
@@ -106,8 +106,12 @@ def main() -> int:
 
     scene_labels = load_scene_labels(SCAN_ROOT, gallery)
     backbone = EmbeddingBackbone(gallery, scenes, units, unit_matrix)
+    lexicon = Lexicon.build(
+        load_ontology(ROOT / "data" / "scannet" / "raw" / "scannetv2-labels.combined.tsv")
+    )
     rows, macro = probe_a(
-        backbone, units, gallery, scene_labels, min_positives=args.min_positives
+        backbone, units, gallery, scene_labels,
+        min_positives=args.min_positives, lexicon=lexicon,
     )
     print(
         f"\nProbe A [B_zero]: 评分 {macro['units_scored']} 个 unit，"

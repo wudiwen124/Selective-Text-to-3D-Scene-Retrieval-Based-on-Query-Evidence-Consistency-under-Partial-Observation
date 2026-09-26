@@ -83,17 +83,24 @@ class OracleEmbeddingBackbone:
     unit 用 one-hot 向量，scene 用其包含 unit 的 one-hot 之和。这样
     cos(unit, scene) = 1/sqrt(|scene units|) > 0 当且仅当对象存在，
     因此 Probe A 的 AUROC 必须为 1.0 —— 用来验证统计实现本身没有 bug。
+
+    注意：场景的原始标签必须经 ``lexicon`` 归到单复数代表元，否则
+    GT 写 ``cabinets`` 而 unit 是 ``cabinet`` 时会被漏掉，oracle 就不再有
+    AUROC=1.0 这个不变式（2026-09-26 靠这条不变式发现了遗漏）。
     """
 
-    def __init__(self, scene_labels: dict[str, set[str]], units: Sequence[str]):
+    def __init__(
+        self, scene_labels: dict[str, set[str]], units: Sequence[str], lexicon=None
+    ):
         self.units = list(units)
         self._index = {u: i for i, u in enumerate(self.units)}
         self._scene = {}
         for scene, labels in scene_labels.items():
             vector = np.zeros(len(self.units), dtype=np.float64)
             for label in labels:
-                if label in self._index:
-                    vector[self._index[label]] = 1.0
+                key = lexicon.rep_of.get(label, label) if lexicon is not None else label
+                if key in self._index:
+                    vector[self._index[key]] = 1.0
             self._scene[scene] = vector
 
     def unit_embedding(self, unit: str) -> np.ndarray:
@@ -171,12 +178,25 @@ def probe_a(
     scene_ids: Sequence[str],
     scene_labels: dict[str, set[str]],
     min_positives: int = 3,
+    lexicon=None,
 ) -> tuple[list[dict], dict]:
-    """Probe A：per-object presence AUROC/AP 与 macro 平均。"""
+    """Probe A：per-object presence AUROC/AP 与 macro 平均。
+
+    ``lexicon`` 传入时应使用它的单复数等价类判断存在性；否则退化为精确匹配。
+    2026-09-26 踩坑：早先版本一律精确匹配，把 `cabinet` 与 `cabinets`、
+    `shoe` 与 `shoes` 当成不同对象，导致 15/304 个 unit 的正例被少算
+    （`shoe` 从 17 掉到 3，直接因低于阈值被跳过）。
+    """
     matrix = unit_score_matrix(backbone, units, scene_ids)
     rows: list[dict] = []
     for index, unit in enumerate(units):
-        labels = np.array([unit in scene_labels[s] for s in scene_ids], dtype=bool)
+        if lexicon is None:
+            labels = np.array([unit in scene_labels[s] for s in scene_ids], dtype=bool)
+        else:
+            spellings = lexicon.spellings(unit)
+            labels = np.array(
+                [bool(spellings & scene_labels[s]) for s in scene_ids], dtype=bool
+            )
         positives = int(labels.sum())
         if positives < min_positives or positives == len(scene_ids):
             rows.append(

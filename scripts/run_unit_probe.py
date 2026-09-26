@@ -30,7 +30,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from t3sr.query_audit import load_scene_labels  # noqa: E402
+from t3sr.query_audit import Lexicon, load_ontology, load_scene_labels  # noqa: E402
 from t3sr.unit_probe import (  # noqa: E402
     EmbeddingBackbone,
     OracleEmbeddingBackbone,
@@ -80,11 +80,12 @@ def main() -> int:
     unit_embeddings = payload["unit_embeddings"][prompt_names.index(args.prompt)]
     scene_embeddings = payload["scene_embeddings"]
     scene_labels = load_scene_labels(SCAN_ROOT, gallery)
+    lexicon = Lexicon.build(load_ontology(ROOT / 'data' / 'scannet' / 'raw' / 'scannetv2-labels.combined.tsv'))
     print(f"gallery {len(scene_ids)} 场景，object unit {len(units)} 个，模板 {args.prompt}")
     print(f"  模板文本示例：{args.prompt}('{units[0]}')")
 
     backbones = {
-        "oracle": OracleEmbeddingBackbone(scene_labels, units),
+        "oracle": OracleEmbeddingBackbone(scene_labels, units, lexicon=lexicon),
         "desc-clip": EmbeddingBackbone(scene_ids, scene_embeddings, units, unit_embeddings),
         "random": RandomScoreBackbone(scene_ids, units, seed=20260925),
     }
@@ -92,8 +93,9 @@ def main() -> int:
     summary_rows: list[dict] = []
     for name, backbone in backbones.items():
         rows, macro = probe_a(
-            backbone, units, scene_ids, scene_labels, min_positives=args.min_positives
-        )
+        backbone, units, scene_ids, scene_labels,
+        min_positives=args.min_positives, lexicon=lexicon,
+    )
         write_csv(
             ROOT / "outputs" / "tables" / f"unit_probe_a_{name}.csv",
             rows,

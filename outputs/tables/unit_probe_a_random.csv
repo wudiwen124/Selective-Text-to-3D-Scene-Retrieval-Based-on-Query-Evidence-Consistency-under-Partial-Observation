@@ -27,18 +27,18 @@ bin,5,0.4234,0.0381,ok
 blackboard,1,,,skipped_low_variance
 blanket,4,,,skipped_low_variance
 blinds,4,,,skipped_low_variance
-board,7,0.5504,0.0584,ok
+board,8,0.566,0.0672,ok
 boiler,1,,,skipped_low_variance
-book,13,0.6143,0.1128,ok
+book,19,0.6131,0.1623,ok
 bookshelf,19,0.4789,0.1433,ok
 boots,1,,,skipped_low_variance
 bottle,7,0.4226,0.0442,ok
 bowl,2,,,skipped_low_variance
-box,33,0.5014,0.2354,ok
+box,35,0.525,0.2739,ok
 broom,2,,,skipped_low_variance
 bucket,3,,,skipped_low_variance
 bulletin board,6,0.5451,0.0482,ok
-cabinet,56,0.474,0.3737,ok
+cabinet,61,0.4796,0.4101,ok
 cabinet door,1,,,skipped_low_variance
 car,2,,,skipped_low_variance
 carpet,1,,,skipped_low_variance
@@ -52,14 +52,14 @@ chair,72,0.5103,0.5554,ok
 chest,1,,,skipped_low_variance
 clock,6,0.4769,0.0681,ok
 closet,4,,,skipped_low_variance
-closet door,2,,,skipped_low_variance
+closet door,7,0.7383,0.1069,ok
 closet rod,2,,,skipped_low_variance
 closet shelf,1,,,skipped_low_variance
 closet wall,2,,,skipped_low_variance
 closet walls,3,,,skipped_low_variance
 cloth,1,,,skipped_low_variance
 clothes,15,0.4578,0.1235,ok
-clothes dryer,1,,,skipped_low_variance
+clothes dryer,2,,,skipped_low_variance
 clothes hanger,3,,,skipped_low_variance
 clothing,9,0.5437,0.0682,ok
 clothing rack,1,,,skipped_low_variance
@@ -81,7 +81,7 @@ counter,15,0.4825,0.1046,ok
 crate,1,,,skipped_low_variance
 crib,1,,,skipped_low_variance
 cup,12,0.4994,0.1031,ok
-curtain,29,0.5614,0.2418,ok
+curtain,32,0.545,0.256,ok
 cutting board,1,,,skipped_low_variance
 decoration,1,,,skipped_low_variance
 desk,39,0.4726,0.2847,ok
@@ -93,7 +93,7 @@ dispenser,1,,,skipped_low_variance
 display case,1,,,skipped_low_variance
 divider,2,,,skipped_low_variance
 dollhouse,1,,,skipped_low_variance
-door,105,0.4197,0.6376,ok
+door,108,0.4403,0.6652,ok
 doorframe,63,0.487,0.4733,ok
 drawer,2,,,skipped_low_variance
 dresser,24,0.5231,0.1629,ok
@@ -108,7 +108,7 @@ fire alarm,2,,,skipped_low_variance
 fire extinguisher,3,,,skipped_low_variance
 fireplace,3,,,skipped_low_variance
 floor,150,,,skipped_low_variance
-folded chair,1,,,skipped_low_variance
+folded chair,2,,,skipped_low_variance
 folded ladder,1,,,skipped_low_variance
 folded table,1,,,skipped_low_variance
 food bag,1,,,skipped_low_variance
@@ -138,7 +138,7 @@ jacket,10,0.4614,0.0676,ok
 jar,1,,,skipped_low_variance
 kettle,1,,,skipped_low_variance
 keyboard,16,0.4697,0.1076,ok
-kitchen cabinet,11,0.535,0.1942,ok
+kitchen cabinet,16,0.4907,0.1779,ok
 kitchen counter,13,0.5469,0.1005,ok
 kitchen island,3,,,skipped_low_variance
 ladder,5,0.6193,0.0922,ok
@@ -153,7 +153,7 @@ loft bed,1,,,skipped_low_variance
 loofa,1,,,skipped_low_variance
 luggage,1,,,skipped_low_variance
 mail tray,1,,,skipped_low_variance
-mailbox,1,,,skipped_low_variance
+mailbox,2,,,skipped_low_variance
 map,1,,,skipped_low_variance
 mat,1,,,skipped_low_variance
 mattress,3,,,skipped_low_variance
@@ -181,8 +181,8 @@ piano,2,,,skipped_low_variance
 piano bench,1,,,skipped_low_variance
 picture,57,0.4767,0.3802,ok
 pillow,38,0.4584,0.2512,ok
-pipe,5,0.5034,0.0387,ok
-pizza box,0,,,skipped_low_variance
+pipe,8,0.4331,0.0518,ok
+pizza box,1,,,skipped_low_variance
 plant,13,0.5284,0.0952,ok
 plastic bin,1,,,skipped_low_variance
 plastic container,1,,,skipped_low_variance
@@ -218,7 +218,7 @@ shampoo,1,,,skipped_low_variance
 shampoo bottle,1,,,skipped_low_variance
 shelf,58,0.5,0.3784,ok
 shirt,3,,,skipped_low_variance
-shoe,3,,,skipped_low_variance
+shoe,17,0.4746,0.117,ok
 shoe rack,2,,,skipped_low_variance
 shorts,1,,,skipped_low_variance
 shower,8,0.3935,0.0625,ok
@@ -294,7 +294,7 @@ wall,150,,,skipped_low_variance
 wall hanging,1,,,skipped_low_variance
 wardrobe cabinet,2,,,skipped_low_variance
 wardrobe closet,6,0.4144,0.038,ok
-washing machine,1,,,skipped_low_variance
+washing machine,3,,,skipped_low_variance
 water bottle,4,,,skipped_low_variance
 water cooler,5,0.6386,0.0645,ok
 water fountain,2,,,skipped_low_variance
