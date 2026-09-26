@@ -1,0 +1,2 @@
+tag,backend,epochs,batch_size,lr,train_scenes,val_scenes,elapsed_seconds,queries,train_R@1,train_R@5,train_R@10,train_median_rank,train_mean_rank,val_R@1,val_R@5,val_R@10,val_median_rank,val_mean_rank
+smoke_564,pointnet,300,32,0.002,564,141,480.3,1410,0.4176,0.7369,0.8418,2.0,7.48,0.039,0.1305,0.1993,41.0,49.84

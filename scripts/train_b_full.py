@@ -196,17 +196,29 @@ def subset_scenes(scene_input, index: torch.Tensor):
 
 
 @torch.no_grad()
-def encode_scenes(scene_tower, scene_input) -> torch.Tensor:
+def encode_scenes(scene_tower, scene_input, chunk: int = 32) -> torch.Tensor:
+    """编码场景；一律分块，避免一次性吃下全部场景导致 OOM。
+
+    2026-09-26 踩坑：只有 (xyz, rgb) 元组走了分块，普通张量路径直接一次性
+    编码全部 564 个训练场景，最终评估时 Conv1d 中间张量要 1.18 GB 而崩掉
+    （`DefaultCPUAllocator: not enough memory`）。现在两条路径都分块。
+    """
     if scene_tower is None:
         return scene_input
     if isinstance(scene_input, tuple):
-        # 分块编码：点云塔一次性吃下全部场景会很占内存
         total = scene_input[0].shape[0]
         chunks = [
-            scene_tower(*(part[start : start + 32] for part in scene_input))
-            for start in range(0, total, 32)
+            scene_tower(*(part[start : start + chunk] for part in scene_input))
+            for start in range(0, total, chunk)
         ]
         return torch.cat(chunks, dim=0)
+    total = scene_input.shape[0]
+    if total > chunk:
+        return torch.cat(
+            [scene_tower(scene_input[start : start + chunk])
+             for start in range(0, total, chunk)],
+            dim=0,
+        )
     if getattr(scene_tower, "takes_tokens", False):
         return encode_token_chunks(scene_tower, scene_input)
     return scene_tower(scene_input)
