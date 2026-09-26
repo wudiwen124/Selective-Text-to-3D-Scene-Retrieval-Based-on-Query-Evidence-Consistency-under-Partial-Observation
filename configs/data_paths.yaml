@@ -8,7 +8,7 @@ scannet:
   root: ${data_root}/scannet
   splits: ${data_root}/scannet/splits      # scannetv2_{train,val,test}.txt
   raw: ${data_root}/scannet/raw            # <scanId>.sens / _vh_clean_2.ply / .txt ...
-  label_map: ${data_root}/scannet/scannetv2-labels.combined.tsv
+  label_map: ${data_root}/scannet/raw/scannetv2-labels.combined.tsv
 
 scenedepict:
   root: ${data_root}/scenedepict

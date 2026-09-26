@@ -10,8 +10,13 @@ scannet_split,train,scannetv2_train.txt,0.01,1201 scenes,ok,官方 v2 划分
 scannet_split,val,scannetv2_val.txt,0.00,312 scenes,ok,官方 v2 划分
 scannet_split,test,scannetv2_test.txt,0.00,100 scenes,ok,官方 v2 划分
 scannet_labelfile,-,scannetv2-labels.combined.tsv,0.05,1 file,ok,2026-09-23 下载并完成字节校验
-scannet_sens,train,scene0000_00 / scene0001_00 / scene0002_00,6789.54,3 scenes,pilot_ok,本地大小与服务器一致；scene0001_00 有 37.0% 无效位姿
-scannet_mesh,train,_vh_clean_2.ply,19.71,3 scenes,pilot_ok,三场景 axis-aligned mesh 可读取
-scannet_segs,train,.0.010000.segs.json / .aggregation.json / .txt,3.12,3 scenes,pilot_ok,vertex-segment-instance-label 链已打通
+scannet_sens,train,*.sens,77573.45,120 scenes,ok,150-scene gallery 的 train 部分；用于 trajectory partial scenes
+scannet_sens,val,*.sens,18256.61,30 scenes,ok,150-scene gallery 的 val 部分；用于 trajectory partial scenes
+scannet_mesh,train,*_vh_clean_2.ply,3133.50,564 scenes,ok,SceneDepict train 全量 mesh；2026-09-26 按服务器 Content-Length 校验
+scannet_mesh,val,*_vh_clean_2.ply,863.00,141 scenes,ok,SceneDepict val 全量 mesh；2026-09-26 按服务器 Content-Length 校验
+scannet_segs,train,*_vh_clean_2.0.010000.segs.json,102.73,120 scenes,ok,150-scene gallery 的 train instance visibility 链
+scannet_segs,val,*_vh_clean_2.0.010000.segs.json,27.17,30 scenes,ok,150-scene gallery 的 val instance visibility 链
+scannet_annotations,train,.aggregation.json / .txt,4.34,564 scenes,ok,SceneDepict train 全量标注与 axisAlignment
+scannet_annotations,val,.aggregation.json / .txt,1.18,141 scenes,ok,SceneDepict val 全量标注与 axisAlignment
 weights,-,openshape-pointbert-vitb32-rgb/model.pt,96.57,PointBERT-ViT-B/32,ok,B_zero 点云塔
 weights,-,clip-vit-base-patch32/pytorch_model.bin,577.21,ViT-B/32,ok,B_zero 文本塔

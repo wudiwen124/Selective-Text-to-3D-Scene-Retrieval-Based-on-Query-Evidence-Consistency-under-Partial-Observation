@@ -3,6 +3,11 @@
 记录 2026-09-25 的 Gate 0 数据链结果。对应研究计划第 1–2 周的交付物；
 计划里列的第一周文件名与工程实际产出的对应关系：
 
+> **审计边界说明（2026-09-26 复核）**：1500 条 query 的确定性映射与统计已经完成，
+> 也曾针对错误类型做集中诊断，但 `query_mapping_audit.csv` 的 `manual_review` 列
+> 尚未形成 200 条逐条可追溯记录。因此当前只能宣称“自动审计完成”；计划要求的
+> 200-query 人工 audit 仍需单独补齐，不能用下述自动统计替代。
+
 | 计划要求 | 工程实际产出 |
 | --- | --- |
 | `data_mapping_audit.csv` | `outputs/tables/query_mapping_audit.csv` |
@@ -134,15 +139,15 @@ python scripts/run_gate0_pilot.py
 python -m unittest discover -s tests -v
 ```
 
-## 6. 待决事项
+## 6. 当时的待决事项（已由第 7 节及后续产物解决）
 
 1. **gallery 规模**：保持 20 场景，还是扩到 80–150？依据见 4.3、4.4、4.5。
 2. **标注稀疏场景**：是否加最小类别数门槛重出名单。
 3. **near_miss 的处理**：41.5% 的 query 命中粒度歧义，是记 flag 保留、还是按
    等价类合并后重算 usable rate —— 需要与计划里"映射无明显同义/上下位歧义"
    这一条对齐口径。
-4. **Controlled object-query fallback**：计划允许的保底子集尚未构造，是否在
-   gallery 冻结后补。
+4. **Controlled object-query fallback**：当时尚未构造；现已生成 180 条，见
+   `outputs/tables/controlled_queries.csv`。
 
 ---
 

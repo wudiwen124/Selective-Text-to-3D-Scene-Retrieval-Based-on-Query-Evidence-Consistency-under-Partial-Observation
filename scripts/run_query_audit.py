@@ -1,10 +1,10 @@
 """跑 Gate-0 的 object-groundable query audit 并产出正式交付物。
 
-输入：configs/prototype_scenes.txt（20-scene gallery）、SceneDepict 文本、
+输入：configs/prototype_scenes.txt（150-scene gallery）、SceneDepict 文本、
 ScanNet 标签本体表、各场景 .aggregation.json
 
 产出：
-    outputs/tables/query_mapping_audit.csv        逐条 query 的映射与判别性（200 条）
+    outputs/tables/query_mapping_audit.csv        逐条 query 的映射与判别性（1500 条）
     outputs/tables/gate0_data_health.csv          计划要求的 Data Health Table
     outputs/tables/query_discriminability_stats.csv  按 M 分层的统计
     configs/d_pct_cdf_train.csv                   用 train split 冻结的 D_pct 查表
@@ -147,6 +147,18 @@ def main() -> int:
     usable = [r for r in rows if r["all_mapped_units_present_in_gt"]]
     d20 = [float(r["D_abs_20"]) for r in usable if r["D_abs_20"] != ""]
     cand20 = [int(r["candidate_count_20"]) for r in usable]
+    controlled_path = ROOT / "outputs" / "tables" / "controlled_queries.csv"
+    controlled_rows = []
+    if controlled_path.exists():
+        with controlled_path.open(encoding="utf-8", newline="") as handle:
+            controlled_rows = list(csv.DictReader(handle))
+    controlled_candidates = [
+        int(r["candidate_count"]) for r in controlled_rows if r.get("candidate_count")
+    ]
+    controlled_d = [
+        float(r["D_abs"]) for r in controlled_rows if r.get("D_abs")
+    ]
+
     health = [
         {
             "subset": f"Full natural queries ({len(gallery)}-scene gallery)",
@@ -171,12 +183,16 @@ def main() -> int:
         {
             "subset": "Controlled object queries (fallback)",
             "scenes": len(gallery),
-            "queries": 0,
-            "map_rate": "1.0",
-            "usable_rate": "",
-            "median_abs_candidate_count": "",
-            "median_D_abs": "",
-            "status": "not_built_yet",
+            "queries": len(controlled_rows),
+            "map_rate": 1.0 if controlled_rows else "",
+            "usable_rate": 1.0 if controlled_rows else "",
+            "median_abs_candidate_count": (
+                statistics.median(controlled_candidates) if controlled_candidates else ""
+            ),
+            "median_D_abs": (
+                round(statistics.median(controlled_d), 4) if controlled_d else ""
+            ),
+            "status": "built" if controlled_rows else "not_built_yet",
         },
     ]
     write_csv(ROOT / "outputs" / "tables" / "gate0_data_health.csv", health)

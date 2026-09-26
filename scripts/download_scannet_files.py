@@ -129,10 +129,11 @@ def download(url: str, target: Path, expected: int | None) -> str:
                         if not chunk:
                             break
                         handle.write(chunk)
-            if expected and part.stat().st_size != expected:
+            actual = part.stat().st_size
+            if expected and actual != expected:
                 part.unlink(missing_ok=True)
                 raise IOError(
-                    f"size mismatch: got {part.stat().st_size}, expected {expected}"
+                    f"size mismatch: got {actual}, expected {expected}"
                 )
             part.replace(target)
             return "downloaded"

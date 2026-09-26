@@ -1,4 +1,4 @@
-"""跑 Unit-Semantic Probe（先做 Probe A / C 的冒烟，Probe B 待 B_full）。
+"""跑 Unit-Semantic Probe（先做 Probe A / C 的冒烟，Probe B 待正式 B_full）。
 
 用法（工程根目录，需先用 dl 环境跑过 extract_text_embeddings.py）：
     python scripts/run_unit_probe.py --prompt T2
@@ -8,12 +8,10 @@
     outputs/tables/unit_probe_summary.csv         各 backbone 的 macro 指标
     outputs/logs/unit_probe_summary.json
 
-**关于 B_zero 的诚实说明**：计划里的 B_zero 是 OpenShape PointBERT + CLIP。
-实测两个障碍：(1) 官方发布的 OpenShape_code 仓库里只有 pointnet / dgcnn /
-pointmlp / pointnext，不含 PointBERT 实现；(2) 我们的 PLY reader 只读 xyz，
-而该 checkpoint 是 rgb 版本，需要颜色与单位球归一化。因此这里先用三个
-可控 backbone 把 probe 代码路径跑通（正对照 / 真实文本基线 / 负对照），
-正式 Probe A/B/C 仍按计划用 B_full 执行。
+OpenShape PointBERT + CLIP 的 B_zero 已由 ``run_b_zero_probe.py`` 严格加载并完成
+Probe A / C 冒烟；本脚本保留正对照、描述文本基线和随机负对照。所有与 CLIP
+联合空间比较的文本特征都必须包含 ``text_projection``。正式 Probe A/B/C 仍按
+计划使用可训练点云骨干 B_full；当前脚本不把任何 CPU 参考模型视为正式 B_full。
 """
 
 from __future__ import annotations

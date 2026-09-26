@@ -1,4 +1,4 @@
-"""数据资产自检脚本：一条命令验证四项基础数据是否完整、对齐、无 split 泄漏。
+"""数据资产自检脚本：一条命令验证基础数据是否完整、对齐、无 split 泄漏。
 
 用法（在工程根目录）：
     D:\\25328\\conda-envs\\t3sr\\python.exe scripts/check_data.py
@@ -8,7 +8,7 @@
 2. SceneDepict 预提取特征 npy 的形状，以及它与文本的行对齐关系；
 3. 与 ScanNet 官方 split 的隔离性（SceneDepict train⊆v2train，val⊆v2val）；
 4. B_zero 权重文件是否存在且为完整压缩包；
-5. 统计已下载的 ScanNet 原始 `.sens` 与标签映射文件。
+5. 检查 705 个 SceneDepict 场景的 full-scene mesh、统计 `.sens`，并检查标签映射。
 """
 
 from __future__ import annotations
@@ -132,8 +132,9 @@ def main() -> int:
         print(f"    {rel:55s} {os.path.getsize(path) / 1e6:8.1f} MB  {integrity}")
 
     # --- 5. ScanNet 原始数据 ------------------------------------------
-    print("\n[5] ScanNet 原始数据 pilot")
+    print("\n[5] ScanNet 原始数据")
     raw_dir = os.path.join(DATA, "scannet", "raw")
+    scan_dir = os.path.join(raw_dir, "scans")
     n_sens = 0
     if os.path.isdir(raw_dir):
         n_sens = sum(
@@ -141,13 +142,34 @@ def main() -> int:
             for _, _, filenames in os.walk(raw_dir)
             for filename in filenames
         )
+    expected_scenes = set(tr_scenes) | set(va_scenes)
+    missing_ply, invalid_ply = [], []
+    for scene_id in sorted(expected_scenes):
+        ply = os.path.join(scan_dir, scene_id, f"{scene_id}_vh_clean_2.ply")
+        if not os.path.exists(ply):
+            missing_ply.append(scene_id)
+            continue
+        if os.path.getsize(ply) <= 0:
+            invalid_ply.append(scene_id)
+            continue
+        with open(ply, "rb") as handle:
+            if handle.read(3) != b"ply":
+                invalid_ply.append(scene_id)
+
     label_candidates = (
-        os.path.join(DATA, "scannet", "scannetv2-labels.combined.tsv"),
         os.path.join(raw_dir, "scannetv2-labels.combined.tsv"),
+        os.path.join(DATA, "scannet", "scannetv2-labels.combined.tsv"),
     )
     label_map = next((path for path in label_candidates if os.path.exists(path)), label_candidates[0])
     print(f"    scannet/raw 下的 .sens 文件数: {n_sens}")
-    print(f"    scannetv2-labels.combined.tsv: {'已存在' if os.path.exists(label_map) else '缺失'}")
+    ply_ok = not missing_ply and not invalid_ply
+    print(
+        f"    SceneDepict full mesh: {len(expected_scenes) - len(missing_ply)}/"
+        f"{len(expected_scenes)}，坏文件 {len(invalid_ply)}  {_ok(ply_ok)}"
+    )
+    label_ok = os.path.exists(label_map)
+    print(f"    scannetv2-labels.combined.tsv: {'已存在' if label_ok else '缺失'}  {_ok(label_ok)}")
+    failures += (not ply_ok) + (not label_ok)
 
     print("\n" + "=" * 72)
     print(f"结果：{'全部通过' if failures == 0 else f'{failures} 项未通过'}")

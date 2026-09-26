@@ -180,10 +180,10 @@ def main() -> int:
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     fresh_list = ROOT / "configs" / "prototype_scenes_fresh.txt"
+    fresh_body = "\n".join(fresh)
     fresh_list.write_text(
         "# 尚未下载的场景，供 download_scannet_files.py --scenes-file 使用\n"
-        + "\n".join(fresh)
-        + "\n",
+        + (fresh_body + "\n" if fresh_body else ""),
         encoding="utf-8",
     )
     print(f"名单已写入 {args.out}")
