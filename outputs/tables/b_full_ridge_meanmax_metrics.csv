@@ -1,0 +1,2 @@
+tag,backend,mode,epochs,batch_size,lr,train_scenes,val_scenes,elapsed_seconds,queries,train_R@1,train_R@5,train_R@10,train_median_rank,train_mean_rank,val_R@1,val_R@5,val_R@10,val_median_rank,val_mean_rank
+ridge_meanmax,frozen_features,ridge_meanmax,0,0,1.0,564,141,0.0,1410,0.0707,0.1658,0.2213,68.0,128.49,0.0532,0.1397,0.222,45.0,51.93
