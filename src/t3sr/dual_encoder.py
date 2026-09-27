@@ -3,9 +3,14 @@
 设计要点：
 
 1. **场景塔可插拔**。``--backend frozen_features`` 用 SceneDepict 已发布的 grid 特征
-   （冻结，不训练）—— 这条线复现研究计划里的 Baseline 1「RoMa Full-Scene
-   Reference」，纯 CPU 十几分钟就能跑出 full-scene R@1；``--backend pointnet``
-   则是真的在原始点云上训练一个小型点云编码器，用于验证训练流程本身。
+   （冻结，不训练）做一条**廉价参照**：纯 CPU 十几分钟就能跑出 full-scene R@1。
+   ⚠️ 更正（2026-09-27）：这条线**不等于 RoMa**。grid 特征是 RoMa 的**输入**
+   （DGCNN 提的 patch-level 特征，作者预提取、代码未发布），RoMa 自己还包含
+   DAP 聚合 + 训练过的文本编码器。实测上这条件参照与本项目 harness 都停在论文里
+   VSE 基线（R@1 ≈ 10–11）的水平，而 RoMa 是 29.3/42.0 —— 差的就是那两部分。
+   真正的 RoMa 复现在 ``third_party/RoMa_port/``（见 ``docs/grid_feature_provenance.md``）。
+   ``--backend pointnet`` 则是真的在原始点云上训练一个小型点云编码器，
+   用于验证训练流程本身。
 2. **文本侧统一**：冻结的 CLIP ViT-B/32 文本特征 + 可训练的投影头，
    两个 backend 共用同一套损失、评估与检查点逻辑。
 3. 损失用对称 InfoNCE（一批内所有 caption 与所有场景互为负样本）。

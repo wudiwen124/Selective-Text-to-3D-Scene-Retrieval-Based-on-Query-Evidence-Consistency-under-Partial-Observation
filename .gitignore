@@ -29,6 +29,7 @@ venv/
 /outputs/logs/*
 /outputs/figures/*
 /outputs/partial/*
+/outputs/roma_repro/
 !/outputs/logs/.gitkeep
 !/outputs/figures/.gitkeep
 
