@@ -60,6 +60,9 @@ def build_gallery(name: str, data_dir: Path, proto_file: Path) -> list[tuple[str
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-root", required=True, help="含 data/ 与 BiGRU/ 的目录")
+    ap.add_argument("--data-root", default=None,
+                    help="特征所在目录（默认 <run-root>/data）。用子集训练出来的模型评测"
+                         "完整 gallery 时，训练目录里没有 gallery 场景，需要指向全量数据目录")
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--gallery", default="val141", choices=["val141", "proto150"])
     ap.add_argument("--proto-file", default=None, help="proto150 用的名单，默认 <repo>/configs/prototype_scenes.txt")
@@ -74,7 +77,7 @@ def main() -> None:
     args = ap.parse_args()
 
     run_root = Path(args.run_root).resolve()
-    data_dir = run_root / "data"
+    data_dir = Path(args.data_root).resolve() if args.data_root else run_root / "data"
     bigru = run_root / "BiGRU"
     sys.path.insert(0, str(bigru))
 

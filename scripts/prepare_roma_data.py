@@ -54,23 +54,32 @@ def _json_name(split: str) -> str:
     return f"3D_Text_Retrv_{split}_final_sorted.json"
 
 
-def check_caption_blocks(split: str) -> int:
-    """确认 json 是「每场景 10 条、按场景连续」的块状结构。"""
+def load_block_scene_ids(split: str) -> list[str]:
+    """确认 json 是「每场景 10 条、按场景连续」的块状结构，并返回按块排列的 scene_id。"""
     data = json.loads((SD / _json_name(split)).read_text(encoding="utf-8"))
     if len(data) % CAPTIONS_PER_SCENE:
         raise SystemExit(f"{split}: 描述条数 {len(data)} 不是 {CAPTIONS_PER_SCENE} 的整数倍")
     n_scenes = len(data) // CAPTIONS_PER_SCENE
+    scenes: list[str] = []
     for i in range(n_scenes):
-        block = {d["scene_id"] for d in data[i * CAPTIONS_PER_SCENE:(i + 1) * CAPTIONS_PER_SCENE]}
+        block_data = data[i * CAPTIONS_PER_SCENE:(i + 1) * CAPTIONS_PER_SCENE]
+        block = {d["scene_id"] for d in block_data}
         if len(block) != 1:
             raise SystemExit(f"{split}: 第 {i} 个描述块里出现了多个 scene_id：{block}")
-    return n_scenes
+        scenes.append(block_data[0]["scene_id"])
+    return scenes
+
+
+def check_caption_blocks(split: str) -> int:
+    return len(load_block_scene_ids(split))
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True, help="run root，脚本会在其下建 data/ 与 vocab/")
     ap.add_argument("--limit-scenes", type=int, default=None, help="只取前 N 个场景（冒烟用）")
+    ap.add_argument("--train-scenes-file", default=None,
+                    help="只保留清单里的训练场景（用于「从训练集扣除 gallery」做干净评测）")
     ap.add_argument("--no-float32", action="store_true", help="保留官方 float64，不做转换")
     args = ap.parse_args()
 
@@ -82,13 +91,26 @@ def main() -> None:
         n_scenes_json = check_caption_blocks(split)
         n_take = n_scenes_json if args.limit_scenes is None else min(args.limit_scenes, n_scenes_json)
 
+        # 可选：按清单选训练场景（val 一律保持完整）
+        rows = list(range(n_take))
+        if split == "train" and args.train_scenes_file:
+            wanted = [l.strip() for l in Path(args.train_scenes_file).read_text(encoding="utf-8").splitlines()
+                      if l.strip() and not l.startswith("#")]
+            order = load_block_scene_ids(split)
+            missing = [s for s in wanted if s not in order]
+            if missing:
+                raise SystemExit(f"清单里有 {len(missing)} 个场景不在 train 划分，例如 {missing[:3]}")
+            rows = [order.index(s) for s in wanted]
+            n_take = len(rows)
+            print(f"train 按清单筛选：{n_take} 个场景")
+
         for key in ARRAY_KEYS:
             src = SD / _npy_name(key, split)
             arr = np.load(src, mmap_mode="r")
             if arr.shape[0] != n_scenes_json:
                 raise SystemExit(f"{src.name} 行数 {arr.shape[0]} != json 场景数 {n_scenes_json}")
             dst = out / "data" / _npy_name(key, split)
-            chunk = np.asarray(arr[:n_take])
+            chunk = np.asarray(arr[rows])
             if not args.no_float32:
                 chunk = chunk.astype(np.float32)
             np.save(dst, chunk)
@@ -97,7 +119,7 @@ def main() -> None:
             del arr, chunk
 
         data = json.loads((SD / _json_name(split)).read_text(encoding="utf-8"))
-        sub = data[: n_take * CAPTIONS_PER_SCENE]
+        sub = [d for r in rows for d in data[r * CAPTIONS_PER_SCENE:(r + 1) * CAPTIONS_PER_SCENE]]
         dst = out / "data" / _json_name(split)
         dst.write_text(json.dumps(sub, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{split:5s} text  -> {dst}   {len(sub)} 条描述 / {n_take} 场景")
