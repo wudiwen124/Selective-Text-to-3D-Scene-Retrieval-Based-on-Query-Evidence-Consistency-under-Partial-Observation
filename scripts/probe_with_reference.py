@@ -41,12 +41,35 @@ CONTROLLED = ROOT / "outputs" / "tables" / "controlled_queries.csv"
 SCENE_LIST = ROOT / "configs" / "prototype_scenes.txt"
 
 
+def load_torch_checkpoint(path):
+    """加载检查点。
+
+    兼容"在 Linux 上训练、在 Windows 上分析"的场景：旧检查点的 `args` 里存了
+    `pathlib.PosixPath`，Windows 下直接实例化会抛 NotImplementedError。
+    新检查点已改成只存普通类型（见 train_b_full.py），这里兜住旧文件。
+    """
+    import pathlib
+
+    try:
+        return torch.load(path, map_location="cpu", weights_only=False)
+    except NotImplementedError:
+        pathlib.PosixPath = pathlib.WindowsPath  # type: ignore[attr-defined]
+        return torch.load(path, map_location="cpu", weights_only=False)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--prompt", default="T2")
     parser.add_argument("--min-positives", type=int, default=5)
     parser.add_argument("--tag", default="reference")
+    parser.add_argument(
+        "--scene-features",
+        type=Path,
+        default=None,
+        help="直接给出已缓存的场景特征 npz（例如 B_full 编码的 "
+             "b_full_scene_features.npz）；不给则从 grid 特征现算",
+    )
     args = parser.parse_args()
 
     entries = [
@@ -57,20 +80,32 @@ def main() -> int:
     gallery = [e[0] for e in entries]
     split_of = {e[0]: e[1] for e in entries}
 
-    # 场景侧：grid 特征按 split 的升序 id 对齐（与 extract_caption_features 同一规则）
+    # 场景侧：优先用外部传入的缓存（例如 B_full 自己的点云特征），
+    # 否则退回 SceneDepict 发布的 grid 特征。
     payload = np.load(CAPTION_SCENES, allow_pickle=True)
-    grid_rows: dict[str, np.ndarray] = {}
-    for split in ("train", "val"):
-        ids = [str(s) for s in payload[f"{split}_scene_ids"]]
-        grid = np.load(GRID if split == "train" else GRID_VAL, mmap_mode="r")
-        row_of = {scene: i for i, scene in enumerate(ids)}
-        wanted = [(s, row_of[s]) for s in gallery if split_of[s] == split]
-        pooled = np.stack(
-            [np.asarray(grid[r], dtype=np.float32).mean(axis=0) for _, r in wanted]
-        )
-        for (scene, _), vector in zip(wanted, pooled):
-            grid_rows[scene] = vector
-    scene_matrix = np.stack([grid_rows[s] for s in gallery])
+    if args.scene_features:
+        cached = np.load(args.scene_features, allow_pickle=True)
+        by_scene = {
+            str(s): v for s, v in zip(cached["scene_ids"], cached["features"])
+        }
+        absent = [s for s in gallery if s not in by_scene]
+        if absent:
+            raise KeyError(f"{len(absent)} 个 gallery 场景不在 {args.scene_features} 里")
+        scene_matrix = np.stack([by_scene[s] for s in gallery]).astype(np.float32)
+        print(f"场景特征来自 {args.scene_features.name}：{scene_matrix.shape}")
+    else:
+        grid_rows: dict[str, np.ndarray] = {}
+        for split in ("train", "val"):
+            ids = [str(s) for s in payload[f"{split}_scene_ids"]]
+            grid = np.load(GRID if split == "train" else GRID_VAL, mmap_mode="r")
+            row_of = {scene: i for i, scene in enumerate(ids)}
+            wanted = [(s, row_of[s]) for s in gallery if split_of[s] == split]
+            pooled = np.stack(
+                [np.asarray(grid[r], dtype=np.float32).mean(axis=0) for _, r in wanted]
+            )
+            for (scene, _), vector in zip(wanted, pooled):
+                grid_rows[scene] = vector
+        scene_matrix = np.stack([grid_rows[s] for s in gallery])
     scene_matrix /= np.maximum(np.linalg.norm(scene_matrix, axis=1, keepdims=True), 1e-8)
 
     # 文本侧：CLIP unit prompt 特征经训练好的投影头
@@ -79,7 +114,7 @@ def main() -> int:
     prompt_names = [str(p) for p in unit_payload["prompt_names"]]
     unit_raw = unit_payload["unit_embeddings"][prompt_names.index(args.prompt)]
 
-    checkpoint = torch.load(args.checkpoint, map_location="cpu")
+    checkpoint = load_torch_checkpoint(args.checkpoint)
     state = checkpoint["text_tower"]
     out_dim = state["net.3.weight"].shape[0]
     tower = TextProjection(out_dim=out_dim)

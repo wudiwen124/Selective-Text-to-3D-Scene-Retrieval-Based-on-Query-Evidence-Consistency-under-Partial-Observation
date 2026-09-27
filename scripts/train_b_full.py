@@ -222,6 +222,13 @@ def subset_scenes(scene_input, index: torch.Tensor):
     return scene_input[index]
 
 
+def move_to(x, device: torch.device):
+    """把张量或 (xyz, rgb) 元组搬到目标设备。"""
+    if isinstance(x, tuple):
+        return tuple(part.to(device) for part in x)
+    return x.to(device)
+
+
 @torch.no_grad()
 def encode_scenes(scene_tower, scene_input, chunk: int = 32) -> torch.Tensor:
     """编码场景；一律分块，避免一次性吃下全部场景导致 OOM。
@@ -258,11 +265,13 @@ def evaluate(text_tower, scene_tensor, scene_tower, captions, targets, attn_temp
         scene_tower.eval()
     flat = text_tower(captions.reshape(-1, captions.shape[-1]))
     if attn_temp is not None:
-        similarity = query_conditioned_score(flat, scene_tensor, attn_temp).numpy()
+        similarity = (
+            query_conditioned_score(flat, scene_tensor, attn_temp).cpu().numpy()
+        )
     else:
         scenes = encode_scenes(scene_tower, scene_tensor)
-        similarity = (flat @ scenes.t()).numpy()
-    expanded = targets.repeat_interleave(CAPTIONS_PER_SCENE).numpy()
+        similarity = (flat @ scenes.t()).cpu().numpy()
+    expanded = targets.repeat_interleave(CAPTIONS_PER_SCENE).cpu().numpy()
     return retrieval_report(similarity, expanded)
 
 
@@ -316,10 +325,25 @@ def main() -> int:
         type=Path,
         help="只使用该名单里的场景（例如 configs/prototype_scenes.txt，几何已下载）",
     )
+    parser.add_argument(
+        "--device", default="auto",
+        help="auto（有 CUDA 就用 GPU）/ cuda / cpu",
+    )
     args = parser.parse_args()
 
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
+    if args.device == "auto":
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    else:
+        device = torch.device(args.device)
+    if device.type == "cuda":
+        print(
+            f"设备：cuda（{torch.cuda.get_device_name(0)}，"
+            f"{torch.cuda.get_device_properties(0).total_memory / 1e9:.1f} GB）"
+        )
+    else:
+        print("设备：cpu（没检测到 CUDA）")
 
     payload = np.load(CAPTION_FEATURES, allow_pickle=True)
     keep = None
@@ -445,19 +469,21 @@ def main() -> int:
             out = features @ weights
             return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-8)
 
-        def ridge_report(scene_tensor, captions, targets, name: str):
-            scenes = scene_tensor.numpy()
-            scenes = scenes / np.maximum(np.linalg.norm(scenes, axis=1, keepdims=True), 1e-8)
-            texts = project(captions.reshape(-1, captions.shape[-1]).numpy())
-            report = retrieval_report(texts @ scenes.T, targets.repeat_interleave(
-                CAPTIONS_PER_SCENE).numpy())
-            print(
-                f"  ridge {name}: R@1 {report.recall_at[1]:.4f}"
-                f"  R@5 {report.recall_at[5]:.4f}  R@10 {report.recall_at[10]:.4f}"
-                f"  median rank {report.median_rank:.0f}",
-                flush=True,
-            )
-            return report
+    def ridge_report(scene_tensor, captions, targets, name: str):
+        scenes = scene_tensor.cpu().numpy()
+        scenes = scenes / np.maximum(np.linalg.norm(scenes, axis=1, keepdims=True), 1e-8)
+        texts = project(captions.reshape(-1, captions.shape[-1]).cpu().numpy())
+        report = retrieval_report(
+            texts @ scenes.T,
+            targets.repeat_interleave(CAPTIONS_PER_SCENE).cpu().numpy(),
+        )
+        print(
+            f"  ridge {name}: R@1 {report.recall_at[1]:.4f}"
+            f"  R@5 {report.recall_at[5]:.4f}  R@10 {report.recall_at[10]:.4f}"
+            f"  median rank {report.median_rank:.0f}",
+            flush=True,
+        )
+        return report
 
         print(f"[ridge] 闭式解，lambda={lam}，pooling={args.pooling}，dim={scene_dim}")
         train_report = ridge_report(train_scene, train_captions, train_targets, "train")
@@ -484,8 +510,23 @@ def main() -> int:
         print(f"metrics -> {table}")
         return 0
 
-    log_temperature = torch.nn.Parameter(torch.tensor(0.07))
-    attn_temp = torch.tensor(args.attn_temp) if args.backend == "token_attn" else None
+    # ---- 搬到目标设备 ----
+    train_scene = move_to(train_scene, device)
+    val_scene = move_to(val_scene, device)
+    train_captions = train_captions.to(device)
+    val_captions = val_captions.to(device)
+    train_targets = train_targets.to(device)
+    val_targets = val_targets.to(device)
+    text_tower = text_tower.to(device)
+    if scene_tower is not None:
+        scene_tower = scene_tower.to(device)
+
+    log_temperature = torch.nn.Parameter(torch.tensor(0.07, device=device))
+    attn_temp = (
+        torch.tensor(args.attn_temp, device=device)
+        if args.backend == "token_attn"
+        else None
+    )
     parameters = list(text_tower.parameters())
     if scene_tower is not None:
         parameters += list(scene_tower.parameters())
@@ -508,10 +549,10 @@ def main() -> int:
             # Sample distinct scenes, one random caption each -> no false negatives.
             picked = torch.from_numpy(
                 rng.choice(n_train, size=batch_size, replace=False)
-            )
+            ).to(device)
             which = torch.from_numpy(
                 rng.integers(0, CAPTIONS_PER_SCENE, size=batch_size)
-            )
+            ).to(device)
             captions = train_captions[picked, which]
             if attn_temp is not None:
                 # 查询引导：直接用 batch 内场景的全部 token，不做固定池化
@@ -586,10 +627,19 @@ def main() -> int:
     ckpt.mkdir(parents=True, exist_ok=True)
     torch.save(
         {
-            "text_tower": text_tower.state_dict(),
-            "scene_tower": scene_tower.state_dict() if scene_tower else None,
+            # 存成 CPU 副本，便于回本地用（本地没有 GPU）
+            "text_tower": {k: v.cpu() for k, v in text_tower.state_dict().items()},
+            "scene_tower": (
+                {k: v.cpu() for k, v in scene_tower.state_dict().items()}
+                if scene_tower
+                else None
+            ),
             "log_temperature": float(log_temperature),
-            "args": vars(args),
+            # 只存可序列化的普通类型：Path 会让 torch.load 的 weights_only
+            # 检查在 PyTorch 2.6+ 直接失败（踩过一次）
+            "args": {
+                k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()
+            },
         },
         ckpt / f"b_full_{args.tag}.pt",
     )

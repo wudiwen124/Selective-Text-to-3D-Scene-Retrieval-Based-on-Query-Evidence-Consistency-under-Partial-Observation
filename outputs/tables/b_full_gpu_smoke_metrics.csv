@@ -1,0 +1,2 @@
+tag,backend,epochs,batch_size,lr,train_scenes,val_scenes,elapsed_seconds,queries,train_R@1,train_R@5,train_R@10,train_median_rank,train_mean_rank,val_R@1,val_R@5,val_R@10,val_median_rank,val_mean_rank
+gpu_smoke,openshape,2,16,0.001,64,64,1.5,640,0.1281,0.4031,0.5969,8.0,14.2,0.0453,0.2078,0.3594,17.0,22.41
