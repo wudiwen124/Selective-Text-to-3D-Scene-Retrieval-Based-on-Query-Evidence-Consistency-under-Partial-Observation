@@ -1,0 +1,2 @@
+tag,backend,epochs,batch_size,lr,train_scenes,val_scenes,elapsed_seconds,queries,train_R@1,train_R@5,train_R@10,train_median_rank,train_mean_rank,val_R@1,val_R@5,val_R@10,val_median_rank,val_mean_rank
+cloudcache_check,openshape,2,4,0.001,8,8,3.7,80,0.2,0.8375,1.0,3.0,3.17,0.1375,0.6,1.0,4.0,4.56

@@ -45,6 +45,7 @@ except AttributeError:
 
 
 CAPTION_FEATURES = ROOT / "data" / "interim" / "caption_features.npz"
+CLOUD_CACHE = ROOT / "data" / "interim" / "cloud_cache.npz"
 GRID = {
     "train": ROOT / "data" / "scenedepict" / "3D_Text_Retrv_grid_train.npy",
     "val": ROOT / "data" / "scenedepict" / "3D_Text_Retrv_grid_val.npy",
@@ -167,6 +168,32 @@ def load_point_clouds_rgb(
     return xyz_out, rgb_out
 
 
+def load_cloud_cache(
+    split: str, scene_ids: list[str], rng: np.random.Generator
+) -> tuple[np.ndarray, np.ndarray]:
+    """从预采样缓存读取点云，避免上传 4.19 GB 的 mesh。
+
+    缓存形状是 (n_scenes, V, N, 3)；这里按场景随机挑一个变体当增广。
+    """
+    payload = np.load(CLOUD_CACHE, allow_pickle=True)
+    cached_scenes = [str(s) for s in payload[f"{split}_scenes"]]
+    index = {scene: i for i, scene in enumerate(cached_scenes)}
+    missing = [s for s in scene_ids if s not in index]
+    if missing:
+        raise KeyError(f"{len(missing)} 个场景不在云缓存里，例如 {missing[:3]}")
+    rows = np.array([index[s] for s in scene_ids])
+    xyz = payload[f"{split}_xyz"][rows]
+    rgb = payload[f"{split}_rgb"][rows]
+    variants = xyz.shape[1]
+    if variants > 1:
+        pick = rng.integers(0, variants, size=len(scene_ids))
+        xyz = xyz[np.arange(len(scene_ids)), pick]
+        rgb = rgb[np.arange(len(scene_ids)), pick]
+    else:
+        xyz, rgb = xyz[:, 0], rgb[:, 0]
+    return xyz.astype(np.float32), rgb.astype(np.float32)
+
+
 def build_split(
     payload, split: str, limit: int | None, keep: set[str] | None = None
 ) -> tuple[list[str], torch.Tensor, torch.Tensor, list[int] | None]:
@@ -251,6 +278,10 @@ def main() -> int:
     parser.add_argument(
         "--points-per-scene", type=int, default=POINTS_PER_SCENE,
         help="点云采样点数（CPU 冒烟时可调小）",
+    )
+    parser.add_argument(
+        "--clouds-file", type=Path, default=None,
+        help="预采样点云缓存 npz；给出后不再从 mesh 读，省去上传 4.19 GB mesh",
     )
     parser.add_argument(
         "--unfreeze-point", action="store_true",
@@ -366,10 +397,20 @@ def main() -> int:
             val_scene = torch.tensor(load_point_clouds(val_scenes, rng))
             scene_tower = MiniPointEncoder(out_dim=scene_dim)
         else:
-            points = args.points_per_scene
-            print(f"[openshape] sampling {points} points (xyz+rgb) per scene from mesh")
-            train_xyz, train_rgb = load_point_clouds_rgb(train_scenes, rng, points)
-            val_xyz, val_rgb = load_point_clouds_rgb(val_scenes, rng, points)
+            if args.clouds_file:
+                global CLOUD_CACHE
+                CLOUD_CACHE = args.clouds_file
+                print(f"[openshape] 从预采样缓存读取点云：{args.clouds_file}")
+                train_xyz, train_rgb = load_cloud_cache("train", train_scenes, rng)
+                val_xyz, val_rgb = load_cloud_cache("val", val_scenes, rng)
+                points = train_xyz.shape[1]
+            else:
+                points = args.points_per_scene
+                print(
+                    f"[openshape] sampling {points} points (xyz+rgb) per scene from mesh"
+                )
+                train_xyz, train_rgb = load_point_clouds_rgb(train_scenes, rng, points)
+                val_xyz, val_rgb = load_point_clouds_rgb(val_scenes, rng, points)
             train_scene = (torch.tensor(train_xyz), torch.tensor(train_rgb))
             val_scene = (torch.tensor(val_xyz), torch.tensor(val_rgb))
             backbone, load_report = load_point_backbone()
