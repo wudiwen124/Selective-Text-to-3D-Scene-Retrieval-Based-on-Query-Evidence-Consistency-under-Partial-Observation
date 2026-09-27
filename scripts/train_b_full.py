@@ -281,6 +281,7 @@ def main() -> int:
         "--backend",
         choices=[
             "frozen_features", "frozen_tokens", "token_attn", "pointnet", "openshape",
+            "cached_features",
         ],
         required=True,
     )
@@ -291,6 +292,12 @@ def main() -> int:
     parser.add_argument(
         "--clouds-file", type=Path, default=None,
         help="预采样点云缓存 npz；给出后不再从 mesh 读，省去上传 4.19 GB mesh",
+    )
+    parser.add_argument(
+        "--cached-features", type=Path, default=None,
+        help="预先算好的场景特征 npz（含 train_features/val_features 与对应 scene_ids）；"
+             "配合 --backend cached_features 使用，可接任意骨干"
+             "（例如室内预训练的 PointNeXt，见 scripts/cache_indoor_backbone_features.py）",
     )
     parser.add_argument(
         "--unfreeze-point", action="store_true",
@@ -376,6 +383,33 @@ def main() -> int:
         print(
             f"[frozen_features] train {tuple(train_scene.shape)} "
             f"val {tuple(val_scene.shape)} dim={scene_dim} pooling={args.pooling}"
+        )
+    elif args.backend == "cached_features":
+        if not args.cached_features:
+            print("--backend cached_features 需要同时给 --cached-features <npz>")
+            return 1
+        feature_payload = np.load(args.cached_features, allow_pickle=True)
+
+        def take_features(split: str, scenes: list[str]) -> torch.Tensor:
+            ids = [str(s) for s in feature_payload[f"{split}_scenes"]]
+            row_of = {s: i for i, s in enumerate(ids)}
+            absent = [s for s in scenes if s not in row_of]
+            if absent:
+                raise KeyError(f"{len(absent)} 个场景不在特征缓存里：{absent[:3]}")
+            matrix = feature_payload[f"{split}_features"][[row_of[s] for s in scenes]]
+            return torch.tensor(matrix.astype(np.float32))
+
+        train_scene = torch.nn.functional.normalize(
+            take_features("train", train_scenes), dim=-1
+        )
+        val_scene = torch.nn.functional.normalize(
+            take_features("val", val_scenes), dim=-1
+        )
+        scene_dim = train_scene.shape[1]
+        scene_tower = None
+        print(
+            f"[cached_features] train {tuple(train_scene.shape)} "
+            f"val {tuple(val_scene.shape)} dim={scene_dim}"
         )
     elif args.backend == "frozen_tokens":
         train_tokens = load_grid_tokens("train", args.limit_scenes)
