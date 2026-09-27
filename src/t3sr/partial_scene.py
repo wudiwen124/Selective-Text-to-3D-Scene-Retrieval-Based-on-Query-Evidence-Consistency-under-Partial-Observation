@@ -41,6 +41,7 @@ from .scannet_io import (
     pack_voxels,
     read_axis_alignment,
     read_ply_vertices,
+    read_ply_vertices_rgb,
     transform_points,
     unpack_voxels,
     voxel_indices,
@@ -204,6 +205,54 @@ class OccupancyGrid:
         }
 
 
+def export_stage_clouds(
+    scene_id: str,
+    stage_codes: dict[str, np.ndarray],
+    mesh_aligned: np.ndarray,
+    mesh_colors: np.ndarray,
+    voxel_size: float,
+    out_dir: Path,
+    points: int = 2048,
+) -> None:
+    """把每个 stage 的**观测到的体素**导出成点云，口径与 `cloud_cache.npz` 一致。
+
+    * 坐标：体素中心 `(idx + 0.5) * voxel_size`（与 `voxel_indices` 的 floor 约定配套）；
+    * 颜色：取落在该体素内的 mesh 顶点平均色（缺色时退化为全场景平均色）；
+    * 归一化：**用完整 mesh 的中心与尺度**（所有 stage 共用同一套变换），
+      这样 stage 之间只差"看到多少"，不掺入逐 stage 重新归一化带来的尺度漂移；
+    * 点数为 `points`（默认 2048，与训练时的 `cloud_cache` 对齐），多则随机下采样。
+    """
+    center = mesh_aligned.mean(axis=0, keepdims=True)
+    scale = float(np.linalg.norm(mesh_aligned - center, axis=1).max())
+    scale = scale if scale > 0 else 1.0
+
+    mesh_codes = pack_voxels(voxel_indices(mesh_aligned, voxel_size))
+    order = np.argsort(mesh_codes)
+    codes_sorted = mesh_codes[order]
+    colors_sorted = np.asarray(mesh_colors, dtype=np.float64)[order]
+    uniq, first = np.unique(codes_sorted, return_index=True)
+    counts = np.diff(np.append(first, codes_sorted.size))
+    sums = np.add.reduceat(colors_sorted, first, axis=0)
+    voxel_color = sums / counts[:, None]
+    lookup = {int(c): voxel_color[i] for i, c in enumerate(uniq)}
+    fallback = np.asarray(mesh_colors, dtype=np.float64).mean(axis=0)
+
+    rng = np.random.default_rng(int(scene_id.split("_")[0][5:]) * 1000 + 7)
+    payload: dict[str, np.ndarray] = {
+        "center": center.astype(np.float32), "scale": np.float32(scale),
+    }
+    for name, codes in stage_codes.items():
+        idx = unpack_voxels(codes).astype(np.float64)
+        pts = (idx + 0.5) * voxel_size
+        cols = np.array([lookup.get(int(c), fallback) for c in codes], dtype=np.float32)
+        sel = (rng.choice(pts.shape[0], points, replace=False)
+               if pts.shape[0] > points else np.arange(pts.shape[0]))
+        payload[f"{name}_xyz"] = ((pts[sel] - center) / scale).astype(np.float32)
+        payload[f"{name}_rgb"] = cols[sel]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(out_dir / f"{scene_id}.npz", **payload)
+
+
 def _visibility_rows(
     scene_id: str, target: float, reached: int, partial: np.ndarray, instances: list[dict]
 ) -> list[dict]:
@@ -250,7 +299,15 @@ def process_scene(scene_id: str, scene_dir: Path, config: dict) -> dict:
 
     started = time.perf_counter()
     axis = read_axis_alignment(paths["metadata"])
-    mesh_aligned = transform_points(read_ply_vertices(paths["mesh"]), axis)
+    # 可选导出：把每个 stage 的观测体素落成点云（见 export_stage_clouds）。
+    # 不设 stage_cloud_dir 时行为与原来完全一致（只是多读一次 mesh 顶点）。
+    export_dir = config.get("stage_cloud_dir")
+    if export_dir:
+        mesh_points, mesh_colors = read_ply_vertices_rgb(paths["mesh"])
+        mesh_aligned = transform_points(mesh_points, axis)
+    else:
+        mesh_colors = None
+        mesh_aligned = transform_points(read_ply_vertices(paths["mesh"]), axis)
     full_codes = pack_voxels(voxel_indices(mesh_aligned, voxel_size))
     full_tolerant = dilate_codes(full_codes)
     instances = load_instances(
@@ -274,6 +331,7 @@ def process_scene(scene_id: str, scene_dir: Path, config: dict) -> dict:
     cumulative_absolute: list[int] = []
     cumulative_tolerant: list[int] = []
     stage_records: list[dict] = []
+    stage_codes: dict[str, np.ndarray] = {}
     visibility_rows: list[dict] = []
     hit_targets: set[float] = set()
     invalid_poses = 0
@@ -344,6 +402,8 @@ def process_scene(scene_id: str, scene_dir: Path, config: dict) -> dict:
                 visibility_rows.extend(
                     _visibility_rows(scene_id, target, 1, partial, instances)
                 )
+                if export_dir:
+                    stage_codes[f"stage{int(round(target * 100))}"] = partial.copy()
 
         if position % 100 == 0 or position == len(sampled) - 1:
             print(
@@ -434,6 +494,12 @@ def process_scene(scene_id: str, scene_dir: Path, config: dict) -> dict:
         "instance_visibility": visibility_rows,
         "elapsed_seconds": time.perf_counter() - started,
     }
+    if export_dir:
+        stage_codes["final"] = partial.copy()
+        export_stage_clouds(
+            scene_id, stage_codes, mesh_aligned, mesh_colors, voxel_size, Path(export_dir)
+        )
+        result["stage_clouds"] = str(Path(export_dir) / f"{scene_id}.npz")
     del partial, mesh_aligned, full_codes, full_tolerant, grid
     gc.collect()
     return result
