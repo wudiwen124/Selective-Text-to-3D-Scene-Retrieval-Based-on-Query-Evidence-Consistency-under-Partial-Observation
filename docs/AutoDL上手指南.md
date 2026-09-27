@@ -110,3 +110,42 @@ tail -f /root/autodl-tmp/train_main.log
 
 **不含**：CLIP 权重（577 MB，文本特征已预算好）、ScanNet mesh（4.19 GB，已换成
 点云缓存）、`.sens`（100 GB，partial 流水线在本地已跑完）。
+
+---
+
+## 8. 换卡 / 换实例重建清单（2026-09-27 补充）
+
+**结论：换别的显卡基本没代价。** 当前主线（RoMa 复现 + 蒸馏点云编码器 + B_partial 域适配）
+只用 pip 装的东西，实测单次训练显存峰值 **3.8–5.5 GB**（两任务并发 15.7 GB），
+所以**任何 ≥12 GB 显存的卡都够**（4090/4090D/A5000/3090/3080Ti…）。
+
+### 8.1 只换卡（关机后原机开机，只是型号不同）——什么都不用做
+
+* PyTorch 是 `2.8.0+cu128` 的 pip 轮子，通常自带多架构 kernel，3090/4090/A5000/A100 可直接跑；
+* 主线唯一依赖的 CUDA 扩展是 **`torch_cluster 1.6.3+pt28cu128`（pip 轮子）**，同样跨架构；
+* ⚠️ **避开 V100（sm_70）**：cu128 轮子一般不带它的 kernel；
+* 路径 2（PointNeXt / `torch-pointcloud`）另外用到**本机编译**的
+  `pointnet2_cuda` / `pointops`，换架构可能需要重编（`nvcc` 在 `/usr/local/cuda-12.8/bin/`）；
+  **但当前主线不需要它们**。
+
+### 8.2 换新实例（原盘不跟过来）——约 30 分钟
+
+1. 租实例：镜像选 PyTorch 2.4+ / CUDA 12.x，**显存 ≥12 GB**；
+2. `pip install -q numpy pandas h5py scikit-learn pyyaml einops torch_redstone nltk`
+   （`nltk` 的 punkt/punkt_tab 走 `ghproxy.net` 镜像，见 `docs/grid_feature_provenance.md` §7）；
+   `torch_cluster` 按官网索引装 `+pt28cu128` 版本；
+3. 传工程：`scp -P <端口> -r <本地工程> root@<主机>:/root/t3sr`（或 clone 仓库后 checkout）；
+4. 传数据（都能从本地重建/备份里拿）：
+   * `outputs/roma_repro/bundle/{data,vocab}` → `/root/roma_run/`（1.2 GB，float32 grid 特征 + 文本 + 词表）
+   * `data/interim/cloud_cache.npz`（88 MB）、`data/processed/synth_partials/`（100 MB）、
+     `data/processed/partial_clouds/`（12 MB）、`configs/`
+   * `data/weights/openshape-pointbert-vitb32-rgb/model.pt`（96 MB）
+5. 传模型权重：`outputs/distill/ckpts/`（595 MB，444 教师 3 seed + 各学生）
+   → `/root/distill/` 与 `/root/roma_sub/sub444_clean/runs/sub444_clean/`；
+6. 冒烟：`python scripts/eval_roma_gallery.py --gallery proto150 ...`（几秒出表即环境正确）。
+
+### 8.3 换卡后第一件该做的事
+
+用 `scripts/eval_roma_gallery.py`（教师）与 `scripts/eval_point_encoder_gallery.py`（学生）
+在 150-gallery 上各跑一次，对照 `docs/distill_point_encoder_verdict.md` §6.3 的表：
+数字一致 → 环境没问题，继续；不一致 → 先查 torch / 扩展版本，别急着开新训练。
