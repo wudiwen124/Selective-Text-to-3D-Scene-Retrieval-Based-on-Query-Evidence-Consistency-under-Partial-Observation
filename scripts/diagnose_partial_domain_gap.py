@@ -53,9 +53,13 @@ def main() -> None:
     ap.add_argument("--synth-dir", default=str(ROOT / "data" / "processed" / "synth_partials"))
     ap.add_argument("--gallery", default=str(ROOT / "configs" / "prototype_scenes.txt"))
     ap.add_argument("--out", default=str(ROOT / "outputs" / "distill" / "domain_gap.json"))
+    ap.add_argument("--limit", type=int, default=None,
+                    help="只用前 N 个 gallery 场景（标定时让真实/仿真在同一批场景上对比）")
     args = ap.parse_args()
 
     gallery = read_list(Path(args.gallery))
+    if args.limit:
+        gallery = gallery[: args.limit]
     rows: dict[str, dict[str, list[float]]] = {}
     for scene in gallery:
         scene_dir = SCAN_ROOT / scene
