@@ -210,7 +210,10 @@ def teacher_embeddings(teacher_root: Path, teacher_data: Path, ckpt: Path, devic
 
 
 @torch.no_grad()
-def text_embeddings(teacher_root: Path, ckpt: Path, captions: list[str], device) -> np.ndarray:
+def text_embeddings(teacher_root: Path, ckpt: Path, captions: list[str], device,
+                    txt_state: dict | None = None) -> np.ndarray:
+    """用教师文本塔编码描述。给了 ``txt_state`` 就用它覆盖文本塔权重
+    （联合微调后的模型要用自己那份文本塔）。"""
     sys.path.insert(0, str(teacher_root / "BiGRU"))
     from lib.vocab import deserialize_vocab
     from lib.datasets.image_caption import process_caption
@@ -223,6 +226,8 @@ def text_embeddings(teacher_root: Path, ckpt: Path, captions: list[str], device)
     opt.vocab_size = len(vocab)
     model = VSEModel(opt)
     model.load_state_dict(ck["model"])
+    if txt_state is not None:
+        model.txt_enc.load_state_dict(txt_state)
     model.val_start()
     model.txt_enc.to(device).eval()
     embs = np.zeros((len(captions), opt.embed_size), np.float32)

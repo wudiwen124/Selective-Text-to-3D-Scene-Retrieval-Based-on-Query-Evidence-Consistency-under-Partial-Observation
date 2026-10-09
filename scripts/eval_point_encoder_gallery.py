@@ -68,6 +68,8 @@ def main() -> None:
                     help="真实 partial 点云目录（export_partial_stage_clouds.py 的产物）；"
                          "给了就额外评测 stage20/40/60/80/final")
     ap.add_argument("--repeats", type=int, default=5)
+    ap.add_argument("--use-student-text", action="store_true",
+                    help="用学生 checkpoint 里存的联合微调文本塔（train_joint_dual_encoder.py 的产物）")
     ap.add_argument("--backbone", default="dgcnn", choices=["dgcnn", "openshape"])
     ap.add_argument("--dims", default="64,64,128,256")
     ap.add_argument("--repo-src", default=None)
@@ -121,8 +123,9 @@ def main() -> None:
         teacher = {str(k): zz[k] for k in zz.files}
     else:
         teacher = teacher_embeddings(teacher_root, Path(args.teacher_data), ckpt, device)
-    print("教师文本嵌入 ...", flush=True)
-    text = text_embeddings(teacher_root, ckpt, captions, device)
+    txt_state = ck.get("txt_enc") if args.use_student_text else None
+    print("教师文本嵌入 ..." if txt_state is None else "联合微调文本塔 ...", flush=True)
+    text = text_embeddings(teacher_root, ckpt, captions, device, txt_state=txt_state)
 
     def encode(pts_xyz, pts_rgb) -> np.ndarray:
         """pts_xyz/pts_rgb: 长度 n 的序列（可以是 numpy 数组或 list），每个元素 (Ni,3)。
