@@ -20,6 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HARD_PATTERNS = (".sens", ".ply", "scannet_tos", "aggregation.json", ".segs.json")
 HARD_PREFIXES = ("data/",)
+# 上游无 license，不能随公开版发布（见 docs/data_release_scope.md §0.1）
+UNLICENSED_DIRS = ("third_party/RoMa/", "third_party/RoMa_port/")
 PUBLIC_CSVS = ("query_mapping_audit.csv", "manual_audit_200.csv")
 
 
@@ -31,10 +33,13 @@ def tracked_files() -> list[str]:
 def main() -> int:
     files = tracked_files()
     hard, needs_change = [], []
+    unlicensed: list[str] = []
     for f in files:
         low = f.lower()
         if low.startswith(HARD_PREFIXES) or any(p in low for p in HARD_PATTERNS):
             hard.append(f)
+        if f.startswith(UNLICENSED_DIRS):
+            unlicensed.append(f)
         if Path(f).name in PUBLIC_CSVS:
             needs_change.append(f)
     # 允许的例外：outputs/ 下的相似度 dump（无几何）
@@ -57,6 +62,12 @@ def main() -> int:
                 with p.open(encoding="utf-8") as fh:
                     has_desc = "description" in (csv.reader(fh).__next__() or [])
             print(f"    {f}  （含 description 列：{has_desc}）")
+
+    if unlicensed:
+        print(f"\n[WARN] 上游无 license，公开版必须排除（{len(unlicensed)} 个文件）：")
+        for d in UNLICENSED_DIRS:
+            n = sum(1 for f in unlicensed if f.startswith(d))
+            print(f"    {d}  共 {n} 个文件")
 
     pub = sorted((ROOT / "outputs" / "tables").glob("*_public.csv"))
     print(f"\n已生成的公开版审计表：{[p.name for p in pub]}")

@@ -1,0 +1,90 @@
+# 正文写作入口索引（写作前工作总收尾）
+
+用途：写作时不必翻 JSON——每个论文元素都在这里指向**唯一来源**。
+本文件同时是**数字冻结声明**：以下数字在 commit `1eb37b1` 之后不再变动；
+若因新增实验需要改动，必须同步更新对应来源文件与本表。
+
+## 0. 论文定位与标题候选
+
+定位：**benchmark / diagnostic**（评测协议 + 失败分析），不是新方法论文。
+
+标题候选：
+1. *It Is Which Part You See, Not How Much: Diagnosing Partial-Observation
+   Text-to-3D Scene Retrieval*
+2. *Coverage Is Not the Bottleneck: A Trajectory-Derived Protocol and Failure Analysis
+   for Text-to-3D Scene Retrieval*
+3. *Seeing More Does Not Help: Partial-Observation Failures in Text-to-3D Scene Retrieval*
+
+## 1. 章节 → 来源映射
+
+| 章节 | 内容要点 | 来源文档 | 图表 |
+| --- | --- | --- | --- |
+| §1 Introduction | gap：partial 检索从不控制"观测过程"；RQ1–RQ3；running example（同 2048 点、不同观测方式） | `docs/observation_curve_and_risk.md` §2、`docs/stats_taxonomy_baselines.md` §3 | **Fig.1** running example；**Table 1** 与 ≥5 个 benchmark 的对比 |
+| §2 Task & Design goals | 任务定义、G1 可审计 / G2 隔离 / G3 因果 / G4 可控对照 | `研究计划…v4_final` §任务定义、`docs/datasheet.md` | — |
+| §3 Protocol & Construction | 数据链、gallery 选择、query 审计、stage 冻结、**泄漏发现与修复**、因果检查点 | `docs/pipeline_notes.md`、`docs/gallery_split_alignment.md`、`docs/stage_definition_freeze.md`、`docs/datasheet.md` | **Fig.2** 流水线；**Table 2** 数据统计 |
+| §4 Models & references | RoMa 复现、学生编码器、岭回归探针、文本基线（含协议差异） | `docs/roma_reproduction.md`、`docs/distill_point_encoder_verdict.md`、`docs/stats_taxonomy_baselines.md` §3 | **Table 3** 完整基线表 |
+| §5 Diagnosis（RQ1/RQ2） | 四条件曲线 + 连续曲线 + 噪声/区域分解 + 显著性 + RQ2 回归 | `docs/observation_curve_and_risk.md`、`docs/rq2_analysis.md`、`docs/stats_taxonomy_baselines.md` §1 | **Fig.3** 曲线；**Fig.4** 分解；**Fig.5** 连续曲线；**Table 4** 显著性；**Table 5** RQ2 |
+| §6 Can reliability be recovered? | 条件风险、error-first audit、taxonomy、Probe A/B/C、TARC 预检验（含 oracle 泄漏案例） | `docs/qes_no_go_decision.md`、`docs/tarc_pretest_result.md`、`docs/stats_taxonomy_baselines.md` §2 | **Fig.6** risk-coverage；**Fig.7** taxonomy；**Table 6** 探针与 TARC |
+| §7 Discussion & limitations | 覆盖率不是瓶颈；标注缺口主导；文本侧可恢复性；弱骨干的可解读范围 | `docs/datasheet.md` §2.6、`docs/tarc_review.md` P1 | — |
+| Related work | T3SR、partial 3D retrieval、noisy correspondence、selective prediction | `研究计划…v4_final` §相关工作 | Table 1 可放此处 |
+
+## 2. 数字冻结表（写正文时照抄）
+
+### 2.1 协议与数据
+
+| 数字 | 值 | 来源 |
+| --- | --- | --- |
+| gallery / query / usable | 150 / 1500 / **367 (24.5%)** | `outputs/tables/query_mapping_audit_public.csv` |
+| $\lvert C_{\rm ann}\rvert$ 中位 / $\ge2$ 条数 | 2 / **202–211** | 同上 |
+| MapRate | **99.9%** | `docs/pipeline_notes.md` §7.3 |
+| near-miss 占比 | **44.9%** | `docs/manual_audit_200.md` |
+| 因果检查点 | **1229**（每场景 9–28，Δ=10 可用帧） | `outputs/distill/tarc_pretest_*.json` |
+| 泄漏影响（未修复时） | seen **98.9%** vs unseen **15.6%** | `docs/gallery_split_alignment.md` §1.1 |
+| 修复后训练集 | **444** 场景 | 同上 §3 |
+
+### 2.2 基线（150-gallery，full-scene R@1）
+
+| 方法 | R@1 | 来源 |
+| --- | ---: | --- |
+| Random | 0.67 | 解析 |
+| grid 均值 + 教师文本（零训练） | 0.67 | `outputs/tables/baseline_grid_mean.json` |
+| 学生 joint / distill / v3b / bpartial_a / v2a | 9.7 / 8.0 / 10.4 / 11.3 / 11.9 | `docs/distill_point_encoder_verdict.md` |
+| 岭回归探针（冻结 OpenShape） | 11.5 | `outputs/distill/probe_openshape.json` |
+| 纯文本 CLIP（单条参考 / 留一法） | 16.7 / **46.0** | `outputs/tables/baseline_text_only.json` |
+| **RoMa 复现** | **23.4** | `docs/roma_reproduction.md`、`outputs/distill/tarc_pretest_*.json` |
+| RoMa 在 141-val 上复现 | T2P **30.8 ± 1.3**（论文 29.3） | `docs/roma_reproduction.md` §2 |
+
+### 2.3 主结论
+
+| 数字 | 值 | 来源 |
+| --- | --- | --- |
+| 四条件曲线（stage/clean/rand/full） | 4.7–7.2 / 5.8–11.8 / 8.6–9.9 / 10.7 | `outputs/tables/*_observation_curve.csv` |
+| **C1 stage20 vs rand20** | **−3.87 [−6.60, −0.80]**（v3b）/ −3.67 [−7.00, −0.20]（bpa） | `outputs/tables/*_bootstrap_stats.json` |
+| **C2 stage80 vs clean80（噪声）** | **−5.73 [−9.70, −1.60]** / −2.90 [−5.96, −0.15] | 同上 |
+| **C5 clean60 vs full（覆盖率）** | −1.93（**不显著**）/ −2.13（不显著） | 同上 |
+| 连续曲线 | 覆盖率 0.243→0.838，R@1 5.1→5.7 | `docs/tarc_pretest_result.md` §4 |
+| 退化率 | **74–80%**（全部）/ **70.5–77.8%**（usable 子集），均显著 | `outputs/tables/*_bootstrap_stats.json` |
+| Risk@50 | full 86.5 → stage20 **95.3** | 同上 |
+| Taxonomy（stage60） | L1 **70.8%** / L4 20.3% / L3 2.1% / confident_error 31.3% | `outputs/tables/*_error_taxonomy.json` |
+| RQ2 Δpseudo-$R^2$ | 长度 6.7% / 可见性 **0.23%** / 歧义 **1.82%** | `outputs/tables/rq2_error_explained_*.json` |
+| Probe A / B / C | 0.607–0.611 / ρ≈0 / 0.486–0.541（随机） | `docs/qes_no_go_decision.md` |
+| TARC ΔAURC | **+0.0022 ~ +0.0046（CI 跨 0）** | `docs/tarc_pretest_result.md` §3 |
+
+## 3. 写作前 checklist（本文件完成即视为就绪）
+
+- [x] 代码可运行、18 个单测通过
+- [x] 数据发布范围与合规方案（`docs/data_release_scope.md`）
+- [x] README 的 Data & Reproduction 一节 + `LICENSE`(Apache-2.0) + `NOTICE`
+- [x] Datasheet（`docs/datasheet.md`）
+- [x] 去文本版审计表（`*_public.csv`）+ 发布前安全门脚本
+- [x] 统计显著性、错误 taxonomy、基线覆盖（≥10 系统）
+- [x] RQ2 正式分析
+- [x] 所有数字有唯一来源（本文件 §2）
+- [ ] 写作：§1–§7 正文、主图主表出图、related work 补齐、投稿格式
+
+## 4. 仍缺的实验（可选，不阻塞写作）
+
+1. 把 Δ 降到 2–5 重跑一次因果检查点，补齐 **24% 覆盖率以下**的连续曲线（约 20 min）；
+2. 提升仿真 partial 的早期覆盖保真度（可选）；
+3. 补 3–5 个随机种子，使"主结论"的误差棒更窄（每 seed 约 15–25 min GPU）；
+4. 若要冲更硬的 venue：加 1–2 个更强的室内预训练骨干做对照（路径 2 的延伸）。

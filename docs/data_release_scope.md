@@ -18,6 +18,17 @@
 
 **一句话**：**统计与代码全发；几何与文本不转发；partial 点云用"脚本复现 + 门控按需"两条路**。
 
+### 0.1 第三方代码的许可（本轮新增检查）
+
+| 目录 | 上游许可 | 能否随公开版发布 |
+| --- | --- | --- |
+| `third_party/openshape/` | OpenShape_code = **Apache-2.0**、OpenShape = **MIT** | ✅ 可以（保留 `third_party/openshape/README.md` 的出处与改动说明，写进 `NOTICE`） |
+| `third_party/RoMa/` | **上游仓库没有 LICENSE**（GitHub API 404）→ 默认保留所有权利 | ❌ **不能发布** |
+| `third_party/RoMa_port/` | 同上（它是 RoMa 的衍生副本） | ❌ **不能发布**；公开版只提供移植说明与获取链接 |
+
+→ 公开版需要在打包时**排除**这两个目录（已加入 `scripts/check_release_safety.py` 的检查项），
+并在 README/NOTICE 中说明"RoMa 上游无 license，请自行获取"。
+
 ## 1. 条款依据（ScanNet Terms of Use 原文）
 
 | 条款 | 原文要点 | 对我们的含义 |

@@ -1,0 +1,38 @@
+Project: 渐进局部场景下的 T3SR / Selective Text-to-3D Scene Retrieval
+         (trajectory-derived partial-observation retrieval)
+
+Copyright 2026 Wu Diwen (Beijing Institute of Technology)
+
+This product includes software developed at third parties:
+
+1. OpenShape  (third_party/openshape/)
+   - OpenShape_code: https://github.com/Colin97/OpenShape_code   License: Apache-2.0
+   - OpenShape:      https://github.com/Colin97/OpenShape        License: MIT
+   - Vendored files: src/models/ppat.py, src/models/pointnet_util.py
+   - Local modification: `farthest_point_sample` uses the pure-PyTorch branch that the
+     upstream authors already ship inside the same function, removing the DGL dependency.
+     No other changes.
+
+2. RoMa  (third_party/RoMa/, third_party/RoMa_port/)  -- NOT REDISTRIBUTED
+   - Upstream: https://github.com/Yangl1nFeng/RoMa  (IEEE TMM 2025)
+   - **The upstream repository declares no license.** Therefore this project does NOT
+     redistribute the upstream snapshot nor our port of it in public releases;
+     they are kept locally for auditability only. Public releases ship the fetch
+     instructions (README, "Reproduction" section) instead.
+   - `third_party/RoMa_port/` is a minimal, documented port (see its PORTING_NOTES.md)
+     of the upstream Bi-GRU branch. Its changes are listed file by file.
+
+Data:
+
+* This repository does NOT include any ScanNet data (meshes, `.sens`, segmentations,
+  aggregations) nor any geometry derived from it (partial point clouds, voxel caches,
+  synthetic partials). See `docs/data_release_scope.md` for the release policy.
+* This repository does NOT redistribute the SceneDepict-3D2T text corpus nor the
+  pre-extracted grid features published by the RoMa authors; both are obtained from
+  their original releases. Query audits in `outputs/tables/*_public.csv` carry no
+  description text and are keyed by (scene_id, query_index).
+
+ScanNet Terms of Use (excerpt, clause 1): "Researcher shall use the Database only for
+non-commercial research and educational purposes." The same restriction applies to any
+derived artefacts. Clause 4 permits sharing the Database with colleagues who first agree
+to be bound by those terms.
