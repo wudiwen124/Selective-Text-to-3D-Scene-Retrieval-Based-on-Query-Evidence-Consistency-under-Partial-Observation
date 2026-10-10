@@ -184,6 +184,13 @@ TRANS = {t: read_json(TAB / f"error_transition_{t}.json")
          for t in ("v3b", "bpartial_a")}
 QEV = read_json(TAB / "query_evidence_coverage.json")
 RV = read_json(TAB / "region_variants_v3b.json") if (TAB / "region_variants_v3b.json").exists() else {}
+RV_BPA = read_json(TAB / "region_variants_bpartial_a.json") \
+    if (TAB / "region_variants_bpartial_a.json").exists() else {}
+
+
+def rv_bpa_range(key: str) -> tuple[float, float]:
+    vals = [RV_BPA["stages"][st]["contrasts"][key]["value"] for st in RV_BPA["stages"]]
+    return float(min(vals)), float(max(vals))
 
 
 def rv_range(key: str, field: str = "value") -> tuple[float, float]:
@@ -349,6 +356,10 @@ CHECKS: list[tuple[str, str, float, int]] = [
     ("连续−散点 代价下界（写作正量）", "6.4", -rv_range("contig - scat")[1], 1),
     ("轨迹−连续 下界", "+1.9", rv_range("stage - contig")[0], 1),
     ("轨迹−连续 上界", "+4.8", rv_range("stage - contig")[1], 1),
+    ("bpa 连续−散点 代价上界（正量）", "6.8", -rv_bpa_range("contig - scat")[0], 1),
+    ("bpa 连续−散点 代价下界（正量）", "6.3", -rv_bpa_range("contig - scat")[1], 1),
+    ("bpa 轨迹−连续 下界", "+2.0", rv_bpa_range("stage - contig")[0], 1),
+    ("bpa 轨迹−连续 上界", "+2.9", rv_bpa_range("stage - contig")[1], 1),
 ]
 
 # 以"代价区间"形式写在正文里的两处：检查区间字符串与其两端点

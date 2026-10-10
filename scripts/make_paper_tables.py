@@ -647,29 +647,30 @@ def table10() -> None:
 # Table 11  region variants（Batch-1 1.1）
 # --------------------------------------------------------------------------- #
 def table11() -> None:
-    path = TAB / "region_variants_v3b.json"
-    if not path.exists():
-        print("  [跳过 table11] 缺少 region_variants_v3b.json，请先跑 "
+    paths = {t: TAB / f"region_variants_{t}.json" for t in ("v3b", "bpartial_a")}
+    if not all(p.exists() for p in paths.values()):
+        print("  [跳过 table11] 缺少 region_variants_*.json，请先跑 "
               "scripts/eval_region_variants.py 与 scripts/analyze_region_variants.py")
         return
-    d = read_json(path)
+    data = {t: read_json(p) for t, p in paths.items()}
     stages = [("20", "20\\%"), ("40", "40\\%"), ("60", "60\\%"), ("80", "80\\%"),
               ("final", "end")]
     rows = []
     for tag, lab in stages:
-        s = d["stages"].get(tag)
-        if s is None:
-            continue
-        def cell(k: str) -> str:
-            v = s["contrasts"][k]
-            mark = "$^{\\dagger}$" if (v["ci95"][0] > 0 or v["ci95"][1] < 0) else ""
-            return f"{v['value']:+.2f} {ci(v['ci95'])}{mark}"
-        rows.append([lab, str(s["n_scenes"]), f"{s['r1']['stage']:.2f}",
-                     f"{s['r1']['contig']:.2f} $\\pm$ {s['draw_sd']['contig']:.2f}",
-                     f"{s['r1']['scat']:.2f} $\\pm$ {s['draw_sd']['scat']:.2f}",
-                     cell("contig - scat"), cell("stage - scat"), cell("stage - contig")])
-    header = ["Stage", "$n$ scenes", "trajectory", "contiguous", "scattered",
-              "contig $-$ scat", "stage $-$ scat", "stage $-$ contig"]
+        for t, name in (("v3b", "bp\\_v3b"), ("bpartial_a", "bpartial\\_a")):
+            s = data[t]["stages"].get(tag)
+            if s is None:
+                continue
+            def cell(k: str) -> str:
+                v = s["contrasts"][k]
+                mark = "$^{\\dagger}$" if (v["ci95"][0] > 0 or v["ci95"][1] < 0) else ""
+                return f"{v['value']:+.2f} {ci(v['ci95'])}{mark}"
+            rows.append([lab, name, f"{s['r1']['stage']:.2f}",
+                         f"{s['r1']['contig']:.2f}$\\pm${s['draw_sd']['contig']:.2f}",
+                         f"{s['r1']['scat']:.2f}$\\pm${s['draw_sd']['scat']:.2f}",
+                         cell("contig - scat"), cell("stage - contig")])
+    header = ["Stage", "Model", "trajectory", "contiguous", "scattered",
+              "contig $-$ scat", "stage $-$ contig"]
     notes = ("R@1 (\\%) for the same 2048-point, noise-free budget under three ways of "
              "choosing the observed region: the trajectory's own region, a random "
              "\\emph{contiguous} region grown to the same voxel count, and a random "
@@ -678,9 +679,12 @@ def table11() -> None:
              "contrasts are paired scene-cluster bootstrap intervals (B=2000, "
              "$^{\\dagger}$ marks an interval excluding zero). A contiguous observation is "
              "the hardest condition and a scattered one the easiest, near the full-scene "
-             "level (10.7\\%): what costs retrieval is that the observed points form one "
+             "level (10.7--11.4\\%): what costs retrieval is that the observed points form one "
              "local patch rather than being spread over the scene, not which particular "
-             "patch was seen.")
+             "patch was seen. The pattern is identical in both students: the "
+             "contiguous-versus-scattered gap is 6.3--7.7 points and excludes zero in all "
+             "ten (stage, student) cells, while the trajectory beats a random contiguous "
+             "patch in nine of ten.")
     tex = booktabs("Region choice versus spatial layout: three controls at an identical "
                    "budget.", "tab:regionvar", header, rows, "lrrrrrrr", notes,
                    font="\\footnotesize", full_width=True)
