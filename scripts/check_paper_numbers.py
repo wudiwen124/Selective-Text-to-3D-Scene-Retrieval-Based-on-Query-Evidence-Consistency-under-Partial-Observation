@@ -178,6 +178,23 @@ def budget_delta(tag: str, key: str) -> float:
     return float(d[key]["R@1"] - d["student_full"]["R@1"])
 
 
+RELIAB = {t: read_json(TAB / f"reliability_references_{t}.json")
+          for t in ("v3b", "bpartial_a")}
+TRANS = {t: read_json(TAB / f"error_transition_{t}.json")
+         for t in ("v3b", "bpartial_a")}
+QEV = read_json(TAB / "query_evidence_coverage.json")
+
+
+def reliab_range(key: str) -> tuple[float, float]:
+    vals = [RELIAB[t][c][key] for t in RELIAB for c in RELIAB[t]]
+    return float(min(vals)), float(max(vals))
+
+
+def transition_range(key: str, which: str = "point") -> tuple[float, float]:
+    vals = [TRANS[t][st][key] for t in TRANS for st in TRANS[t]]
+    return float(min(vals)), float(max(vals))
+
+
 def curve_frac(size: str) -> float:
     for r in GALLERY_CURVE:
         if r["gallery_size"] == size:
@@ -289,6 +306,18 @@ CHECKS: list[tuple[str, str, float, int]] = [
     ("点数减半 Δ 下界", "-1.5", budget_delta("v2a", "student_sub50"), 1),
     ("点数降到 1/4 Δ 上界", "-3.3", budget_delta("v2a", "student_sub25"), 1),
     ("半空间裁剪 Δ 上界", "-4.1", budget_delta("v2a", "student_halfspace"), 1),
+    # --- Batch 0：可靠性参照、错误转移、V_q ---
+    ("可靠性 AUROC 下界", "0.53", reliab_range("auroc")[0], 2),
+    ("可靠性 AUROC 上界", "0.72", reliab_range("auroc")[1], 2),
+    ("可靠性 gap closed 下界（%）", "1.5", 100 * reliab_range("gap_closed")[0], 1),
+    ("可靠性 gap closed 上界（%）", "29", 100 * reliab_range("gap_closed")[1], 0),
+    ("Risk@50 stage20（%）", "95.3",
+     100 * RELIAB["v3b"]["stage20"]["risk@50"], 1),
+    ("恢复率上界（%）", "4.6", transition_range("recovery_pct")[1], 1),
+    ("V_q 回归歧义 ΔR²（%）", "2.3",
+     100 * QEV["v3b_regression"]["blocks"][2]["delta_pseudo_r2"], 1),
+    ("V_q 分层 stage80 Δ 下界", "-8.0",
+     QEV["v3b_stratified"]["stage80"]["delta_r1"], 1),
 ]
 
 # 以"代价区间"形式写在正文里的两处：检查区间字符串与其两端点

@@ -17,8 +17,10 @@ exclusion, for scoring, and for the partial/random comparison.
 \textbf{G1 Auditable answerability.} Each query carries automatically derived,
 human-checked labels (how many objects can be mapped to the annotation, how many
 gallery scenes contain all of them, and how discriminative that leaves the
-query). A prediction that falls inside the annotation-supported candidate set is
-not counted as a model failure.
+query). We report separately how often the model's top-1 falls inside that
+annotation-supported candidate set (\S\ref{sec:explain}, category L2), but the
+primary metric stays strict scene-identity R@1, so an ambiguous query never
+silently becomes a success.
 
 \textbf{G2 Isolation of factors.} The four conditions below are produced by one
 pipeline at one point budget, so that a measured difference is attributable to

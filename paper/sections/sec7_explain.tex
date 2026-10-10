@@ -10,6 +10,13 @@ coverage; 76.3\% $[64.0,88.0]$ at the end of the trajectory). The effect is not
 an artefact of unanswerable queries: on the 367-query usable subset the
 degradation rate is 70.5--77.8\%, again significant at every stage.
 
+The transition is nearly one-directional. Alongside the degradation rate
+(74.4--83.6\% of previously correct queries become wrong) we measure how often a
+previously \emph{wrong} query becomes correct: that recovery rate is only
+3.9--4.6\% for both students, so the net change in R@1 ($-3.9$ to $-6.1$ points)
+comes almost entirely from queries that were right and stop being right, rather
+than from a reshuffling of errors.
+
 The model is also wrong exactly where it is most confident. Under the full
 scene, accepting only the 50\% most confident queries leaves a selective risk of
 86.5\%; at 20\% coverage the same procedure leaves 95.3\%, i.e. the confidence
@@ -69,9 +76,47 @@ Pseudo-$R^2$ values of this size should be read as a ranking of explanatory
 power, not as magnitudes: with a base error rate near 94\%, no small set of
 query features can explain most of the variance, and the ranking itself is the
 result. The same three-way comparison is consistent with the earlier evidence:
-coverage saturates early (Section~\ref{sec:diagnosis1}), a clean partial cloud is
-indistinguishable from the full scene, and what remains correlated with failure
-is how ambiguous the query is within the gallery.
+coverage saturates early (Section~\ref{sec:diagnosis1}), a clean partial cloud
+shows no detected deficit against the full scene, and what remains correlated
+with failure is how ambiguous the query is within the gallery.
+
+\subsection{Does the Failure Come from the Query's Own Evidence Being Unseen?}
+A natural objection to the previous subsection is that global mesh coverage is
+the wrong quantity: what matters for a query is whether the objects \emph{that
+query} mentions have been observed. A scan may have covered many walls and floors
+while the piano named in the query never appeared, so a non-significant
+global-coverage coefficient would not show that semantic visibility is
+unimportant. We test this directly with the query-evidence coverage
+\begin{equation}
+V_q(t)=\frac{1}{|U(q)|}\sum_{u\in U(q)} v_u(t),
+\end{equation}
+where $U(q)$ are the object units that the query audit maps to ScanNet labels and
+$v_u(t)$ is the fraction of that unit's instance voxels visible at time $t$. It is
+computable for all 367 usable queries at every stage from the released audit and
+visibility tables.
+
+The hypothesis is not supported, and the point estimate lies on the opposite
+side. Within a fixed global-coverage stage, queries whose evidence is
+\emph{more} visible are retrieved \emph{worse}: the gap is $-1.1$ to $-9.7$ points
+for bp-v3b and $-2.2$ to $-4.7$ points for bpartial-a, significantly negative at
+80\% coverage and at the end of the trajectory for both students
+(Table~\ref{tab:evidence}). Three checks argue against a confound: $V_q$ is
+uncorrelated with how common the query's objects are in the gallery
+($r=-0.13$), with query length ($r=0.00$) and with length-controlled
+discriminability ($r=+0.01$); replacing the mean by the minimum visibility, or by
+the visibility of the rarest unit, keeps the negative sign; and a within-scene
+comparison, which removes between-query differences, is negative but not
+significant ($-4.7$ and $-1.3$ points on 34--36 scenes, the subset in which a
+scene contributes four or more usable queries). In the regression of
+Table~\ref{tab:rq2}, $V_q$ adds 0.9--1.1\% pseudo-$R^2$ against 0.0--0.2\% for
+global coverage and 2.3--2.4\% for ambiguity, but its coefficient is not
+significant once coverage is controlled, because the two variables are collinear.
+
+We report this as a negative result rather than as a mechanism: under this
+protocol the failures are not explained by how much of the query's own evidence
+has been seen. Together with the ambiguity result, the picture is that the model
+is limited by how ambiguous the query is within the gallery, not by whether its
+objects are already visible.
 
 \begin{figure}[t]
   \centering

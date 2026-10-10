@@ -179,3 +179,39 @@ Trajectories* **我同意采纳**——理由是它把结论强度从"发现"退
 * 建议：**Batch 0 完成即投一个 CCF-C（会议优先，周期短）**，同时并行启动 Batch 2；
   如果 Batch 2 成功，再用同一协议扩写成更强的版本冲 CCF-B，或把 Batch 2 结果作为
   CCF-C 修改稿的加分项。
+
+---
+
+## 8. Batch 0 执行记录（2026-10-10，已完成）
+
+| # | 计划项 | 结果 | 产物 |
+| --- | --- | --- | --- |
+| 0.1 | $V_q(t)$ 分析 | **假设被否证**（见下），作为负结果写进 §7 新小节 + Table IX | `scripts/query_evidence_coverage.py`、`outputs/tables/query_evidence_coverage.json` |
+| 0.2 | 等价性表述 | Abstract/§1/§6/§9/§10 全部由"statistically indistinguishable"改为"no detected deficit + 区间上界（4.6 点）"；§4 增"不显著≠等效"纪律段 | `paper/sections/*` |
+| 0.3 | 可靠性参照 | 新增随机接受 + 理想排序参照；AUROC 0.53–0.72、AUPRC 0.05–0.25（基准 4.7–11.4%）、**gap closed 仅 1.5–29%**；Fig.7 改双面板 + 新增 Table VIII | `scripts/reliability_references.py`、`paper/figures/fig7_*`、`table8_reliability.tex` |
+| 0.4 | 80% 共同子集 | **通过**：131 场景共同子集上 partial−full = −4.05 ~ −6.11，clean−full@60% = −1.53 | 写进 §6 |
+| 0.5 | 双向错误转移 | 退化率 74.4–83.6%，**恢复率仅 3.9–4.6%**，net −3.9 ~ −6.1 → 转移几乎单向 | `scripts/error_transition.py` |
+| 0.6 | G1 口径修正 | 改为"落在候选集内单列为 L2，主指标仍是严格 scene-ID R@1" | `paper/sections/sec3_task.tex` |
+| 0.7 | 标题 + 创新边界 | 标题改为 **Beyond Random Dropout: Evaluating Text-to-3D Scene Retrieval under Real Scan Trajectories**；摘要与 §1 用剂量-反应支撑"beyond random dropout" | `paper/main.tex`、`paper/sections/sec1_intro.tex` |
+
+### 8.1 $V_q(t)$：最值得记录的是它**没有**成立
+
+评价 §5 预测"查询证据覆盖率才是真正的解释变量"。实测（三个设计 + 一组混淆检查）：
+
+| 设计 | 结果 |
+| --- | --- |
+| 同一 global coverage stage 内，按 $V_q$ 中位数分组 | 高 $V_q$ 组**更差**：v3b −1.1 ~ −9.7 点、bpa −2.2 ~ −4.7 点，80% 与 end 档两模型均显著为负 |
+| 换聚合口径（min / 最稀有物体） | 负号保持 |
+| 场景内对照（去掉查询间差异） | 仍为负但不显著（−4.7 / −1.3 点，仅 34–36 个场景有 ≥4 条 usable query） |
+| 混淆检查 | 与物体常见度 $r=-0.13$、与 $M$ $r=0.00$、与 $D_{\rm pct}$ $r=+0.01$ → **不是常见度/长度的代理** |
+| 回归 | 在 coverage 之外，$V_q$ 加 0.9–1.1% pseudo-$R^2$（coverage 自身 0.0–0.2%，歧义 2.3–2.4%）；但与 coverage 共线，系数不显著 |
+
+**读法**：部分观测下的失败**不是**"query 要的物体还没被看到"，而是"这条 query 本身在 gallery 里有多歧义"。
+这条负结果反而强化了论文主线（不是可见性），并且给评价 §5 的公式留下一个具体修正方向
+（需要按判别性加权，而不是等权平均）。
+
+### 8.2 未完成项（被外部依赖阻塞）
+
+**0.7 的"补 3–5 条相关工作"没有执行**：本环境 OpenAlex / Semantic Scholar / DBLP 均被限流或拦截，
+我**无法核实题名-作者-年份-会场**。按"只引已读且核实过的文献"的原则，**没有**把未核实条目写进
+`paper/refs.bib`。需要你提供 PDF/链接，或允许我用其他途径核对。

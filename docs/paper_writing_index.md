@@ -9,11 +9,13 @@
 定位：**benchmark / diagnostic**（评测协议 + 失败分析），不是新方法论文。
 
 标题候选：
-1. *It Is Which Part You See, Not How Much: Diagnosing Partial-Observation
-   Text-to-3D Scene Retrieval*
-2. *Coverage Saturates Early: A Trajectory-Derived Protocol and Failure Analysis
+1. **当前采用**：*Beyond Random Dropout: Evaluating Text-to-3D Scene Retrieval
+   under Real Scan Trajectories*（scope 型标题，由剂量-反应数据支撑）
+2. *It Is Which Part You See, Not How Much: Diagnosing Partial-Observation
+   Text-to-3D Scene Retrieval*（结论型，保留为备选）
+3. *Coverage Saturates Early: A Trajectory-Derived Protocol and Failure Analysis
    for Text-to-3D Scene Retrieval*
-3. *What the Trajectory Misses: Diagnosing Partial-Observation Text-to-3D Scene Retrieval*
+4. *What the Trajectory Misses: Diagnosing Partial-Observation Text-to-3D Scene Retrieval*
 
 > ⚠️ 原标题候选 *"Coverage Is Not the Bottleneck"* / *"Seeing More Does Not Help"*
 > **已被 Δ=2 的连续曲线否证**（9%→35% 覆盖率时 R@1 从 2.5 涨到 5.4），
@@ -76,6 +78,10 @@
 | TARC ΔAURC | **+0.0022 ~ +0.0046（CI 跨 0）** | `docs/tarc_pretest_result.md` §3 |
 | 多重比较（Bonferroni 99.6%） | C4 两模型仍显著；C1 仅 bpartial-a@40% | `outputs/tables/*_bootstrap_stats_bonf.json`、`paper/tables/table7_multiplicity.tex` |
 | 正文数字回归检查 | 60 条全部通过 | `scripts/check_paper_numbers.py` |
+| 可靠性参照（随机/理想） | gap closed **1.5–29%**；AUROC 0.53–0.72 | `outputs/tables/reliability_references_*.json`、`paper/tables/table8_reliability.tex` |
+| 双向错误转移 | 退化 74.4–83.6%，**恢复仅 3.9–4.6%** | `outputs/tables/error_transition_*.json` |
+| 查询证据覆盖率 $V_q$ | **假设否证**：同覆盖率下证据越可见越差 | `outputs/tables/query_evidence_coverage.json`、`paper/tables/table9_query_evidence.tex` |
+| 80% 共同子集复核 | 通过（partial−full −4.05~−6.11） | 本文件同目录 `revision_plan_external_review.md` §8 |
 
 ## 3. 写作前 checklist（本文件完成即视为就绪）
 
@@ -99,6 +105,10 @@
       em-dash 19→0、引用 `~` 32 处、Fig.5 分箱与正文一致。
       核验后：13 页、0 error、0 warning、0 overfull、数字回归 60/60。
 - [ ] 待补：正文压缩到目标页数、投稿模板替换、附录（完整结果表、审计指南）
+- [x] **Batch 0（外部评价的七项修改）**：见 `docs/revision_plan_external_review.md` §8。
+      三项新分析（可靠性参照 / 双向转移 / $V_q$）+ 四项写作口径修改 + 标题改 scope 型。
+      校验：数字回归 **82/82**，编译 15 页 0 overfull。
+      **唯一未完成**：评价建议的 5 条相关工作（本环境无法在线核实元数据，未写入 refs.bib）。
 
 ## 4. 仍缺的实验（可选，不阻塞写作）
 

@@ -360,10 +360,14 @@ def fig5_continuous(curve: list[dict], coarse: list[dict], outdir: Path) -> None
 # Fig.6  risk–coverage
 # --------------------------------------------------------------------------- #
 def fig7_risk_coverage(dump: dict, outdir: Path) -> None:
-    fig, ax = plt.subplots(figsize=(3.45, 2.55))
-    conds = [("full", "full", C["full"]), ("rand20", "random region 20%", C["rand"]),
-             ("clean60", "clean 60%", C["clean"]), ("stage60", "partial 60%", C["stage"]),
-             ("stage20", "partial 20%", C["accent"])]
+    """左：risk–coverage + 随机接受/理想排序参照；右：gap closed（离随机多远）。"""
+    import json as _json
+    ref_path = ROOT / "outputs" / "tables" / "reliability_references_v3b.json"
+    ref = _json.loads(ref_path.read_text(encoding="utf-8")) if ref_path.exists() else {}
+    fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.5))
+    ax = axes[0]
+    conds = [("full", "full", C["full"]), ("clean60", "clean 60%", C["clean"]),
+             ("stage60", "partial 60%", C["stage"]), ("stage20", "partial 20%", C["accent"])]
     for key, lab, col in conds:
         r = np.asarray(dump[f"ranks_{key}"])
         conf = np.asarray(dump[f"top1_{key}"])
@@ -372,10 +376,34 @@ def fig7_risk_coverage(dump: dict, outdir: Path) -> None:
         cov = np.arange(1, len(err) + 1) / len(err)
         risk = np.cumsum(err) / np.arange(1, len(err) + 1)
         ax.plot(100 * cov, 100 * risk, color=col, linewidth=1.1, label=lab)
-    ax.set_xlabel("coverage (% of queries accepted,\nmost confident first)")
+        if key in ("full", "stage20"):        # 该条件的随机接受参照
+            ax.axhline(100 * err.mean(), color=col, linestyle=":", linewidth=0.8, alpha=0.8)
+            ax.plot([], [], color=col, linestyle=":", linewidth=0.8,
+                    label=f"random acceptance ({lab})")
+        if key == "stage20":                  # 理想排序参照（仅画一次）
+            n, k = len(err), int(err.sum())
+            idx = np.arange(1, n + 1)
+            ax.plot(100 * idx / n, 100 * np.maximum(0, idx - (n - k)) / idx,
+                    color="#bbbbbb", linestyle="--", linewidth=0.9, label="ideal ordering")
+    ax.set_xlabel("coverage (% accepted,\nmost confident first)")
     ax.set_ylabel("selective risk (error rate, %)")
     ax.set_ylim(60, 100)
-    ax.legend(frameon=False, fontsize=6.2, loc="center right")
+    ax.legend(frameon=False, fontsize=5.6, loc="center right")
+    ax.set_title("(a) confidence vs. references", fontsize=7.5)
+
+    ax2 = axes[1]
+    keys = [k for k, _, _ in conds if k in ref]
+    vals = [100 * ref[k]["gap_closed"] for k in keys]
+    labels = [lab for k, lab, _ in conds if k in ref]
+    cols = [col for k, _, col in conds if k in ref]
+    ax2.bar(np.arange(len(keys)), vals, 0.6, color=cols)
+    ax2.set_xticks(np.arange(len(keys)))
+    ax2.set_xticklabels(labels, rotation=20, ha="right", fontsize=6.2)
+    ax2.set_ylabel("gap closed (%)\n0 = random, 100 = ideal", fontsize=7)
+    ax2.set_ylim(0, 35)
+    ax2.set_title("(b) how much confidence helps", fontsize=7.5)
+    for i, v in enumerate(vals):
+        ax2.text(i, v + 0.6, f"{v:.0f}", ha="center", fontsize=6.2)
     save(fig, "fig7_risk_coverage", outdir)
 
 

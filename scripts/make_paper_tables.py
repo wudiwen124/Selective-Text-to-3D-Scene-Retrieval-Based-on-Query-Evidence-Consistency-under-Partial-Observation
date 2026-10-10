@@ -514,6 +514,96 @@ def table7() -> None:
     write("table7_multiplicity", tex, rows, header)
 
 
+# --------------------------------------------------------------------------- #
+# Table 8  reliability references（Batch-0 0.3）
+# --------------------------------------------------------------------------- #
+def table8() -> None:
+    paths = {t: TAB / f"reliability_references_{t}.json" for t in ("v3b", "bpartial_a")}
+    if not all(p.exists() for p in paths.values()):
+        print("  [跳过 table8] 缺少 reliability_references_*.json，请先跑 "
+              "scripts/reliability_references.py")
+        return
+    data = {t: read_json(p) for t, p in paths.items()}
+    conds = [("full", "full"), ("stage20", "partial 20\\%"), ("stage60", "partial 60\\%"),
+             ("stage80", "partial 80\\%"), ("clean60", "clean 60\\%"),
+             ("rand20", "random region 20\\%")]
+    rows = []
+    for key, lab in conds:
+        for tag, name in (("v3b", "bp\\_v3b"), ("bpartial_a", "bpartial\\_a")):
+            r = data[tag].get(key)
+            if r is None:
+                continue
+            rows.append([lab, name, f"{100 * r['error_rate']:.1f}",
+                         fmt(r["auroc"], 3), fmt(r["auprc"], 3), fmt(r["auprc_baseline"], 3),
+                         f"{100 * r['risk@50']:.1f}", fmt(r["aurc_conf"], 4),
+                         fmt(r["aurc_random"], 4), fmt(r["aurc_oracle"], 4),
+                         f"{100 * r['gap_closed']:.1f}"])
+    header = ["Condition", "Model", "Err.\\ rate", "AUROC", "AUPRC", "AUPRC base",
+              "Risk@50", "AURC conf.", "AURC rand.", "AURC ideal", "Gap closed (\\%)"]
+    notes = ("Selective risk with two references added: \\emph{AURC rand.} is the risk of "
+             "accepting in random order (identical to the error rate) and \\emph{AURC ideal} "
+             "is the risk of a ranking that puts every correct query first. \\emph{Gap closed} "
+             "is $(\\mathrm{AURC}_{\\rm rand}-\\mathrm{AURC}_{\\rm conf})/"
+             "(\\mathrm{AURC}_{\\rm rand}-\\mathrm{AURC}_{\\rm ideal})$, so 0\\% means the "
+             "confidence signal is no better than random and 100\\% means it is perfect. "
+             "The confidence signal closes at most 29\\% of the gap and as little as 2\\%, "
+             "which is the quantitative form of the claim that ranking quality, not merely "
+             "the error rate, is the problem.")
+    tex = booktabs("Selective risk against two references: random acceptance and ideal "
+                   "ordering.", "tab:reliability", header, rows, "llrrrrrrrrr", notes,
+                   font="\\footnotesize", full_width=True)
+    write("table8_reliability", tex, rows, header)
+
+
+# --------------------------------------------------------------------------- #
+# Table 9  query-evidence coverage（Batch-0 0.1）
+# --------------------------------------------------------------------------- #
+def table9() -> None:
+    path = TAB / "query_evidence_coverage.json"
+    if not path.exists():
+        print("  [跳过 table9] 缺少 query_evidence_coverage.json，请先跑 "
+              "scripts/query_evidence_coverage.py")
+        return
+    d = read_json(path)
+    stages = [("stage20", "20\\%"), ("stage40", "40\\%"), ("stage60", "60\\%"),
+              ("stage80", "80\\%"), ("final", "end")]
+    rows = []
+    for st, lab in stages:
+        cells = [lab]
+        for tag in ("v3b", "bpartial_a"):
+            v = d[f"{tag}_stratified"].get(st)
+            if v is None:
+                cells += ["--", "--"]
+                continue
+            sig = "$^{\\dagger}$" if v["delta_ci95"][1] < 0 else ""
+            cells.append(f"{v['delta_r1']:+.1f} {ci(v['delta_ci95'], 1)}{sig}")
+            cells.append(f"{v['median_vq']:.2f}")
+        rows.append(cells)
+    header = ["Stage", "v3b $\\Delta$R@1 (high $-$ low $V_q$)", "$V_q$ median",
+              "bpartial\\_a $\\Delta$R@1", "$V_q$ median"]
+    notes = ("$V_q(t)$ is the mean visibility of the instances that the query's audited "
+             "object units refer to, computed by joining the query audit with the "
+             "per-instance visibility table; it is available for all 367 usable queries at "
+             "every stage. Within a fixed global coverage stage, queries whose evidence is "
+             "\\emph{more} visible are retrieved \\emph{worse}, not better "
+             "($^{\\dagger}$ marks a 95\\% scene-cluster interval excluding zero). Three "
+             "checks argue against a confound: $V_q$ is uncorrelated with object commonness "
+             "($r=-0.13$), query length ($r=0.00$) and length-controlled discriminability "
+             "($r=+0.01$); min-visibility and rarest-unit aggregations keep the negative "
+             "sign; and a within-scene comparison is negative but not significant "
+             "($-4.7$ and $-1.3$ points on 34--36 scenes) because few scenes carry four or "
+             "more usable queries. In the regression of \\S\\ref{sec:explain}, $V_q$ adds "
+             "0.9--1.1\\% pseudo-$R^2$ against 0.0--0.2\\% for global coverage and 2.3--2.4\\% "
+             "for ambiguity, but its coefficient is not significant once coverage is "
+             "controlled (the two are collinear). We therefore report this as a negative "
+             "result: partial-observation failures are not explained by how much of the "
+             "query's own evidence has been seen.")
+    tex = booktabs("Query-evidence coverage $V_q(t)$ does not explain the failures.",
+                   "tab:evidence", header, rows, "lrrrr", notes, font="\\footnotesize",
+                   full_width=True)
+    write("table9_query_evidence", tex, rows, header)
+
+
 def main() -> None:
     print("生成主表：")
     table1()
@@ -523,6 +613,8 @@ def main() -> None:
     table5()
     table6()
     table7()
+    table8()
+    table9()
     write_combined_check()
     print(f"\n全部写入 {OUT}")
 

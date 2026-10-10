@@ -7,7 +7,8 @@ system does not lack information about the scene; it lacks the information that
 happens to discriminate this query from the rest of the gallery. R@1 saturates
 by roughly 40\% coverage, a coverage-matched random region performs nearly as
 well as the complete scene, and a noise-free cloud of the trajectory's own
-region is statistically indistinguishable from the complete scene. What does
+region shows no detected deficit against the complete scene, with the interval
+bounding any deficit at 4.6 points. What does
 move performance is the geometry of the observation: at the same point budget,
 the region a trajectory happens to cover is worth 3--4 points of R@1 relative to
 an arbitrary region, and the cost of sensor noise grows with coverage until it
@@ -91,6 +92,16 @@ particular probes and features do not work on these encoders. They do not
 establish that reliability under partial observation is unrecoverable; they
 remove two specific hypotheses and provide the audit trail that a third attempt
 would need.
+
+\textbf{No equivalence claims.} Where a contrast is not significant we report the
+interval rather than the absence of an effect. For the clean partial cloud the
+interval bounds any deficit at 4.6 points, so the claim that point count is not
+the binding constraint rests on the dose--response (halving the budget is nearly
+free) rather than on that null. The same discipline applies to the
+query-evidence test of \S\ref{sec:explain}: its point estimate is negative and
+significant in the cross-query design, but the within-scene version has only
+34--36 scenes with enough usable queries to compare groups, so we report it as a
+negative result with limited power rather than as an established effect.
 
 \subsection{Future Work}
 Three directions follow from the boundaries above. First, the protocol should be

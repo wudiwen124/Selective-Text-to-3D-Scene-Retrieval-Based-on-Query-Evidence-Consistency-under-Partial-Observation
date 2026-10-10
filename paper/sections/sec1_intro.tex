@@ -88,8 +88,12 @@ coverage and the same point budget ($-3.87\,[-6.60,-0.80]$ at 20\% coverage;
 intervals are uncorrected, see \S\ref{sec:protocol}). Sensor noise, by contrast,
 is the dominant cost only at high coverage
 ($-5.73\,[-9.70,-1.60]$ at 80\%). A clean partial cloud is statistically
-indistinguishable from the full scene ($-1.93\,[-4.60,0.60]$), so the number of
-observed points is not by itself the bottleneck.
+indistinguishable from the full scene in the sense that no deficit is detected
+($-1.93\,[-4.60,0.60]$), and random dropout is nearly free: halving the point
+budget moves R@1 by less than a point, while restricting the \emph{same} budget
+to half the scene costs 2.7--4.1 points. The number of points is therefore not
+the binding constraint, which is why we evaluate partial observation \emph{beyond
+random dropout}.
 
 Partial observation does not merely lower the mean: it breaks decisions the
 model had already made correctly. Among queries answered correctly on the full
@@ -110,6 +114,14 @@ selective-prediction value at either causal granularity we tested. We report
 this negative result in full, including an oracle-leakage case study that shows
 how easily this line of work can produce a spurious gain.
 
+Two further tests close the obvious escape routes. The apparent weakness of the
+confidence signal could be an artefact of a low base rate, but against random and
+ideal orderings the confidence signal closes at most 29\% of the gap, and as
+little as 2\% under partial observation. And the failures are not explained by
+the query's own objects being unobserved: within a fixed coverage stage, queries
+whose evidence is \emph{more} visible are retrieved slightly worse, a result we
+report as a negative finding together with three confound checks.
+
 \subsection{Contributions}
 \begin{enumerate}
 \item \textbf{A trajectory-derived partial-observation protocol for scene-level
@@ -119,20 +131,25 @@ how easily this line of work can produce a spurious gain.
   (\S\ref{sec:protocol}, Table~\ref{tab:data}).
 \item \textbf{A measurement of where the cost of partial observation comes
   from}: coverage saturates early; the observed region matters more than the
-  number of points; sensor noise dominates the high-coverage regime; and the
-  point count itself is not the bottleneck. We report the decomposition both
-  with uncorrected intervals and under a multiplicity correction, and state
-  which part of it survives (\S\ref{sec:diagnosis1},
+  number of points, which we establish with a dose--response in which random
+  dropout is nearly free while region restriction is not; sensor noise dominates
+  the high-coverage regime. We report the decomposition both with uncorrected
+  intervals and under a multiplicity correction, and state which part of it
+  survives (\S\ref{sec:diagnosis1},
   Figs.~\ref{fig:curve}--\ref{fig:continuous}, Tables~\ref{tab:sig}
   and~\ref{tab:multiplicity}).
 \item \textbf{An error decomposition that relocates the problem}: the dominant
   error source is an annotation gap, and after controlling query length the
-  explanatory power sits with gallery ambiguity rather than with visibility
-  (\S\ref{sec:explain}, Table~\ref{tab:rq2}, Fig.~\ref{fig:taxonomy}).
+  explanatory power sits with gallery ambiguity rather than with visibility; a
+  direct test rejects the alternative explanation that the query's own evidence
+  simply had not been observed yet (\S\ref{sec:explain}, Tables~\ref{tab:rq2}
+  and~\ref{tab:evidence}, Fig.~\ref{fig:taxonomy}).
 \item \textbf{A negative result with a causal audit trail}: two families of
-  reliability signals fail under controlled evaluation
-  (\S\ref{sec:reliability}, Fig.~\ref{fig:risk}, Table~\ref{tab:probe}), and we
-  show which design mistake produces a large apparent gain.
+  reliability signals fail under controlled evaluation, and we quantify how
+  little information the surviving confidence carries against random and ideal
+  references (\S\ref{sec:reliability}, Fig.~\ref{fig:risk},
+  Tables~\ref{tab:probe} and~\ref{tab:reliability}), together with the design
+  mistake that produces a large apparent gain.
 \end{enumerate}
 
 \begin{figure*}[t]

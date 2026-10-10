@@ -25,8 +25,8 @@
 % 图表由脚本生成，这里只做引用标签
 \newcommand{\sysname}{the protocol}   % 正式命名后再替换
 
-\title{It Is Which Part You See, Not How Much:\\
-Diagnosing Partial-Observation Text-to-3D Scene Retrieval}
+\title{Beyond Random Dropout: Evaluating Text-to-3D Scene Retrieval\\
+under Real Scan Trajectories}
 
 \author{Diwen~Wu%
 \thanks{Manuscript draft, 2026-10-10. }%
@@ -39,30 +39,29 @@ numbers trace to the frozen sources listed in the header of \texttt{main.tex}.}}
 \maketitle
 
 \begin{abstract}
-Text-to-3D scene retrieval (T3SR) is evaluated on complete scenes, whereas an
-embodied agent observes a scene progressively along a sensor trajectory. We
-introduce a trajectory-derived partial-observation protocol for scene-level T3SR
-on ScanNet and ask whether failures come from \emph{seeing less} or
-from \emph{seeing the wrong part}. The protocol fixes 150 scenes and 1500
-audited queries, cuts each scene into five coverage stages along its real RGB-D
-trajectory, and compares four conditions at an identical 2048-point budget.
-Recall saturates early, and region choice governs low coverage: recall
-rises from 2.5\% at 9\% coverage to 5.4\% at 35\% and then plateaus at
-5.9--6.9\%, while the trajectory cloud loses 3.9 points of R@1 to a random
-region at the same 20\% coverage ($-3.87\,[-6.60,-0.80]$, uncorrected 95\%
-interval; see \S\ref{sec:protocol} for the multiplicity check). Sensor noise
-dominates at high coverage
-($-5.73\,[-9.70,-1.60]$ at 80\%), and a clean partial cloud matches the full
-scene ($-1.93\,[-4.60,0.60]$). Failures are severe and confident: 74--80\% of
-previously correct queries become wrong, and selective risk at 50\% coverage
-rises from 86.5\% to 95.3\%. Residual errors come mostly from an annotation gap
-rather than from the observation: 70.8\% of queries mention objects absent from
-the annotation versus 2.1\% observation-induced. After
-controlling query length, gallery ambiguity explains 1.8\% of the pseudo-$R^2$
-versus 0.23\% for visibility, whose coefficients are non-significant. Two
-reliability approaches failed, and we report the oracle-leakage artefact behind
-one spurious gain. Code, audit tables and scripts are released; ScanNet geometry
-is not.
+Text-to-3D scene retrieval (T3SR) is evaluated on complete scenes, with partial
+observability usually approximated by random dropout. An embodied agent
+instead observes a scene progressively along a sensor trajectory, so what is
+missing is whatever the trajectory never covered. We introduce a
+trajectory-derived partial-observation protocol for scene-level T3SR on ScanNet
+and ask whether failures come from \emph{seeing less} or from \emph{seeing the
+wrong part}. The protocol fixes 150 scenes and 1500 audited queries, cuts each
+into five coverage stages along its real trajectory, and compares four
+conditions at a fixed 2048-point budget: full scene, trajectory cloud, same
+region cleaned, and coverage-matched random region. Random dropout is nearly
+free, region loss is not: halving the budget changes R@1 by under a point,
+restricting the \emph{same} budget to a random half-space costs 2.7--4.1 points,
+and the trajectory cloud loses 3.9 points to a coverage-matched random region at
+20\% coverage ($-3.87\,[-6.60,-0.80]$; uncorrected interval, multiplicity
+reported separately). Recall saturates by 40\% coverage. Failures are
+severe and confident: 74--80\% of previously correct queries become wrong,
+selective risk at 50\% coverage rises from 86.5\% to 95.3\%, and confidence
+closes at most 29\% of the random-to-ideal gap. Residual errors come mostly from
+an annotation gap; after controlling query length, gallery ambiguity explains
+1.8\% of the pseudo-$R^2$ against 0.23\% for visibility, and query-specific
+evidence visibility does not explain the failures either. We also
+report the oracle-leakage artefact behind one spurious gain. Code and audit
+tables are released; ScanNet geometry is not.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -82,6 +81,8 @@ selective prediction, ScanNet.
 \input{sections/sec10_conclusion}
 
 \input{tables/table7_multiplicity}
+\input{tables/table8_reliability}
+\input{tables/table9_query_evidence}
 
 \section*{Data and code availability}
 The protocol code, configuration, audit tables and analysis scripts are

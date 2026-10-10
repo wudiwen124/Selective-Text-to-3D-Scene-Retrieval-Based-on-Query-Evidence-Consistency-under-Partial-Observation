@@ -27,10 +27,12 @@ instance survives. We report it as a per-model effect at different stages rather
 than as a stage-independent one.
 
 Third, the number of points is not the bottleneck. A clean partial cloud of the
-same region is statistically indistinguishable from the complete scene at 60\%
-coverage (C5: $-1.93\,[-4.60,0.60]$ and $-2.13\,[-4.60,0.40]$), and the
-coverage-matched random region essentially matches the full scene across the
-whole range (8.6--9.9\% versus 10.7\%).
+same region shows no detected deficit against the complete scene at 60\%
+coverage (C5: $-1.93\,[-4.60,0.60]$ and $-2.13\,[-4.60,0.40]$). The interval
+rules out any advantage for clean points but does not exclude a deficit of up to
+4.6 points, so we do not read it as equivalence; the claim rests on the
+dose--response below. The coverage-matched random region also matches the full
+scene across the whole range (8.6--9.9\% versus 10.7\%).
 
 A point-budget dose--response on complete scenes says the same thing from the
 other direction (one evaluation per setting, so descriptive; this ablation run
@@ -44,9 +46,14 @@ it.
 
 \textbf{Finding 1.} Partial observation degrades retrieval reliably: the
 partial-versus-full contrast is significant for both students and survives
-multiplicity correction, whereas a \emph{clean} partial cloud of the same region
-does not differ significantly from the full scene. The loss is therefore not the
-number of observed points.
+multiplicity correction. A \emph{clean} partial cloud of the same region shows
+no detected deficit, and halving the point budget changes R@1 by less than one
+point, so the loss is not the number of observed points.
+
+The 80\% stage is reachable for 131 of the 150 scenes, so its curve mixes a
+slightly different scene set. Recomputing every condition on that common subset
+leaves the picture unchanged: partial minus full ranges from $-4.05$ to $-6.11$
+points across stages, and clean minus full is $-1.53$ points at 60\% coverage.
 
 \textbf{Finding 2.} Which part of the scene is observed matters at a fixed
 budget: the trajectory cloud is worse than a coverage-matched random region in

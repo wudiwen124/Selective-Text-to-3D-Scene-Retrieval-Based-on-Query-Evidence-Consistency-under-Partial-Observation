@@ -207,4 +207,53 @@
   \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Multiplicity check for the fourteen C1--C5 contrasts. The second interval for each model is a Bonferroni-corrected 99.6\% window ($\alpha=0.05/14$) obtained from the same paired scene-cluster bootstrap (B=1000) by widening the percentile window; $^{\dagger}$ marks a corrected interval that excludes zero. $\star$ marks the three contrasts that form the primary family of \S\ref{sec:protocol} (C1 at 20\%, C4 at 20\%, C5 at 60\%, one per sub-question of RQ1); against that narrower family ($\alpha=0.05/3$) C4 holds for both students, C5 stays null for both, and C1 holds for bp\_v3b at 20\% and for bpartial\_a at 40\%. Under the conservative fourteen-contrast window only C4 at 20\% (both students), C2 at 80\% (bp\_v3b) and C1 at 40\% (bpartial\_a) survive.}
 \end{table*}
 
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Selective risk against two references: random acceptance and ideal ordering.}
+  \label{tab:reliability}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llrrrrrrrrr}
+    \toprule
+    Condition & Model & Err.\ rate & AUROC & AUPRC & AUPRC base & Risk@50 & AURC conf. & AURC rand. & AURC ideal & Gap closed (\%) \\
+    \midrule
+    full & bp\_v3b & 89.3 & 0.611 & 0.156 & 0.107 & 86.5 & 0.8582 & 0.8933 & 0.6549 & 14.7 \\
+    full & bpartial\_a & 88.6 & 0.662 & 0.201 & 0.114 & 84.1 & 0.8287 & 0.8860 & 0.6387 & 23.2 \\
+    partial 20\% & bp\_v3b & 95.3 & 0.533 & 0.054 & 0.047 & 95.3 & 0.9505 & 0.9527 & 0.8086 & 1.5 \\
+    partial 20\% & bpartial\_a & 94.5 & 0.605 & 0.102 & 0.055 & 92.9 & 0.9182 & 0.9447 & 0.7848 & 16.5 \\
+    partial 60\% & bp\_v3b & 93.2 & 0.617 & 0.089 & 0.068 & 90.0 & 0.9172 & 0.9320 & 0.7495 & 8.1 \\
+    partial 60\% & bpartial\_a & 93.7 & 0.696 & 0.133 & 0.063 & 90.7 & 0.8950 & 0.9367 & 0.7622 & 23.9 \\
+    partial 80\% & bp\_v3b & 93.9 & 0.589 & 0.075 & 0.061 & 92.4 & 0.9295 & 0.9389 & 0.7686 & 5.5 \\
+    partial 80\% & bpartial\_a & 93.9 & 0.553 & 0.092 & 0.061 & 93.1 & 0.9210 & 0.9389 & 0.7686 & 10.5 \\
+    clean 60\% & bp\_v3b & 91.3 & 0.669 & 0.158 & 0.087 & 87.3 & 0.8662 & 0.9127 & 0.7000 & 21.9 \\
+    clean 60\% & bpartial\_a & 90.7 & 0.721 & 0.188 & 0.093 & 85.1 & 0.8463 & 0.9073 & 0.6872 & 27.7 \\
+    random region 20\% & bp\_v3b & 91.4 & 0.647 & 0.142 & 0.086 & 88.0 & 0.8752 & 0.9140 & 0.7033 & 18.4 \\
+    random region 20\% & bpartial\_a & 90.8 & 0.695 & 0.188 & 0.092 & 85.7 & 0.8494 & 0.9080 & 0.6888 & 26.7 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Selective risk with two references added: \emph{AURC rand.} is the risk of accepting in random order (identical to the error rate) and \emph{AURC ideal} is the risk of a ranking that puts every correct query first. \emph{Gap closed} is $(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm conf})/(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm ideal})$, so 0\% means the confidence signal is no better than random and 100\% means it is perfect. The confidence signal closes at most 29\% of the gap and as little as 2\%, which is the quantitative form of the claim that ranking quality, not merely the error rate, is the problem.}
+\end{table*}
+
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Query-evidence coverage $V_q(t)$ does not explain the failures.}
+  \label{tab:evidence}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Stage & v3b $\Delta$R@1 (high $-$ low $V_q$) & $V_q$ median & bpartial\_a $\Delta$R@1 & $V_q$ median \\
+    \midrule
+    20\% & -1.1 [-6.1, +4.2] & 0.23 & -2.7 [-8.1, +3.0] & 0.23 \\
+    40\% & -4.3 [-9.9, +0.8] & 0.44 & -3.8 [-8.5, +0.4] & 0.44 \\
+    60\% & -5.9 [-13.4, +3.4] & 0.64 & -2.2 [-6.8, +3.7] & 0.64 \\
+    80\% & -8.0 [-13.6, -1.1]$^{\dagger}$ & 0.81 & -4.7 [-10.4, -0.4]$^{\dagger}$ & 0.81 \\
+    end & -9.7 [-17.4, -2.8]$^{\dagger}$ & 0.85 & -2.6 [-8.4, +4.1] & 0.85 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize $V_q(t)$ is the mean visibility of the instances that the query's audited object units refer to, computed by joining the query audit with the per-instance visibility table; it is available for all 367 usable queries at every stage. Within a fixed global coverage stage, queries whose evidence is \emph{more} visible are retrieved \emph{worse}, not better ($^{\dagger}$ marks a 95\% scene-cluster interval excluding zero). Three checks argue against a confound: $V_q$ is uncorrelated with object commonness ($r=-0.13$), query length ($r=0.00$) and length-controlled discriminability ($r=+0.01$); min-visibility and rarest-unit aggregations keep the negative sign; and a within-scene comparison is negative but not significant ($-4.7$ and $-1.3$ points on 34--36 scenes) because few scenes carry four or more usable queries. In the regression of \S\ref{sec:explain}, $V_q$ adds 0.9--1.1\% pseudo-$R^2$ against 0.0--0.2\% for global coverage and 2.3--2.4\% for ambiguity, but its coefficient is not significant once coverage is controlled (the two are collinear). We therefore report this as a negative result: partial-observation failures are not explained by how much of the query's own evidence has been seen.}
+\end{table*}
+
 \end{document}

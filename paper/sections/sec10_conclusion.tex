@@ -8,8 +8,9 @@ under paired, scene-clustered statistics.
 The protocol shows that the cost of partial observation is not the amount of the
 scene that is missing. Recall saturates by roughly 40\% coverage; a
 coverage-matched random region nearly matches the complete scene; a clean cloud
-of the trajectory's own region is statistically indistinguishable from it; and
-the point count is not the bottleneck. What changes performance is which part of
+of the trajectory's own region shows no detected deficit against it; and random
+dropout is nearly free, so the point count is not the bottleneck. What changes
+performance is which part of
 the scene the trajectory covers, worth 3--4 points of R@1 at 20--40\% coverage,
 together with sensor noise, which dominates only at high coverage.
 Partial observation also breaks decisions that were already correct: 74--80\% of
