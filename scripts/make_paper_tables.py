@@ -637,10 +637,13 @@ def table10() -> None:
     notes = ("Robustness of the explanatory-power ordering on the 1765 usable "
              "(query, stage) samples. Each cell is the marginal $\\Delta$pseudo-$R^2$ of "
              "that block in the order given (so the reversed rows show how much of a "
-             "block's contribution is shared with the others). The visibility block is "
-             "the smallest under every specification; splitting at the median measured "
-             "coverage reverses the ranking between visibility and ambiguity, which is "
-             "the regression-side counterpart of the saturation in Fig.~\\ref{fig:continuous}.")
+             "block's contribution is shared with the others). Across the four "
+             "full-range specifications the visibility block is the smallest, and it "
+             "stays below 0.35\\% throughout. Splitting the sample at the median measured "
+             "coverage \\emph{reverses} the ranking, however: in the lower half visibility "
+             "explains more than ambiguity, and in the upper half the reverse holds. The "
+             "claim we support is therefore the full-range one; the split is the "
+             "regression-side counterpart of the saturation in Fig.~\\ref{fig:continuous}.")
     tex = booktabs("RQ2 robustness: block order, quadratic coverage, and a coverage split.",
                    "tab:rq2robust", header, rows, "llrrr", notes, font="\\footnotesize",
                    full_width=True)
@@ -766,8 +769,9 @@ def table13() -> None:
     notes = ("The label-only reader uses no point cloud at all: a scene is represented by the "
              "instances visible at that stage (from the per-instance visibility table) and a "
              "query by its audited object units, matched with inverse-document-frequency "
-             "weights. It sees the annotation, so it is an upper bound on what the "
-             "observations contain, not a deployable method. It reaches 20--51\\% R@1 where "
+             "weights. It is an \\emph{oracle-assisted diagnostic baseline}: it reads the "
+             "annotation, so it has strictly more information than any model consuming a "
+             "partial cloud, and it is not a strict performance bound. It reaches 20--51\\% R@1 where "
              "the student reaches 4.7--7.5\\%, and it improves monotonically with coverage "
              "while the student is nearly flat: the information needed for retrieval is "
              "largely present in the observations, and the headroom lies in the "

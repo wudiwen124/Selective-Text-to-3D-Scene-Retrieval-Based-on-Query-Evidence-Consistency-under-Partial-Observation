@@ -415,7 +415,7 @@ def fig6_taxonomy(outdir: Path) -> None:
     data = {st: json.loads((ROOT / "outputs" / "tables" /
                             f"v3b_{st}_error_taxonomy.json").read_text(encoding="utf-8"))
             for st in stages}
-    labs = ["correct", "not groundable\n(annotation gap)", "genuine retrieval\nfailure",
+    labs = ["correct", "not fully supported\nby annotations", "genuine retrieval\nfailure",
             "observation-induced"]
     cols = ["#bbbbbb", C["accent"], "#666666", C["stage"]]
     fig, ax = plt.subplots(figsize=(3.45, 2.75))

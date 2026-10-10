@@ -47,10 +47,10 @@ partial-observation protocol for scene-level T3SR on ScanNet and ask whether
 failures come from \emph{seeing less} or seeing the \emph{wrong part}. The protocol
 fixes 150 scenes and 1500 audited queries, cuts each into five coverage stages, and
 compares four conditions at an identical 2048-point budget. Random dropout is
-nearly free while spatial layout is not: halving the budget costs under a point,
-but making the \emph{same} 2048 points one contiguous patch costs 6.4--7.7 points
-against a scattered subset of equal size and coverage, and the trajectory cloud
-loses 2.7--4.8 points to that control yet beats a random patch by 1.9--4.8.
+nearly free while spatial layout is not: halving the budget costs at most 1.5 points
+(mean 0.6), while spreading the \emph{same} 2048 points over the scene matches the
+full scene and any localised observation loses 1--6 points to it; at 20--60\%
+coverage the trajectory cloud is indistinguishable from a random contiguous patch.
 Failures are severe and confident: 74--80\% of previously correct queries become
 wrong, selective risk at 50\% coverage rises from 86.5\% to 95.3\%, and confidence
 closes at most 29\% of the ideal gap. Residual errors come mostly from an
@@ -102,9 +102,13 @@ Independently, the OpenShape backbone samples points at inference time (random
 start for farthest-point sampling), so an evaluation is reproducible only once
 that seed is fixed: unseeded, the same full-scene evaluation moved between 10.07
 and 11.20 points of R@1 across runs, whereas with a fixed encoder seed two runs
-agree bit for bit. We fix the seed per condition, which also makes the sampling
-noise common across conditions when they are compared. Third-party code without a
-licence is excluded from the public snapshot.
+agree bit for bit. All numbers in this paper come from a single evaluation per
+model with one fixed seed; we do \emph{not} claim that this makes the sampling
+error identical across conditions, only that the comparison is reproducible.
+Three sources of randomness are kept apart: the random region controls (five
+draws per scene), the encoder's inference sampling (seeded, and quantified above),
+and training seeds (not fixed; checkpoints are reported as used). Third-party code
+without a licence is excluded from the public snapshot.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

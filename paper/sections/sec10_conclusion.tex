@@ -6,23 +6,24 @@ checkpoint clock, and four conditions compared at an identical 2048-point budget
 under paired, scene-clustered statistics.
 
 The protocol shows that the cost of partial observation is not the amount of the
-scene that is missing. Recall saturates by roughly 40\% coverage; a
-coverage-matched scattered control nearly matches the complete scene; a clean cloud
-of the trajectory's own region shows no detected deficit against it; and random
-dropout is nearly free, so the point count is not the bottleneck. What changes
-performance is which part of
-the scene the trajectory covers, worth 3--4 points of R@1 at 20--40\% coverage,
-together with sensor noise, which dominates only at high coverage.
-Partial observation also breaks decisions that were already correct: 74--80\% of
-previously correct queries become wrong, and the errors are held with misplaced
-confidence.
+scene that is missing. Recall saturates by roughly 40\% coverage, random dropout is
+nearly free, and a clean cloud of the trajectory's own region shows no detected
+deficit against the complete scene. Comparing observations at an identical budget
+and coverage, what changes performance is instead how the observed points are
+distributed in space; sensor noise, once the sampling procedure is matched,
+produces no stable difference in our sample. Partial observation also breaks
+decisions that were already correct, and those decisions are held with misplaced
+confidence, although roughly half as many queries move in the opposite direction.
 
-The error decomposition redirects the problem. More than 70\% of queries are not
-answerable from the ground-truth annotation, observation-induced errors are a
-2--3\% minority, and after controlling for query length the explanatory power
-lies with gallery ambiguity rather than with visibility. Our attempt to recover
-reliability under partial observation failed in two independent ways, and we
-report both, including the oracle-leakage artefact that can make such an attempt
-look successful. The protocol, the audit tables and the analysis code are
-released so that the next attempt starts from a measured baseline rather than
-from an assumption.
+The error decomposition redirects the problem. A large share of the descriptions
+cannot be fully supported by the available closed-set annotations, so the raw error
+count is not a measure of the model alone; after controlling for query length the
+explanatory power lies with gallery ambiguity rather than with visibility, and the
+queries whose own evidence is visible are not the ones that succeed. A label-only
+reader on the same queries and stages reaches 20--51\% R@1 where our encoders reach
+5--8\%, which locates the headroom in the representation rather than in the
+observations. Our attempt to recover reliability under partial observation failed
+in two independent ways, and we report both, including the oracle-leakage artefact
+that can make such an attempt look successful. The protocol, the audit tables and
+the analysis code are released so that the next attempt starts from a measured
+baseline rather than from an assumption.

@@ -369,23 +369,23 @@ CHECKS: list[tuple[str, str, float, int]] = [
      100 * read_json(TAB / "rq2_robustness_v3b.json")["halves"]["high_coverage"]["delta_V"], 2),
     ("RQ2 高覆盖半区 歧义 ΔR²（%）", "3.23",
      100 * read_json(TAB / "rq2_robustness_v3b.json")["halves"]["high_coverage"]["delta_A"], 2),
-    ("连续区域 R@1 下界（%）", "2.5", rv_r1("contig")[0], 1),
-    ("连续区域 R@1 上界（%）", "3.0", rv_r1("contig")[1], 1),
-    ("散点对照 R@1 下界（%）", "9.4", rv_r1("scat")[0], 1),
-    ("散点对照 R@1 上界（%）", "10.7", rv_r1("scat")[1], 1),
-    ("连续−散点 代价上界（写作正量）", "7.7", -rv_range("contig - scat")[0], 1),
-    ("连续−散点 代价下界（写作正量）", "6.4", -rv_range("contig - scat")[1], 1),
-    ("轨迹−连续 下界", "+1.9", rv_range("stage - contig")[0], 1),
-    ("轨迹−连续 上界", "+4.8", rv_range("stage - contig")[1], 1),
-    ("bpa 连续−散点 代价上界（正量）", "6.8", -rv_bpa_range("contig - scat")[0], 1),
-    ("bpa 连续−散点 代价下界（正量）", "6.3", -rv_bpa_range("contig - scat")[1], 1),
-    ("bpa 轨迹−连续 下界", "+2.0", rv_bpa_range("stage - contig")[0], 1),
-    ("bpa 轨迹−连续 上界", "+2.9", rv_bpa_range("stage - contig")[1], 1),
+    ("连续区域 R@1 下界（%）", "4.8", rv_r1("contig")[0], 1),
+    ("连续区域 R@1 上界（%）", "9.8", rv_r1("contig")[1], 1),
+    ("散点对照 R@1 下界（%）", "10.2", rv_r1("scat")[0], 1),
+    ("散点对照 R@1 上界（%）", "11.3", rv_r1("scat")[1], 1),
+    ("连续−散点 代价上界（写作正量）", "5.4", -rv_range("contig - scat")[0], 1),
+    ("连续−散点 代价下界（写作正量）", "1.2", -rv_range("contig - scat")[1], 1),
+    ("轨迹−连续 下界", "-3.9", rv_range("stage - contig")[0], 1),
+    ("轨迹−连续 上界（v3b，写作负号）", "-0.1", rv_range("stage - contig")[1], 1),
+    ("bpa 连续−散点 代价上界（正量）", "5.6", -rv_bpa_range("contig - scat")[0], 1),
+    ("bpa 连续−散点 代价下界（正量）", "1.2", -rv_bpa_range("contig - scat")[1], 1),
+    ("bpa 轨迹−连续 下界", "-3.3", rv_bpa_range("stage - contig")[0], 1),
+    ("bpa 轨迹−连续 上界", "+1.4", rv_bpa_range("stage - contig")[1], 1),
     # --- 1.2 深度来源（匹配采样流程）---
     ("深度来源效应 上界（v3b）", "+2.3", rv_mdepth("mdepth - stage")[1], 1),
     ("深度来源效应 下界（v3b）", "-0.6", rv_mdepth("mdepth - stage")[0], 1),
     ("深度来源效应 显著格数（v3b，应为 0）", "0", rv_mdepth_sig("mdepth - stage"), 0),
-    ("noise-free 布局差距 上界（v3b 代价）", "4.1",
+    ("noise-free 布局差距 上界（v3b 代价）", "4.9",
      -rv_mdepth("mdepth - scat")[0], 1),
     ("noise-free 布局差距 下界（bpa 代价）", "2.4",
      -rv_mdepth("mdepth - scat", "bpartial_a")[1], 1),
@@ -417,7 +417,7 @@ def main() -> int:
     bad = []
     for label, needle, value, nd in CHECKS:
         want = half_up(value, nd)
-        if needle.startswith("+"):
+        if needle.startswith("+") and value >= 0:
             want = "+" + want
         ok_value = abs(float(want) - float(needle)) < 1e-9
         ok_text = needle in text

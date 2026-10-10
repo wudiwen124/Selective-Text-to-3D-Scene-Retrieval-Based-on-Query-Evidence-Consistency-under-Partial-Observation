@@ -10,12 +10,17 @@ coverage; 76.3\% $[64.0,88.0]$ at the end of the trajectory). The effect is not
 an artefact of unanswerable queries: on the 367-query usable subset the
 degradation rate is 70.5--77.8\%, again significant at every stage.
 
-The transition is nearly one-directional. Alongside the degradation rate
-(74.4--83.6\% of previously correct queries become wrong) we measure how often a
-previously \emph{wrong} query becomes correct: that recovery rate is only
-3.9--4.6\% for both students, so the net change in R@1 ($-3.9$ to $-6.1$ points)
-comes almost entirely from queries that were right and stop being right, rather
-than from a reshuffling of errors.
+The transition is asymmetric, and the two directions have different denominators.
+Reporting both counts on the same query set (Table~\ref{tab:sig}):
+at 60\% coverage 119 of the 160 queries that were correct on the full scene become
+wrong, while 61 of the 1340 that were wrong become correct, so that 41 stay
+correct and 1279 stay wrong; the net loss of 58 queries is exactly the difference
+of the two directions. At 20\% coverage the corresponding counts are 128 and 39.
+Degradation is therefore far from the whole story: about half as many queries move
+in the opposite direction, and the net change in R@1 is the difference between two
+substantial flows rather than a one-way collapse. The degradation fraction
+(74.4--83.6\%, computed over previously correct queries) remains large and
+significant for both students.
 
 The model is also wrong exactly where it is most confident. Under the full
 scene, accepting only the 50\% most confident queries leaves a selective risk of
@@ -26,21 +31,25 @@ observation.
 
 \subsection{Error Composition}
 Fig.~\ref{fig:taxonomy} classifies every query at three stages into four
-mutually exclusive buckets: correct; \emph{not groundable} (at least one
-mentioned object is absent from the ScanNet annotation, so no correct answer
-exists in the annotation); \emph{genuine retrieval failure} (groundable, but the
-model fails even on the full scene); and \emph{observation-induced} (the model is
-correct on the full scene and wrong under partial observation). The pattern is
-stable across stages and across both students.
+mutually exclusive buckets: correct; \emph{not fully supported by the available
+annotations} (at least one mentioned object is absent from the ScanNet
+annotation); \emph{genuine retrieval failure} (fully supported, but the model
+fails even on the full scene); and \emph{observation-induced} (the model is
+correct on the full scene and wrong under partial observation). We use the first
+bucket as a \emph{property of the query}, not as a cause attributed to the model:
+an object missing from a closed-set annotation may still exist in the scene, so
+the bucket measures what the annotation can support, not what failed. The pattern
+is stable across stages and across both students.
 
-The dominant bucket is not the model's: 70.8\% of queries at 60\% coverage
-(70.4\% on the second student, 70.9--72.3\% at other stages) mention an object
-that the annotation does not contain, and 41.7\% of all queries contain a
-near-miss word. Genuine retrieval failures account for 20.3--20.9\%, and
-observation-induced errors, the phenomenon this paper is about, account for
-only 2.1--2.9\% of queries. That asymmetry has a direct consequence: a
-protocol that only reports aggregate retrieval error would attribute roughly
-70\% of its measured failures to a phenomenon the protocol cannot fix.
+On that reading, the annotation is the limiting factor for a large share of the
+set: 70.8\% of queries at 60\% coverage (70.4\% on the second student,
+70.9--72.3\% at other stages) mention an object that the annotation does not
+contain, and 41.7\% of all queries contain a near-miss word. Genuine retrieval
+failures account for 20.3--20.9\%, and errors whose cause can be traced to the
+observation process account for 2.1--2.9\% of queries. The practical consequence
+is a reporting one: aggregate retrieval error on this corpus mixes model
+behaviour with annotation coverage, which is why every decisive comparison in this
+paper is repeated on the 367-query subset that the annotation fully supports.
 
 Observation-induced errors nevertheless matter well beyond their share, because
 they are concentrated among queries the model used to get right, and they come
@@ -112,7 +121,8 @@ The hypothesis is not supported, and the point estimate lies on the opposite
 side. Within a fixed global-coverage stage, queries whose evidence is
 \emph{more} visible are retrieved \emph{worse}: the gap is $-1.1$ to $-9.7$ points
 for bp-v3b and $-2.2$ to $-4.7$ points for bpartial-a, significantly negative at
-80\% coverage and at the end of the trajectory for both students
+80\% coverage for both students and, in addition, at the end of the trajectory for
+bp-v3b (for bpartial-a the end-stage interval includes zero)
 (Table~\ref{tab:evidence}). Three checks argue against a confound: $V_q$ is
 uncorrelated with how common the query's objects are in the gallery
 ($r=-0.13$), with query length ($r=0.00$) and with length-controlled
@@ -133,23 +143,34 @@ objects are already visible.
 
 \subsection{Is the Information Missing, or the Representation Weak?}
 The analysis above shows what does not explain the failures. To bound what
-\emph{could} explain them, we built a reader that uses no point cloud at all: each
-scene is represented by the instances visible at that stage (from the per-instance
-visibility table) and each query by its audited object units, matched with
-inverse-document-frequency weights so that rare objects dominate the score. This
-reader sees the annotation, so it is an upper bound on what the observations
-contain rather than a competing method (Table~\ref{tab:labelub}).
+\emph{could} explain them, we built an \emph{oracle-assisted diagnostic baseline}
+that uses no point cloud at all: each scene is represented by the instances visible
+at that stage (from the per-instance visibility table) and each query by its
+audited object units, matched with inverse-document-frequency weights so that rare
+objects dominate the score. It reads the annotation and therefore has more
+information than any model that consumes a partial cloud; it is a diagnostic
+reference, not a competing method and not a strict performance bound
+(Table~\ref{tab:labelub}).
 
 The gap to the students is large and it grows with coverage. At 20\% coverage the
-label-only reader reaches 20.1\% R@1 (28.1\% if only object presence is scored,
-ignoring partial visibility) where the student reaches 4.7\%, and by the end of
-the trajectory it reaches 48.2--51.2\% against 6.5\%. The label bound improves
+label-only reader reaches 20.1\% R@1 (28.6\% on the usable subset if only object
+presence is scored, ignoring partial visibility) where the student reaches 4.7\%,
+and by the end of the trajectory it reaches 48.2--51.2\% against 6.5\%. The label bound improves
 monotonically with coverage, while the student's recall is nearly flat: the
 information that distinguishes the correct scene is largely present in the partial
-observations, and the bottleneck is the representation that consumes it. The same
-reading explains the negative result of the previous subsection: visibility of the
-query's objects carries real signal in the labels, but the encoder's response to
-it does not predict success.
+observations, and the headroom lies in the representation that consumes them. The
+same reading explains the negative result of the previous subsection: visibility of
+the query's objects carries real signal in the labels, but the encoder's response
+to it does not predict success.
+
+Because the baseline can exploit instances that are only barely observed, we also
+restrict it to instances observed at least to a threshold $\tau$: its usable-subset
+R@1 falls from 28.6\% ($\tau{=}0$, presence only) to 13.9\% ($\tau{=}0.5$) and
+7.4\% ($\tau{=}0.75$) at 20\% coverage, and from 50.7\% to 50.7\% and 44.7\% at the
+end of the trajectory. Even when every instance it uses must be at least
+three-quarters observed, the baseline stays well above what the point-cloud
+encoders achieve (4.7--7.5\%), so the conclusion is not an artefact of counting
+barely visible instances as available evidence.
 
 A second detail matters for interpretation: at no stage is every one of a query's
 units fully visible in its own scene (mean visibility 0.25 at the first stage,
@@ -162,8 +183,9 @@ annotation.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig6_taxonomy}
-  \caption{Annotation gaps, not the observation process, dominate the raw error
-  count. Composition of all 1500 queries at three stages; errors that the
+  \caption{Most queries are not fully supported by the available annotations, so
+  the raw error count mixes annotation coverage with model behaviour. Composition
+  of all 1500 queries at three stages; errors that the
   observation itself causes are a small share of queries but a large share of
   the queries the model previously answered correctly.}
   \label{fig:taxonomy}

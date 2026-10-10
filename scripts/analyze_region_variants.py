@@ -57,7 +57,7 @@ def main() -> None:
     ap.add_argument("--dump", default=None)
     args = ap.parse_args()
     path = Path(args.dump) if args.dump else ROOT / "outputs" / "distill" / \
-        f"dump_region_variants_{args.tag}.npz"
+        f"dump_unified_{args.tag}.npz"
     d = {k: v for k, v in np.load(path, allow_pickle=True).items()}
     gallery = [str(s) for s in d["gallery_scenes"]]
     rng = np.random.default_rng(SEED)
@@ -72,6 +72,8 @@ def main() -> None:
         }
         if f"ranks_mdepth{tag}" in d:
             names["mdepth"] = f"mdepth{tag}"          # 同位姿同射线、只换深度来源
+        if f"ranks_clean{tag}" in d:
+            names["clean"] = f"clean{tag}"            # 体素匹配+mesh 采样的旧对照（采样流程不同）
         flat = [n for v in names.values() for n in (v if isinstance(v, list) else [v])]
         if any(f"ranks_{n}" not in d for n in flat):
             print(f"  [跳过 stage {tag}] 条件不全")
@@ -117,6 +119,9 @@ def main() -> None:
         if "mdepth" in names:
             pairs += [("mdepth - stage", "mdepth", "stage"),
                       ("mdepth - scat", "mdepth", "scat")]
+        if "clean" in names:
+            pairs += [("clean - stage", "clean", "stage"),
+                      ("clean - scat", "clean", "scat")]
         contrasts = {label: delta(names[a], names[b]) for label, a, b in pairs}
         out["stages"][tag] = {"n_scenes": len(scenes), "n_query": len(qids), "r1": r1,
                               "draw_sd": draw_sd,

@@ -71,6 +71,7 @@ def main() -> None:
     idf = {lab: float(np.log(len(gallery) / max(c, 1)) + 1.0) for lab, c in df.items()}
 
     out = {"n_gallery": len(gallery), "stages": {}}
+    thresholds = (0.0, 0.25, 0.5, 0.75)
     csv_rows = []
     for cov, tag in STAGES:
         for subset in ("all", "usable"):
@@ -105,6 +106,26 @@ def main() -> None:
                 "own_units_visible_mean": float(np.mean(own_vis)),
                 "own_units_all_visible_pct": 100 * float(np.mean(np.array(own_vis) > 0.999)),
             }
+            # 阈值敏感性：只允许读者使用 visibility ≥ τ 的实例（评价 §6 要求）
+            thr_res = {}
+            for tau in thresholds:
+                rr = []
+                for r in qs:
+                    units = [u for u in r["mapped_units"].split("|") if u]
+                    if not units:
+                        continue
+                    w = np.array([idf.get(u, np.log(len(gallery)) + 1.0) for u in units])
+                    sc = np.zeros(len(gallery))
+                    for gi, s in enumerate(gallery):
+                        vals = np.array([V.get((s, cov, u), 0.0) for u in units])
+                        # τ=0 表示"只要出现过就用"（>0），τ>0 表示"至少观察到 τ 比例才用"
+                        mask = (vals > 0) if tau == 0 else (vals >= tau)
+                        sc[gi] = float((w * mask).sum() / w.sum())
+                    tgt = gidx[r["scene_id"]]
+                    rr.append(int(np.where(np.argsort(-sc, kind="stable") == tgt)[0][0]))
+                rr = np.asarray(rr)
+                thr_res[str(tau)] = 100 * float((rr < 1).mean()) if rr.size else float("nan")
+            out["stages"][f"{tag}_{subset}"]["threshold_R@1"] = thr_res
             csv_rows.append([tag, subset, int(ranks.size)] +
                             [f"{out['stages'][f'{tag}_{subset}'][k]:.2f}"
                              for k in ("R@1", "R@5", "R@10", "median_rank",
