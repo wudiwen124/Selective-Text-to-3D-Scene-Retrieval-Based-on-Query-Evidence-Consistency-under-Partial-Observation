@@ -32,6 +32,16 @@ coverage (C5: $-1.93\,[-4.60,0.60]$ and $-2.13\,[-4.60,0.40]$), and the
 coverage-matched random region essentially matches the full scene across the
 whole range (8.6--9.9\% versus 10.7\%).
 
+A point-budget dose--response on complete scenes says the same thing from the
+other direction (one evaluation per setting, so descriptive; this ablation run
+differs from the condition-curve dumps by at most 0.3 points). Halving the budget
+from 2048 to 1024 points changes R@1 by $-1.5$ to $+0.7$ points across the three
+students, quartering it to 512 points costs 1.1--3.3 points, and restricting the
+\emph{same} 2048 points to a random half-space, which cuts the region and leaves
+the budget untouched, costs 2.7--4.1 points. Region restriction is thus at least
+as expensive as quartering the point budget and far more expensive than halving
+it.
+
 \textbf{Finding 1.} Partial observation degrades retrieval reliably: the
 partial-versus-full contrast is significant for both students and survives
 multiplicity correction, whereas a \emph{clean} partial cloud of the same region

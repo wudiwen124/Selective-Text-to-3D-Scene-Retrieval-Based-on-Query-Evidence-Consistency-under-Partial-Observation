@@ -167,6 +167,15 @@ PRIM = {t: {r["claim"]: r for r in claims(f"{t}_bootstrap_stats_prim.json")}
         for t in ("v3b", "bpartial_a")}
 RQ2B = {t: read_json(TAB / f"rq2_error_explained_{t}_bonf.json") for t in ("v3b", "bpartial_a")}
 GALLERY_CURVE = list(csv.DictReader((TAB / "gallery_size_curve.csv").open(encoding="utf-8")))
+ABLATION = {t: read_json(ROOT / "outputs" / "distill" / f)
+            for t, f in (("v3b", "eval_bp_v3b.json"), ("v2a", "eval_bp_v2a.json"),
+                         ("bpa", "eval_student_bpartial_a.json"))}
+
+
+def budget_delta(tag: str, key: str) -> float:
+    """点数/区域剂量-反应相对 full 的 ΔR@1（百分点）。"""
+    d = ABLATION[tag]
+    return float(d[key]["R@1"] - d["student_full"]["R@1"])
 
 
 def curve_frac(size: str) -> float:
@@ -275,6 +284,20 @@ CHECKS: list[tuple[str, str, float, int]] = [
      float(RQ2B["v3b"][1]["blocks"][2]["coef_ci95"]["c_ann"][0]), 2),
     ("RQ2 bpa d_pct 99.2% 下界", "+0.06",
      float(RQ2B["bpartial_a"][1]["blocks"][2]["coef_ci95"]["d_pct"][0]), 2),
+    # --- 点数/区域剂量-反应（相对 full 的 ΔR@1）---
+    ("点数减半 Δ 上界", "+0.7", budget_delta("v3b", "student_sub50"), 1),
+    ("点数减半 Δ 下界", "-1.5", budget_delta("v2a", "student_sub50"), 1),
+    ("点数降到 1/4 Δ 上界", "-3.3", budget_delta("v2a", "student_sub25"), 1),
+    ("半空间裁剪 Δ 上界", "-4.1", budget_delta("v2a", "student_halfspace"), 1),
+]
+
+# 以"代价区间"形式写在正文里的两处：检查区间字符串与其两端点
+PHRASES: list[tuple[str, str, float, float, int]] = [
+    ("点数降到 1/4 的代价区间", "1.1--3.3",
+     abs(budget_delta("v3b", "student_sub25")), abs(budget_delta("v2a", "student_sub25")), 1),
+    ("半空间裁剪的代价区间", "2.7--4.1",
+     abs(budget_delta("v3b", "student_halfspace")),
+     abs(budget_delta("v2a", "student_halfspace")), 1),
 ]
 
 
@@ -300,7 +323,14 @@ def main() -> int:
         if needle not in text or needle not in doc_text:
             bad.append((label, needle, "论文与文档都要出现",
                         "正文中未出现" if needle not in text else f"{doc} 中未出现"))
-    print(f"检查 {len(CHECKS)} 条；通过 {len(CHECKS) - len(bad)}；不一致 {len(bad)}")
+    for label, phrase, lo, hi, nd in PHRASES:
+        a, b = phrase.split("--")
+        ok = (phrase in text and half_up(lo, nd) == a and half_up(hi, nd) == b)
+        if not ok:
+            bad.append((label, phrase, f"{half_up(lo, nd)}--{half_up(hi, nd)}",
+                        "正文中未出现" if phrase not in text else "端点不符"))
+    total = len(CHECKS) + len(doc_cross) + len(PHRASES)
+    print(f"检查 {total} 条；通过 {total - len(bad)}；不一致 {len(bad)}")
     if bad:
         print("\n不一致明细：")
         for label, needle, want, why in bad:
