@@ -59,6 +59,12 @@ bp-v3b). On the full query set, which has a 94\% base error rate, no block is
 significant; we read that as evidence that the annotation gap, not these
 variables, drives the raw error count.
 
+This ordering is not an artefact of interval width: with a corrected 99.2\%
+window over the six block tests, both ambiguity coefficients remain significant
+for both students (lower bounds of the intervals $+0.04$ and $+0.12$ for bp-v3b,
+$+0.05$ and $+0.06$ for bpartial-a), whereas the coverage coefficient is
+non-significant at every window we tried.
+
 Pseudo-$R^2$ values of this size should be read as a ranking of explanatory
 power, not as magnitudes: with a base error rate near 94\%, no small set of
 query features can explain most of the variance, and the ranking itself is the

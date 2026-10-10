@@ -163,6 +163,9 @@ def roma_150_stats() -> dict:
 ROMA = roma_150_stats()
 PROBE_B = read_json(ROOT / "outputs" / "distill" / "probe_b.json")["summary"]
 USABLE = claims("v3b_usable_bootstrap_stats.json")
+PRIM = {t: {r["claim"]: r for r in claims(f"{t}_bootstrap_stats_prim.json")}
+        for t in ("v3b", "bpartial_a")}
+RQ2B = {t: read_json(TAB / f"rq2_error_explained_{t}_bonf.json") for t in ("v3b", "bpartial_a")}
 GALLERY_CURVE = list(csv.DictReader((TAB / "gallery_size_curve.csv").open(encoding="utf-8")))
 
 
@@ -261,6 +264,17 @@ CHECKS: list[tuple[str, str, float, int]] = [
     ("taxonomy confident_error (60%)", "31.3",
      float(next(t["pct_of_all"] for t in TAX["stage60"]["taxonomy"]
                 if t["category"].startswith("overlay"))), 1),
+    # --- 主对照检验族（α=0.05/3）与 RQ2 校正后的下界 ---
+    ("主对照 C1@20% 98.3% 下界", "-7.51",
+     float(PRIM["v3b"]["C1 stage20 vs rand20 (R@1 差)"]["ci95"][0]), 2),
+    ("主对照 C1@20% 98.3% 上界", "-0.13",
+     float(PRIM["v3b"]["C1 stage20 vs rand20 (R@1 差)"]["ci95"][1]), 2),
+    ("主对照 C1@40% (bpa) 98.3% 下界", "-9.33",
+     float(PRIM["bpartial_a"]["C1 stage40 vs rand40"]["ci95"][0]), 2),
+    ("RQ2 v3b c_ann 99.2% 下界", "+0.04",
+     float(RQ2B["v3b"][1]["blocks"][2]["coef_ci95"]["c_ann"][0]), 2),
+    ("RQ2 bpa d_pct 99.2% 下界", "+0.06",
+     float(RQ2B["bpartial_a"][1]["blocks"][2]["coef_ci95"]["d_pct"][0]), 2),
 ]
 
 

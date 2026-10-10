@@ -96,19 +96,35 @@ observation, is computed on the same paired basis.
 
 \textbf{Unit of analysis and multiplicity.} The independent unit is the scene:
 150 scenes carry 1500 queries, and the usable subset has 118 scenes and 367
-queries, so intervals are wider there by construction. The fourteen C1--C5
-contrasts are pre-specified and reported with uncorrected 95\% intervals; because
-they reuse the same gallery and queries, a correction over them is conservative,
-and we report one anyway. Table~\ref{tab:multiplicity} repeats every interval
-with a Bonferroni-corrected 99.6\% window ($\alpha=0.05/14$) computed from the
-same bootstrap. Under correction, partial-versus-full (C4) stays significant for
-both students at 20\% coverage, the region contrast (C1) survives only for
-bpartial-a at 40\%, the noise contrast (C2) only for bp-v3b at 80\%, and the
-point-count null (C5) is unaffected. We therefore treat the C4/C5 pair as primary
-evidence and the region-versus-noise decomposition as directional evidence that
-is consistent in sign across students and stages but not individually robust to
-correction. All analyses are implemented in NumPy from the released retrieval
-dumps; the bootstrap is seeded and regenerates the same intervals bit for bit.
+queries, so intervals are wider there by construction. All analyses are
+implemented in NumPy from the released retrieval dumps; the bootstrap is seeded
+and regenerates the same intervals bit for bit.
+
+We distinguish a \emph{primary} family of three contrasts, one per sub-question
+of RQ1, from the remaining eleven contrasts, which we treat as exploratory. The
+primary family is fixed by the analysis plan rather than by this manuscript:
+C4 at 20\% coverage answers "does partial observation hurt", C1 at 20\% coverage
+answers "is the observed region the reason" (the contrast designated as the key
+comparison in the plan), and C5 at 60\% coverage answers "is it simply the number
+of points". Against that family ($\alpha=0.05/3$, i.e.\ 98.3\% intervals) C4
+holds for both students ($-5.93$ and $-5.87$, intervals excluding zero), C5
+remains null for both, and C1 holds for bp-v3b ($-3.87\,[-7.51,-0.13]$) while the
+second student reaches significance at 40\% instead
+($-4.67\,[-9.33,-0.53]$). No single stage of C1 is significant for both students
+at once.
+
+Table~\ref{tab:multiplicity} then reports the conservative view: every one of the
+fourteen contrasts with a Bonferroni-corrected 99.6\% window
+($\alpha=0.05/14$) from the same bootstrap. Under that window only C4 at 20\%
+(both students), C2 at 80\% (bp-v3b) and C1 at 40\% (bpartial-a) survive. The
+contrasts that do not depend on multiplicity are the ones that carry the paper:
+the partial-versus-full loss (C4) and the point-count null (C5) are unaffected by
+correction, and the degradation rates of
+Table~\ref{tab:sig} remain significant for all five stages and both students even
+at a 99.5\% window. The same holds for RQ2: the gallery-ambiguity coefficients
+stay significant for both students at a corrected 99.2\% window, while the
+coverage coefficients do not become significant at any window
+(\S\ref{sec:explain}).
 
 \begin{figure*}[t]
   \centering

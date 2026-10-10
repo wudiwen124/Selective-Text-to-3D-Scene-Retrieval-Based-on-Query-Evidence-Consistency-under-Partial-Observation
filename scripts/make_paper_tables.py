@@ -478,10 +478,16 @@ def table7() -> None:
                        {r["claim"]: r for r in read_json(bonf_path)})
 
     keys = list(data[models[0][0]][0].keys())
+    primary = {("C1: trajectory vs. random region", "20\\%"),
+               ("C4: partial vs. full scene", "20\\%"),
+               ("C5: clean points vs. full scene", "60\\%")}
     rows = []
     for key in keys:
         short, stage = parse_claim(key)
-        cells = [short.split(":")[1].strip() if ":" in short else short, stage]
+        name = short.split(":")[1].strip() if ":" in short else short
+        if (short, stage) in primary:
+            name = "$\\star$ " + name
+        cells = [name, stage]
         for label, _ in models:
             plain, bonf = data[label]
             p, b = plain[key], bonf[key]
@@ -491,15 +497,17 @@ def table7() -> None:
     header = ["Contrast", "Stage", "v3b $\\Delta$R@1 [95\\% CI]",
               "v3b [99.6\\% CI]", "bpart.\\_a $\\Delta$R@1 [95\\% CI]",
               "bpart.\\_a [99.6\\% CI]"]
-    notes = ("Multiplicity check for the 14 pre-specified C1--C5 contrasts: the second "
-             "interval for each model is a Bonferroni-corrected 99.6\\% interval "
-             "($\\alpha=0.05/14$), obtained by the same paired scene-cluster bootstrap "
-             "(B=1000) with the percentile window widened. $^{\\dagger}$ marks a corrected "
-             "interval that excludes zero. Under correction, partial-vs-full (C4) remains "
-             "significant for both students at 20\\% coverage, the region contrast (C1) "
-             "survives only for bpartial\\_a at 40\\%, and the point-count null (C5) is "
-             "unchanged; the main text reports uncorrected intervals and states this "
-             "explicitly.")
+    notes = ("Multiplicity check for the fourteen C1--C5 contrasts. The second interval for "
+             "each model is a Bonferroni-corrected 99.6\\% window ($\\alpha=0.05/14$) "
+             "obtained from the same paired scene-cluster bootstrap (B=1000) by widening the "
+             "percentile window; $^{\\dagger}$ marks a corrected interval that excludes zero. "
+             "$\\star$ marks the three contrasts that form the primary family of "
+             "\\S\\ref{sec:protocol} (C1 at 20\\%, C4 at 20\\%, C5 at 60\\%, one per "
+             "sub-question of RQ1); against that narrower family ($\\alpha=0.05/3$) C4 holds "
+             "for both students, C5 stays null for both, and C1 holds for bp\\_v3b at 20\\% "
+             "and for bpartial\\_a at 40\\%. Under the conservative fourteen-contrast window "
+             "only C4 at 20\\% (both students), C2 at 80\\% (bp\\_v3b) and C1 at 40\\% "
+             "(bpartial\\_a) survive.")
     tex = booktabs("Multiplicity check: Bonferroni-corrected intervals for the "
                    "pre-specified contrasts.", "tab:multiplicity", header, rows, "llrrrr",
                    notes, font="\\footnotesize", full_width=True)

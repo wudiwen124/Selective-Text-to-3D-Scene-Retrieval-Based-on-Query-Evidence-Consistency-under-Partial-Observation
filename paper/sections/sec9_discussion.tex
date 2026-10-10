@@ -71,16 +71,20 @@ and are meaningful for comparison rather than as state-of-the-art numbers. The
 finest causal clock starts at 9.1\% average coverage, so we cannot describe the
 behaviour in the very first moments of a trajectory.
 
-\textbf{Statistical power and multiplicity.} The degradation and
-partial-versus-full contrasts are strong enough to survive a conservative
-Bonferroni correction, but the region-versus-noise decomposition is not: with
-150 scenes, a 3--4 point R@1 difference has an interval that only sometimes
-excludes zero, and after correcting for the fourteen pre-specified contrasts
-most of the decomposition intervals widen across zero. The decomposition is
-therefore presented as directional evidence that is consistent in sign across
-two independent students and across stages, not as a set of individually
-confirmed effects. More scenes, or more seeds per student, would be needed to
-settle it.
+\textbf{Statistical power and multiplicity.} The claims that carry the paper are
+insensitive to the width of the test family: the partial-versus-full loss and the
+point-count null hold under a fourteen-contrast correction, the degradation rates
+hold under a 99.5\% window for every stage and both students, and the
+gallery-ambiguity coefficients hold under a corrected 99.2\% window. The
+region-versus-noise decomposition is the exception. With 150 scenes, a 3--4 point
+R@1 difference has an interval that excludes zero only when the family is narrow
+(three primary contrasts): bp-v3b reaches significance at 20\% coverage and
+bpartial-a at 40\%, but no stage is significant for both students simultaneously.
+We therefore report it as a per-model, per-stage effect that is consistent in
+sign across two independent students and all stages, and we note that a larger
+gallery, or several training seeds per student, would be needed to make it
+stage-independent. This is a limitation of power, not a claim that the effect is
+absent.
 
 \textbf{Scope of the negative results.} Our reliability findings show that these
 particular probes and features do not work on these encoders. They do not

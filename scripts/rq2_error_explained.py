@@ -60,6 +60,9 @@ def main() -> None:
     ap.add_argument("--partial-json-dir", default=str(ROOT / "outputs" / "partial" / "main"))
     ap.add_argument("--gallery", default=str(ROOT / "configs" / "prototype_scenes.txt"))
     ap.add_argument("--bootstrap", type=int, default=300)
+    ap.add_argument("--alpha", type=float, default=0.05,
+                    help="区间置信水平；做多重比较校正时传 0.05/对照数（如 0.05/6）")
+    ap.add_argument("--suffix", default="", help="输出文件名后缀，例如 _bonf")
     ap.add_argument("--seed", type=int, default=20261010)
     ap.add_argument("--out-dir", default=str(ROOT / "outputs" / "tables"))
     args = ap.parse_args()
@@ -164,10 +167,11 @@ def main() -> None:
                     boot[c].append(float(v))
         for blk in out["blocks"]:
             b = blk["block"]
-            blk["incremental_r2_ci95"] = [float(np.percentile(boot_delta[b], 2.5)),
-                                          float(np.percentile(boot_delta[b], 97.5))]
-            blk["coef_ci95"] = {c: [float(np.percentile(boot[c], 2.5)),
-                                    float(np.percentile(boot[c], 97.5))]
+            lo_p, hi_p = 100 * args.alpha / 2, 100 * (1 - args.alpha / 2)
+            blk["incremental_r2_ci95"] = [float(np.percentile(boot_delta[b], lo_p)),
+                                          float(np.percentile(boot_delta[b], hi_p))]
+            blk["coef_ci95"] = {c: [float(np.percentile(boot[c], lo_p)),
+                                    float(np.percentile(boot[c], hi_p))]
                                 for c in blk["coefs"]}
         return out
 
@@ -176,7 +180,7 @@ def main() -> None:
     if len(usable_rows) > 200:
         all_res.append(run(usable_rows, "object-groundable 子集"))
 
-    out = Path(args.out_dir) / f"rq2_error_explained_{args.tag}.json"
+    out = Path(args.out_dir) / f"rq2_error_explained_{args.tag}{args.suffix}.json"
     out.write_text(json.dumps(all_res, ensure_ascii=False, indent=1), encoding="utf-8")
     for res in all_res:
         print(f"\n=== {res['subset']}（n={res['n_samples']}，错误率 "
