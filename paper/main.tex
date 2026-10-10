@@ -87,11 +87,15 @@ selective prediction, ScanNet.
 The protocol code, configuration, audit tables and analysis scripts are
 released under Apache-2.0. ScanNet \cite{dai2017scannet} forbids
 redistribution, so neither the raw scans nor the partial clouds derived from
-them are published; every experiment can be re-derived from the released
-scripts once a reader obtains ScanNet access, and the geometry export is
-bit-reproducible for a fixed scene (the same exported file has an identical
-SHA-256 across runs). Third-party code without a licence is excluded from the
-public snapshot.
+them are published. Once a reader obtains ScanNet access, the whole protocol can
+be rebuilt from the released scripts: the geometry export, the causal
+checkpoints and every evaluation and analysis in this paper are deterministic
+and bit-reproducible for a fixed scene (the same exported file has an identical
+SHA-256 across runs, and the bootstrap regenerates identical intervals). The two
+student encoders are the exception: their data-order RNG is seeded but the
+training script does not set a framework-level seed, so their checkpoints are not
+bit-reproducible, and we therefore report the checkpoints we used. Third-party
+code without a licence is excluded from the public snapshot.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
