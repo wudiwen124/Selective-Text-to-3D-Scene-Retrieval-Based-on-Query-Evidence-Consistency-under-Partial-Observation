@@ -1,0 +1,144 @@
+\section{Introduction}
+
+Text-to-3D scene retrieval (T3SR) asks for the scene that matches a natural
+language description, and it is the retrieval primitive behind scene-level
+instructions in embodied agents, indoor assistants and 3D content pipelines.
+Recent work has pushed the task forward quickly: RoMa introduced the
+SceneDepict-3D2T benchmark and a strong point-cloud--text matching architecture
+\cite{feng2025roma}, IDeal studies interactive completion of incomplete
+\emph{queries} \cite{feng2025ideal}, and Struct-Align targets zero-shot
+retrieval through locality-aware structural alignment
+\cite{li2026structalign}. In all of these settings the scene side is given to
+the model in full.
+
+That assumption does not hold for the application that motivates the task. An
+embodied agent does not receive a complete reconstruction; it accumulates one
+from an RGB-D stream, and at any moment it has observed a partial scene whose
+shape is determined by where it has been and what the sensor could see. Fig.~\ref{fig:running}
+shows why the distinction is not cosmetic. We take one query, one gallery, and
+one point budget of 2048 points, and present the same scene three ways: the full
+scene, the cloud the trajectory has accumulated by 60\% mesh coverage, and a
+random region of the same 60\% coverage. A model that answers the query
+correctly on the full scene (rank 1) and again on the random region (rank 1)
+returns rank 128 for the trajectory-derived cloud. Same query, same budget, same
+scene: only the observation differs.
+
+\subsection{Limitations of Existing Evaluation}
+Existing scene-level benchmarks share one implicit assumption: the scene
+representation is complete, or its incompleteness is not the controlled
+variable. Concretely:
+\begin{itemize}
+\item \textbf{Completeness by construction.} SceneDepict-3D2T
+  \cite{feng2025roma} and the settings built on it \cite{feng2025ideal,li2026structalign}
+  evaluate on reconstructed scenes; whether a model would answer the same query
+  after 20\% of the scene was observed is not measured.
+\item \textbf{Incompleteness simulated without an observation process.} Partial
+  object retrieval is a long-studied problem \cite{liu2013partialretrieval},
+  including the SHREC'16 partial-shape track \cite{pratikakis2016shrecpartial},
+  and point-cloud robustness work perturbs clouds synthetically. These protocols
+  do not preserve \emph{how} the partial data came to be: which part of the room
+  was looked at, in what order, and with what sensor noise.
+\item \textbf{Partial observability is studied, but not for cross-scene
+  retrieval.} Incremental 3D memory and mapping systems build a scene
+  representation online \cite{yang2025_3dmem,deng2026ovimap,lilja2026scenelm},
+  and report map or grounding quality; they do not report whether the resulting
+  representation still ranks the right scene among many.
+\end{itemize}
+Table~\ref{tab:bench} positions our protocol against these settings. We do
+\emph{not} claim to be the first to study partial 3D retrieval
+\cite{liu2013partialretrieval,pratikakis2016shrecpartial}; our claim is narrower
+and, we believe, unmeasured: for \emph{scene-level, text-conditioned} retrieval,
+no prior protocol makes the observation process itself the controlled variable.
+
+\subsection{Research Questions}
+\textbf{RQ1 (phenomenon).} Does trajectory-derived partial observation change
+scene-level retrieval, and is the change explained by \emph{how much} of the
+scene is observed or by \emph{which part} of it is observed?\\
+\textbf{RQ2 (mechanism).} Once query length is controlled, what explains the
+remaining errors --- object visibility, or ambiguity in the gallery?\\
+\textbf{RQ3 (reliability).} Can the reliability of a retrieval decision be
+recovered under partial observation, either from object-level evidence or from
+the observation trajectory itself?
+
+\subsection{Design Considerations}
+A protocol that can answer these questions must satisfy four requirements.
+\textbf{G1 Auditable:} every query must carry machine-generated, human-checked
+labels about whether it is answerable given the annotation, so that "the model
+failed" can be separated from "the query was never groundable".
+\textbf{G2 Isolation:} the partial cloud, the clean cloud of the same region and
+the random cloud of the same coverage must share one extraction and one
+normalisation pipeline, so that differences cannot come from preprocessing.
+\textbf{G3 Causality:} the clock that decides "what is known at time $t$" must
+be computable online from the stream, not from an oracle quantity such as the
+final mesh.
+\textbf{G4 Controlled contrasts:} the four conditions must be compared at an
+identical point budget and with paired statistics, so that a difference is
+attributable to the observation rather than to point count.
+
+\subsection{Our Protocol and Preview of Findings}
+We build such a protocol on ScanNet \cite{dai2017scannet} and
+SceneDepict-3D2T \cite{feng2025roma}: a single gallery of 150 scenes with 1500
+natural language queries, five absolute-coverage stages cut along each scene's
+real RGB-D trajectory, a causal checkpoint clock, and four evaluation
+conditions at a fixed 2048-point budget (Fig.~\ref{fig:protocol}). The protocol
+exposes the following results.
+
+Recall saturates early, and below that point \emph{which part} you see dominates:
+R@1 grows from 2.5\% at 9\% coverage to 5.4\% at 35\% and then stays within
+5.9--6.5\% up to 85\% coverage, while the trajectory cloud loses 3.9 points of
+R@1 to a random region of the same coverage ($-3.87\,[-6.60,-0.80]$). Sensor
+noise, by contrast, is the dominant cost only at high coverage
+($-5.73\,[-9.70,-1.60]$ at 80\%). A clean partial cloud is statistically
+indistinguishable from the full scene ($-1.93\,[-4.60,0.60]$), so the number of
+observed points is not by itself the bottleneck.
+
+Partial observation does not merely lower the mean: it breaks decisions the
+model had already made correctly. Among queries answered correctly on the full
+scene, 74--80\% become wrong under partial observation, and the model is most
+confident exactly where it is wrong (selective risk at 50\% coverage rises from
+86.5\% to 95.3\%).
+
+The residual errors are mostly not about the observation at all. 70.8\% of
+queries mention at least one object that is absent from ScanNet's annotation,
+against 2.1\% of errors that are observation-induced; after controlling for
+query length, gallery ambiguity explains 1.82\% of the pseudo-$R^2$ with
+significant coefficients, whereas measured visibility explains 0.23\% with
+non-significant coefficients.
+
+Finally, reliability signals that look promising do not survive. Object-level
+evidence probes operate at chance, and trajectory features add no
+selective-prediction value at either causal granularity we tested --- an
+explicitly negative result we report in full, including an oracle-leakage case
+study that shows how easily this line of work can produce a spurious gain.
+
+\subsection{Contributions}
+\begin{enumerate}
+\item \textbf{A trajectory-derived partial-observation protocol for scene-level
+  T3SR} with an auditable data chain: 150 scenes, 1500 audited queries, five
+  coverage stages, a causal checkpoint clock, and four conditions at a fixed
+  point budget, all rebuilt deterministically from released scripts
+  (\S\ref{sec:protocol}, Table~\ref{tab:data}).
+\item \textbf{A measurement of where the cost of partial observation comes
+  from}: coverage saturates early; region choice dominates the low-coverage
+  regime; sensor noise dominates only at high coverage; and the point count is
+  not the bottleneck (\S\ref{sec:diagnosis1}, Figs.~\ref{fig:curve}--\ref{fig:continuous},
+  Table~\ref{tab:sig}).
+\item \textbf{An error decomposition that relocates the problem}: the dominant
+  error source is an annotation gap, and after controlling query length the
+  explanatory power sits with gallery ambiguity rather than with visibility
+  (\S\ref{sec:explain}, Table~\ref{tab:rq2}, Fig.~\ref{fig:taxonomy}).
+\item \textbf{A negative result with a causal audit trail}: two families of
+  reliability signals fail under controlled evaluation
+  (\S\ref{sec:reliability}, Fig.~\ref{fig:risk}, Table~\ref{tab:probe}), and we
+  show which design mistake produces a large apparent gain.
+\end{enumerate}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_running_example}
+  \caption{Same query, same point budget (2048 points), three observations of
+  one scene. The full scene and a coverage-matched random region retrieve the
+  correct scene at rank~1, whereas the trajectory-derived partial cloud
+  (stage 60\% of mesh coverage) ranks it 128th. Only the observation differs.}
+  \label{fig:running}
+\end{figure*}

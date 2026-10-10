@@ -1,0 +1,49 @@
+\section{Models and Reference Systems}
+\label{sec:models}
+
+Table~\ref{tab:base} lists every system evaluated on the 150-scene gallery. We
+distinguish three roles: an upstream reference, the student encoders used for
+the partial-observation analysis, and deliberately weak or upper-bound controls
+that bound the interpretation of the absolute numbers.
+
+\textbf{Upstream reference (RoMa).} We reproduced the Bi-GRU variant of
+\cite{feng2025roma} and verified it against the published numbers on the
+official val split: text-to-point-cloud R@1 $30.8\pm1.3$ over three seeds against
+29.3 reported, and point-cloud-to-text 44.0 against 42.0, i.e. within 1.5 points
+on every metric. Retrained on the leak-free 444-scene subset and evaluated under
+our 150-scene gallery, it reaches R@1 23.4\%, which we use as the reference level
+a scene-level system can attain on this protocol.
+
+\textbf{Student encoders.} The partial-observation analysis requires a model we
+can also analyse internally (embeddings per stage, per checkpoint). We therefore
+train two student encoders: a PointBERT-style backbone with a trainable head,
+distilled from the RoMa teacher's scene embeddings on complete scenes
+(\emph{bp-v3b}, R@1 10.7), and a domain-adapted variant fine-tuned on synthetic
+trajectory clouds with noise augmentation and a distillation term against
+forgetting (\emph{bpartial-a}, R@1 11.4). A closure probe on frozen backbone
+features (closed-form ridge regression to the teacher embedding) reaches 11.5\%,
+which indicates that the student--teacher gap is a limitation of the backbone
+rather than of the distillation recipe.
+
+\textbf{Controls.} Two controls bound the interpretation. A zero-training
+baseline that mean-pools the released patch features and uses the teacher's text
+tower scores 0.67\% R@1, exactly the random rate for a 150-scene gallery: the
+released patch tokens are not in the text-aligned space, so cheap feature reuse
+is not available. At the other end, a text-only CLIP model that never sees a
+point cloud reaches 46.0\% R@1 when each gallery scene is represented by its
+nine other descriptions (leave-one-out), but only 16.7\% when each scene has a
+single reference description. SceneDepict-3D2T provides ten paraphrases per
+scene, which makes the caption side unusually strong; we therefore read all 3D
+numbers against the single-reference protocol, where the 3D contribution is
+visible ($23.4$ vs $16.7$).
+
+\textbf{Which systems run under partial observation.} The condition curves,
+decomposition, continuous curve and reliability analyses are computed with the
+student encoders, because the teacher's pipeline expects the full preprocessed
+grid features and cannot consume relabelled partial clouds without retraining a
+separate encoder. All degradation results should therefore be read as
+\emph{model-specific}: they characterise what happens to a system of this
+strength, not to T3SR as a whole. Where a conclusion survives on both students
+we say so explicitly; we never claim it for RoMa.
+
+\input{tables/table3_baselines}

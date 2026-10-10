@@ -1,0 +1,79 @@
+\section{Diagnosis III: Can Reliability Be Recovered?}
+\label{sec:reliability}
+
+\subsection{Confidence Collapses Under Partial Observation}
+Fig.~\ref{fig:risk} plots selective risk against coverage for the full scene,
+the trajectory partial cloud at 20\% and 60\% coverage, a clean 60\% cloud and a
+coverage-matched random region. All conditions are far from usable operating
+points: even at 50\% coverage, the risk of the accepted set is 86.5\% for the
+full scene and 95.3\% for the 20\% trajectory cloud. A useful selective
+retriever would need to reach single-digit risk to be meaningful; with these
+encoders even the most confident decile of queries has an error rate above 70\%.
+This is the same effect the taxonomy showed from the other side: the queries
+that partial observation breaks are answered with above-median confidence.
+
+Given that the base confidence signal is unusable, we tested two families of
+additional evidence. Both are natural: if the model cannot be trusted
+globally, perhaps it can be trusted when the objects mentioned in the query are
+individually visible (object-level evidence), or when the retrieval decision
+itself has been stable along the trajectory (trajectory evidence).
+
+\subsection{Object-Level Evidence}
+We ask three questions in the order in which a method would need them
+(Table~\ref{tab:probe}). \emph{Probe A}: does an object prompt carry
+"object present" semantics at all on complete scenes? The student encoders reach
+AUROC 0.607--0.611, only marginally above chance (0.5) and clearly below what the
+same probe achieves with CLIP-style text encoders. \emph{Probe B}: does the
+prompt's response track that object's visibility along the trajectory? Here the
+signal is absent: the mean Spearman correlation between visibility and the
+object score is $\rho=-0.016$ (and $-0.003$ for the change across stages), with
+47\% of objects showing a positive trend, i.e. a coin flip. \emph{Probe C}: on
+annotation-matched hard candidates, does unit structure still separate the
+correct scene? Six different representations, including the strongest available
+teacher-side features, land between 0.486 and 0.541 AUROC, i.e. at chance.
+
+The three probes fail in a specific order that matters for the design of future
+methods: the object prompt is weakly informative, it is not sensitive to the
+observation, and even the residual structure does not survive the
+annotation-matched comparison. We therefore do not pursue the object-evidence
+consensus line, and we report the negative result rather than presenting the
+weak Probe-A signal as a method.
+
+\subsection{Trajectory Evidence and a Leakage Case Study}
+The second family asks whether the \emph{history} of a retrieval decision
+predicts its correctness: winner survival, winner flip rate, the rank of the
+current winner in earlier checkpoints, Jensen--Shannon divergence between
+successive similarity distributions, decision stability, and first differences
+of margin and score, all combined with the static confidence features. We
+evaluate out-of-fold risk with five folds grouped by scene and compare the area
+under the risk--coverage curve with and without the trajectory features.
+
+No setting produced a gain. At $\Delta{=}10$ the change in AURC was
+$+0.0022\,[-0.0035,+0.0089]$, repeating consistently across five runs; at
+$\Delta{=}2$ it was $+0.0087\,[+0.0032,+0.0160]$, and on the second student
+$+0.0112\,[+0.0009,+0.0204]$. Adding trajectory features never helps and at fine
+granularity measurably hurts. The best single feature remains a \emph{static}
+one --- normalised entropy, AUC 0.660 --- while the best trajectory feature,
+winner flip rate, reaches 0.574 and adds nothing on top.
+
+We include one methodological result that we consider as useful as the negative
+verdict itself. Our first implementation of the "rank of the winner" feature
+used the rank of the \emph{target} scene in earlier checkpoints. That quantity
+is not computable online --- it assumes knowledge of the ground truth --- and it
+produced a large apparent improvement, $\Delta\mathrm{AURC}=-0.1165$
+$[-0.1494,-0.0828]$. Replacing it with the rank of the \emph{current} winner,
+which an online system does know, removed the entire effect. A single
+oracle-only feature was sufficient to convert a non-result into an apparently
+decisive one; any trajectory-based reliability method should be checked against
+exactly this failure mode.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig7_risk_coverage}
+  \caption{Selective risk against coverage. Partial observation raises risk at
+  every operating point and the gap is largest in the low-coverage regime. No
+  condition approaches a usable operating point.}
+  \label{fig:risk}
+\end{figure}
+
+\input{tables/table6_probes_tarc}

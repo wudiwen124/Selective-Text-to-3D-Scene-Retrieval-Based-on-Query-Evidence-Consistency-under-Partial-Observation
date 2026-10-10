@@ -6,8 +6,10 @@
   Fig.3 observation curve 四条件 × 五 stage 的 R@1（scene-cluster bootstrap CI）
   Fig.4 decomposition     噪声代价（clean−stage）与区域代价（rand−clean）
   Fig.5 continuous curve  28 个因果检查点上的 R@K vs 覆盖率
-  Fig.6 risk-coverage     按 top-1 置信度接收时的风险–覆盖率曲线
-  Fig.7 error taxonomy    正确 / 标注缺口 / 真实失败 / 观测诱发 的构成
+  Fig.6 error taxonomy    正确 / 标注缺口 / 真实失败 / 观测诱发 的构成
+  Fig.7 risk-coverage     按 top-1 置信度接收时的风险–覆盖率曲线
+
+（编号即论文中的出现顺序：诊断 I 用 3–5，诊断 II 用 6，诊断 III 用 7。）
 
 用法：python scripts/make_paper_figures.py
 """
@@ -357,7 +359,7 @@ def fig5_continuous(curve: list[dict], coarse: list[dict], outdir: Path) -> None
 # --------------------------------------------------------------------------- #
 # Fig.6  risk–coverage
 # --------------------------------------------------------------------------- #
-def fig6_risk_coverage(dump: dict, outdir: Path) -> None:
+def fig7_risk_coverage(dump: dict, outdir: Path) -> None:
     fig, ax = plt.subplots(figsize=(3.45, 2.55))
     conds = [("full", "full", C["full"]), ("rand20", "random region 20%", C["rand"]),
              ("clean60", "clean 60%", C["clean"]), ("stage60", "partial 60%", C["stage"]),
@@ -374,13 +376,13 @@ def fig6_risk_coverage(dump: dict, outdir: Path) -> None:
     ax.set_ylabel("selective risk (error rate, %)")
     ax.set_ylim(60, 100)
     ax.legend(frameon=False, fontsize=6.2, loc="center right")
-    save(fig, "fig6_risk_coverage", outdir)
+    save(fig, "fig7_risk_coverage", outdir)
 
 
 # --------------------------------------------------------------------------- #
-# Fig.7  error taxonomy
+# Fig.6  error taxonomy
 # --------------------------------------------------------------------------- #
-def fig7_taxonomy(outdir: Path) -> None:
+def fig6_taxonomy(outdir: Path) -> None:
     stages = ("stage20", "stage60", "final")
     data = {st: json.loads((ROOT / "outputs" / "tables" /
                             f"v3b_{st}_error_taxonomy.json").read_text(encoding="utf-8"))
@@ -417,7 +419,7 @@ def fig7_taxonomy(outdir: Path) -> None:
     ax.set_ylim(0, 105)
     ax.legend(frameon=False, fontsize=6.2, loc="upper center",
               bbox_to_anchor=(0.5, -0.22), ncols=2, columnspacing=1.0)
-    save(fig, "fig7_taxonomy", outdir)
+    save(fig, "fig6_taxonomy", outdir)
 
 
 def main() -> None:
@@ -442,8 +444,8 @@ def main() -> None:
     fig3_observation_curve(dump, outdir)
     fig4_decomposition(stats, outdir)
     fig5_continuous(pretest_fine["visibility_curve"], pretest["visibility_curve"], outdir)
-    fig6_risk_coverage(dump, outdir)
-    fig7_taxonomy(outdir)
+    fig6_taxonomy(outdir)
+    fig7_risk_coverage(dump, outdir)
     print(f"\n全部写入 {outdir}")
 
 

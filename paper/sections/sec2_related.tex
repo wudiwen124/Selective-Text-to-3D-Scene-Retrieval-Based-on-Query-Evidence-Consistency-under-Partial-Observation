@@ -1,0 +1,63 @@
+\section{Related Work}
+
+\subsection{Scene-Level Text-to-3D Retrieval}
+SceneDepict-3D2T and RoMa established scene-level point-cloud--text matching as
+a measurable task, contributing both a corpus of scene descriptions derived
+from ScanNet and a matching architecture with a decoupled aggregation
+projection \cite{feng2025roma}. IDeal keeps the scene complete and studies the
+\emph{query} side, completing partial text interactively \cite{feng2025ideal};
+Struct-Align studies zero-shot transfer with locality-aware structural
+alignment \cite{li2026structalign}. These works define the task and its strong
+baselines, and we reuse their data and one of their baselines directly. Their
+scope, however, assumes a complete scene representation, which is exactly the
+assumption we remove.
+
+\subsection{Partial 3D Retrieval and Robustness}
+Retrieving complete objects from partial shape queries has a long history, with
+dedicated surveys \cite{liu2013partialretrieval} and the SHREC'16 partial-shape
+track \cite{pratikakis2016shrecpartial}, and 3D representation learning has been
+extended towards open-world understanding and unified language alignment
+\cite{kassab2025openlex3d,xue2023ulip}. Noise-robust cross-modal learning
+\cite{yang2025noiserobust2d3d} addresses corrupted correspondence rather than
+structured incompleteness. In all of these, partialness is either an
+object-level geometric query or a synthetic perturbation. None of them asks the
+question our protocol asks: given that an agent observed \emph{this} part of the
+room, and not a uniformly subsampled version of it, does the scene still rank
+first?
+
+\subsection{Partial Observability in Embodied Systems}
+Incremental 3D memory and open-vocabulary mapping construct a scene
+representation online from streaming RGB-D, including scene memory for
+embodied reasoning \cite{yang2025_3dmem}, open-vocabulary instance-semantic
+mapping \cite{deng2026ovimap} and language-grounded scene mapping
+\cite{lilja2026scenelm}; occupancy mapping has separated observed free,
+occupied and unknown space for two decades \cite{hornung2013octomap}. These
+systems expose the stream but evaluate map or grounding quality; they do not
+measure cross-scene retrieval reliability under partial observation, and they
+do not isolate how much of a retrieval change is due to the observation process.
+
+\subsection{Reliable and Selective Retrieval}
+Selective prediction provides the natural tool for "answer only when
+confident", with a risk--coverage theory for the noise-free setting
+\cite{elyaniv2010foundations} and practical selective classifiers
+\cite{geifman2017selective}; calibration work shows that modern networks can be
+confidently wrong \cite{guo2017calibration}. Uncertainty-aware retrieval has
+been studied for CLIP-based cross-modal search \cite{gomez2025overtop1} and for
+trustworthy visual--textual retrieval \cite{qin2025trustworthy}, and fuzzy
+multimodal learning targets trusted retrieval under noisy supervision
+\cite{duan2025fume}. These methods are developed and validated on
+independently and identically distributed queries, and their reliability is
+assumed rather than re-tested when the input distribution is truncated by a
+sensor trajectory. \S\ref{sec:reliability} tests that assumption directly.
+
+\subsection{Language, Annotation Granularity, and Answerability}
+Natural language annotations and closed-set 3D annotation do not align
+perfectly: ScanRefer and ReferIt3D provide object-level language grounding over
+ScanNet \cite{chen2020scanrefer,achlioptas2020referit3d}, whereas open-vocabulary
+studies show that real scene descriptions mention a far richer set of objects
+than closed-set labels record \cite{kassab2025openlex3d}. This gap is why
+answerability must be part of the protocol rather than a footnote (G1, \S\ref{sec:task});
+we quantify it in \S\ref{sec:explain} and show that it dominates the raw error
+count.
+
+\input{tables/table1_benchmark_comparison}

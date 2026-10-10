@@ -1,0 +1,41 @@
+\section{Task and Design Goals}
+\label{sec:task}
+
+\subsection{Task}
+Let $\mathcal{G}=\{g_1,\dots,g_N\}$ be a gallery of scenes and $q$ a natural
+language description. Scene-level T3SR ranks the gallery by a similarity
+$s(q,g_i)$ and is scored by recall at $K$. Under partial observation the model
+does not receive $g_i$ but an observation $\mathrm{obs}_i(t)$ produced by the
+stream up to time $t$. We write the retrieval decision at time $t$ as
+$\hat{g}(q,t)=\arg\max_i s(q,\mathrm{obs}_i(t))$ and ask how
+$\hat{g}(q,t)$ relates to $\hat{g}(q,\infty)$, the decision the same model makes
+on the complete scene. Everything reported below concerns a \emph{fixed,
+k-fold} gallery-relative protocol: the gallery is the same object for training
+exclusion, for scoring, and for the partial/random comparison.
+
+\subsection{Design Goals}
+\textbf{G1 Auditable answerability.} Each query carries automatically derived,
+human-checked labels (how many objects can be mapped to the annotation, how many
+gallery scenes contain all of them, and how discriminative that leaves the
+query). A prediction that falls inside the annotation-supported candidate set is
+not counted as a model failure.
+
+\textbf{G2 Isolation of factors.} The four conditions below are produced by one
+pipeline at one point budget, so that a measured difference is attributable to
+the observation and not to preprocessing, normalisation or point count.
+
+\textbf{G3 Online causal clock.} Any variable that decides "what is known at
+time $t$" must be computable online from the stream. Mesh coverage of the
+complete reconstruction is an oracle quantity and is used only for offline
+analysis, never as a decision input.
+
+\textbf{G4 Controlled contrasts with paired statistics.} Conditions are
+compared with paired, scene-cluster resampling, because ten descriptions share
+one scene representation and are therefore not independent samples.
+
+\subsection{Scope}
+We study a single sensor modality (RGB-D trajectories as recorded in ScanNet),
+one query language (natural language scene descriptions), and a fixed gallery.
+We do not address active exploration policies, point-cloud completion, or
+cross-dataset transfer; these are out of scope and are noted as such in
+\S\ref{sec:discussion}.

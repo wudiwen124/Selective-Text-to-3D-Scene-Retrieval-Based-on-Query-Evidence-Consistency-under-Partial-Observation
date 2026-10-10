@@ -48,6 +48,9 @@ venv/
 /paper/tables/_combined_check.pdf
 /paper/tables/_log.txt
 /paper/tables/_chk*.png
+/paper/main.pdf
+/paper/_build*.log
+/paper/_pg*.png
 
 # Editors and operating-system files
 .idea/

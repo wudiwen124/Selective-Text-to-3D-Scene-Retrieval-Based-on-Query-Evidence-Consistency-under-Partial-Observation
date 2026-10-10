@@ -11,9 +11,13 @@
 标题候选：
 1. *It Is Which Part You See, Not How Much: Diagnosing Partial-Observation
    Text-to-3D Scene Retrieval*
-2. *Coverage Is Not the Bottleneck: A Trajectory-Derived Protocol and Failure Analysis
+2. *Coverage Saturates Early: A Trajectory-Derived Protocol and Failure Analysis
    for Text-to-3D Scene Retrieval*
-3. *Seeing More Does Not Help: Partial-Observation Failures in Text-to-3D Scene Retrieval*
+3. *What the Trajectory Misses: Diagnosing Partial-Observation Text-to-3D Scene Retrieval*
+
+> ⚠️ 原标题候选 *"Coverage Is Not the Bottleneck"* / *"Seeing More Does Not Help"*
+> **已被 Δ=2 的连续曲线否证**（9%→35% 覆盖率时 R@1 从 2.5 涨到 5.4），
+> 不再可用。当前准确的说法是"覆盖率的收益在前 ~40% 吃完"。
 
 ## 1. 章节 → 来源映射
 
@@ -24,7 +28,7 @@
 | §3 Protocol & Construction | 数据链、gallery 选择、query 审计、stage 冻结、**泄漏发现与修复**、因果检查点 | `docs/pipeline_notes.md`、`docs/gallery_split_alignment.md`、`docs/stage_definition_freeze.md`、`docs/datasheet.md` | **Fig.2** 流水线；**Table 2** 数据统计 |
 | §4 Models & references | RoMa 复现、学生编码器、岭回归探针、文本基线（含协议差异） | `docs/roma_reproduction.md`、`docs/distill_point_encoder_verdict.md`、`docs/stats_taxonomy_baselines.md` §3 | **Table 3** 完整基线表 |
 | §5 Diagnosis（RQ1/RQ2） | 四条件曲线 + 连续曲线 + 噪声/区域分解 + 显著性 + RQ2 回归 | `docs/observation_curve_and_risk.md`、`docs/rq2_analysis.md`、`docs/stats_taxonomy_baselines.md` §1 | **Fig.3** 曲线；**Fig.4** 分解；**Fig.5** 连续曲线；**Table 4** 显著性；**Table 5** RQ2 |
-| §6 Can reliability be recovered? | 条件风险、error-first audit、taxonomy、Probe A/B/C、TARC 预检验（含 oracle 泄漏案例） | `docs/qes_no_go_decision.md`、`docs/tarc_pretest_result.md`、`docs/stats_taxonomy_baselines.md` §2 | **Fig.6** risk-coverage；**Fig.7** taxonomy；**Table 6** 探针与 TARC |
+| §6 Can reliability be recovered? | 条件风险、error-first audit、taxonomy、Probe A/B/C、TARC 预检验（含 oracle 泄漏案例） | `docs/qes_no_go_decision.md`、`docs/tarc_pretest_result.md`、`docs/stats_taxonomy_baselines.md` §2 | **Fig.6** taxonomy；**Fig.7** risk-coverage；**Table 6** 探针与 TARC |
 | §7 Discussion & limitations | 覆盖率不是瓶颈；标注缺口主导；文本侧可恢复性；弱骨干的可解读范围 | `docs/datasheet.md` §2.6、`docs/tarc_review.md` P1 | — |
 | Related work | T3SR、partial 3D retrieval、noisy correspondence、selective prediction | `研究计划…v4_final` §相关工作 | Table 1 可放此处 |
 
@@ -84,7 +88,9 @@
 - [x] **主图（Fig.1–7）与主表（Table 1–6）已出图/出表** → `paper/figures/`、`paper/tables/`
       （由 `scripts/make_paper_figures.py`、`scripts/make_paper_tables.py` 生成；
       `paper/tables/_combined_check.tex` 通过 pdflatex 语法自检，无 overfull）
-- [ ] 写作：§1–§7 正文、related work 补齐、投稿格式
+- [x] **正文初稿**：`paper/main.tex` + `sections/sec1..sec10`（IEEEtran journal 模板，
+      `pdflatex + bibtex` 编译通过：12 页、0 warning、0 overfull、引用全部解析）
+- [ ] 待补：摘要/正文的最终压缩到目标页数、投稿模板替换、附录（完整结果表、审计指南）
 
 ## 4. 仍缺的实验（可选，不阻塞写作）
 

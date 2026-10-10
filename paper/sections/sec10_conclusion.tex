@@ -1,0 +1,27 @@
+\section{Conclusion}
+We introduced a trajectory-derived partial-observation protocol for
+scene-level text-to-3D retrieval: one gallery of 150 ScanNet scenes and 1500
+audited queries, five coverage stages along each real RGB-D trajectory, a causal
+checkpoint clock, and four conditions compared at an identical 2048-point budget
+under paired, scene-clustered statistics.
+
+The protocol shows that the cost of partial observation is not the amount of the
+scene that is missing. Recall saturates by roughly 40\% coverage; a
+coverage-matched random region nearly matches the complete scene; a clean cloud
+of the trajectory's own region is statistically indistinguishable from it; and
+the point count is not the bottleneck. What changes performance is which part of
+the scene the trajectory covers --- worth 3--4 points of R@1 at 20--40\%
+coverage --- together with sensor noise, which dominates only at high coverage.
+Partial observation also breaks decisions that were already correct: 74--80\% of
+previously correct queries become wrong, and the errors are held with misplaced
+confidence.
+
+The error decomposition redirects the problem. More than 70\% of queries are not
+answerable from the ground-truth annotation, observation-induced errors are a
+2--3\% minority, and after controlling for query length the explanatory power
+lies with gallery ambiguity rather than with visibility. Our attempt to recover
+reliability under partial observation failed in two independent ways, and we
+report both, including the oracle-leakage artefact that can make such an attempt
+look successful. The protocol, the audit tables and the analysis code are
+released so that the next attempt starts from a measured baseline rather than
+from an assumption.
