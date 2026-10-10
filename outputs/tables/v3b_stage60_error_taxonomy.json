@@ -1,0 +1,60 @@
+{
+ "tag": "v3b",
+ "stage": "stage60",
+ "n_query_total": 1500,
+ "n_correct": 102,
+ "n_error": 1398,
+ "R@1": 6.8,
+ "median_conf_correct": 0.5776423215866089,
+ "usable_share": 24.466666666666665,
+ "taxonomy": [
+  {
+   "category": "L1 not_groundable（query 与标注粒度不一致）",
+   "n": 1062,
+   "pct_of_all": 70.8,
+   "pct_of_errors": 75.9656652360515
+  },
+  {
+   "category": "L1a └ 其中含 near-miss 用词",
+   "n": 626,
+   "pct_of_all": 41.733333333333334,
+   "pct_of_errors": 44.77825464949928
+  },
+  {
+   "category": "L2 annotation_ambig（预测也在 C_ann 内）",
+   "n": 40,
+   "pct_of_all": 2.6666666666666665,
+   "pct_of_errors": 2.8612303290414878
+  },
+  {
+   "category": "L3 observation_induced（完整能对·此处错）",
+   "n": 31,
+   "pct_of_all": 2.066666666666667,
+   "pct_of_errors": 2.217453505007153
+  },
+  {
+   "category": "L3a └ noise_driven（clean 能对）",
+   "n": 19,
+   "pct_of_all": 1.2666666666666666,
+   "pct_of_errors": 1.3590844062947067
+  },
+  {
+   "category": "L3b └ region_driven（rand 能对）",
+   "n": 21,
+   "pct_of_all": 1.4,
+   "pct_of_errors": 1.502145922746781
+  },
+  {
+   "category": "L4 genuine_retrieval（良构但完整也错）",
+   "n": 305,
+   "pct_of_all": 20.333333333333332,
+   "pct_of_errors": 21.816881258941343
+  },
+  {
+   "category": "overlay confident_error（错但比正确样本更自信）",
+   "n": 470,
+   "pct_of_all": 31.333333333333332,
+   "pct_of_errors": 33.61945636623748
+  }
+ ]
+}

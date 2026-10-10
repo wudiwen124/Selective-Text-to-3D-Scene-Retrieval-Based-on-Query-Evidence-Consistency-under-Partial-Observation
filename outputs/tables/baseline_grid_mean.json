@@ -1,0 +1,9 @@
+{
+ "method": "grid_mean+teacher_text (no training)",
+ "n_scenes": 150,
+ "n_query": 1500,
+ "R@1": 0.6666666666666667,
+ "R@5": 4.6,
+ "R@10": 8.799999999999999,
+ "median_rank": 63.0
+}
