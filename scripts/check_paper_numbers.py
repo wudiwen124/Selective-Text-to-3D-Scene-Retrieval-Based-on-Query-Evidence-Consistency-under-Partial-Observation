@@ -183,6 +183,11 @@ RELIAB = {t: read_json(TAB / f"reliability_references_{t}.json")
 TRANS = {t: read_json(TAB / f"error_transition_{t}.json")
          for t in ("v3b", "bpartial_a")}
 QEV = read_json(TAB / "query_evidence_coverage.json")
+LUB = read_json(TAB / "label_upper_bound.json") if (TAB / "label_upper_bound.json").exists() else {}
+
+
+def lub(key: str, subset: str = "all") -> float:
+    return float(LUB["stages"][f"{key}_{subset}"]["R@1"])
 RV = read_json(TAB / "region_variants_v3b.json") if (TAB / "region_variants_v3b.json").exists() else {}
 RV_BPA = read_json(TAB / "region_variants_bpartial_a.json") \
     if (TAB / "region_variants_bpartial_a.json").exists() else {}
@@ -386,6 +391,15 @@ CHECKS: list[tuple[str, str, float, int]] = [
      -rv_mdepth("mdepth - scat", "bpartial_a")[1], 1),
     ("noise-free 布局显著格数（bpa，应为 5）", "5",
      rv_mdepth_sig("mdepth - scat", "bpartial_a"), 0),
+    # --- 1.4 标签上界 ---
+    ("标签上界 stage20（全体）", "20.1", lub("stage20"), 1),
+    ("标签上界 stage20 二值", "28.1",
+     float(LUB["stages"]["stage20_all"]["R@1_binary"]), 1),
+    ("标签上界 stage60（全体）", "42.7", lub("stage60"), 1),
+    ("标签上界 end（全体）", "48.2", lub("final"), 1),
+    ("标签上界 end（usable）", "51.2", lub("final", "usable"), 1),
+    ("标签上界 end 自身单位平均可见度（usable）", "0.82",
+     float(LUB["stages"]["final_usable"]["own_units_visible_mean"]), 2),
 ]
 
 # 以"代价区间"形式写在正文里的两处：检查区间字符串与其两端点

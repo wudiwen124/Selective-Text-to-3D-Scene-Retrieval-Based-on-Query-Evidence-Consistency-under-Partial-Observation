@@ -40,26 +40,25 @@ numbers trace to the frozen sources listed in the header of \texttt{main.tex}.}}
 
 \begin{abstract}
 Text-to-3D scene retrieval (T3SR) is evaluated on complete scenes, with partial
-observability usually approximated by random dropout. An embodied agent
-instead observes a scene progressively along a sensor trajectory, so what is
-missing is whatever the trajectory never covered. We introduce a
-trajectory-derived partial-observation protocol for scene-level T3SR on ScanNet
-and ask whether failures come from \emph{seeing less} or from \emph{seeing the
-wrong part}. The protocol fixes 150 scenes and 1500 audited queries, cuts each
-into five coverage stages along its real trajectory, and compares four
-conditions at an identical 2048-point budget. Random dropout is nearly
-free, spatial layout is not: halving the budget changes R@1 by under a point, yet
-making the \emph{same} 2048 points one contiguous patch costs 6.4--7.7 points
-against a scattered subset of identical size and coverage, and the trajectory
-cloud loses 2.7--4.8 points to that scattered control while still beating a random
-patch by 1.9--4.8 points. Recall saturates by 40\% coverage. Failures are
-severe and confident: 74--80\% of previously correct queries become wrong,
-selective risk at 50\% coverage rises from 86.5\% to 95.3\%, and confidence
-closes at most 29\% of the random-to-ideal gap. Residual errors come mostly from
-an annotation gap; after controlling query length, gallery ambiguity explains
-1.8\% of the pseudo-$R^2$ against 0.23\% for visibility, and query-specific
-evidence visibility does not explain the failures either. We also
-report the oracle-leakage artefact behind one spurious gain. Code and audit
+observability usually approximated by random dropout. An embodied agent observes
+a scene progressively along a sensor trajectory instead, so what is missing is
+whatever that trajectory never covered. We introduce a trajectory-derived
+partial-observation protocol for scene-level T3SR on ScanNet and ask whether
+failures come from \emph{seeing less} or seeing the \emph{wrong part}. The protocol
+fixes 150 scenes and 1500 audited queries, cuts each into five coverage stages, and
+compares four conditions at an identical 2048-point budget. Random dropout is
+nearly free while spatial layout is not: halving the budget costs under a point,
+but making the \emph{same} 2048 points one contiguous patch costs 6.4--7.7 points
+against a scattered subset of equal size and coverage, and the trajectory cloud
+loses 2.7--4.8 points to that control yet beats a random patch by 1.9--4.8.
+Failures are severe and confident: 74--80\% of previously correct queries become
+wrong, selective risk at 50\% coverage rises from 86.5\% to 95.3\%, and confidence
+closes at most 29\% of the ideal gap. Residual errors come mostly from an
+annotation gap, and after controlling query length gallery ambiguity explains
+1.8\% of the pseudo-$R^2$ against 0.23\% for visibility; query-specific evidence
+visibility does not explain them either. A label-only reader that never sees the
+point cloud reaches 20--51\% R@1 where the students reach 5--8\%, so the headroom
+is in the representation rather than in the observed information. Code and audit
 tables are released; ScanNet geometry is not.
 \end{abstract}
 
@@ -85,6 +84,7 @@ selective prediction, ScanNet.
 \input{tables/table10_rq2_robustness}
 \input{tables/table11_region_variants}
 \input{tables/table12_depth_source}
+\input{tables/table13_label_upper_bound}
 
 \section*{Data and code availability}
 The protocol code, configuration, audit tables and analysis scripts are

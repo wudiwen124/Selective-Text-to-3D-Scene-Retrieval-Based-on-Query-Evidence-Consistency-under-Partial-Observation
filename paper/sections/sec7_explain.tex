@@ -131,6 +131,34 @@ has been seen. Together with the ambiguity result, the picture is that the model
 is limited by how ambiguous the query is within the gallery, not by whether its
 objects are already visible.
 
+\subsection{Is the Information Missing, or the Representation Weak?}
+The analysis above shows what does not explain the failures. To bound what
+\emph{could} explain them, we built a reader that uses no point cloud at all: each
+scene is represented by the instances visible at that stage (from the per-instance
+visibility table) and each query by its audited object units, matched with
+inverse-document-frequency weights so that rare objects dominate the score. This
+reader sees the annotation, so it is an upper bound on what the observations
+contain rather than a competing method (Table~\ref{tab:labelub}).
+
+The gap to the students is large and it grows with coverage. At 20\% coverage the
+label-only reader reaches 20.1\% R@1 (28.1\% if only object presence is scored,
+ignoring partial visibility) where the student reaches 4.7\%, and by the end of
+the trajectory it reaches 48.2--51.2\% against 6.5\%. The label bound improves
+monotonically with coverage, while the student's recall is nearly flat: the
+information that distinguishes the correct scene is largely present in the partial
+observations, and the bottleneck is the representation that consumes it. The same
+reading explains the negative result of the previous subsection: visibility of the
+query's objects carries real signal in the labels, but the encoder's response to
+it does not predict success.
+
+A second detail matters for interpretation: at no stage is every one of a query's
+units fully visible in its own scene (mean visibility 0.25 at the first stage,
+0.82 at the end on the usable subset, and never 1.0 for all units), so even the
+oracle reader works
+with partially observed evidence. The label bound is therefore not the ceiling of
+a perfect observer of the geometry; it is the ceiling of a perfect reader of the
+annotation.
+
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig6_taxonomy}

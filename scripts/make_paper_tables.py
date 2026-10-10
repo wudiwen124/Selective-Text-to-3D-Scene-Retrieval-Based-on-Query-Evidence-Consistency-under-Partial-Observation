@@ -736,6 +736,50 @@ def table12() -> None:
     write("table12_depth_source", tex, rows, header)
 
 
+# --------------------------------------------------------------------------- #
+# Table 13  label-only upper bound（Batch-1 1.4）
+# --------------------------------------------------------------------------- #
+def table13() -> None:
+    path = TAB / "label_upper_bound.json"
+    if not path.exists():
+        print("  [跳过 table13] 缺少 label_upper_bound.json，请先跑 "
+              "scripts/label_matching_upper_bound.py")
+        return
+    d = read_json(path)
+    stages = [("stage20", "20\\%"), ("stage40", "40\\%"), ("stage60", "60\\%"),
+              ("stage80", "80\\%"), ("final", "end")]
+    students = {}
+    for t in ("v3b", "bpartial_a"):
+        p = TAB / f"region_variants_{t}.json"
+        if p.exists():
+            students[t] = read_json(p)
+    rows = []
+    for tag, lab in stages:
+        a = d["stages"][f"{tag}_all"]
+        u = d["stages"][f"{tag}_usable"]
+        st = students.get("v3b", {}).get("stages", {}).get(tag, {}).get("r1", {}).get("stage")
+        rows.append([lab, "--" if st is None else f"{st:.2f}",
+                     f"{a['R@1']:.1f}", f"{a['R@1_binary']:.1f}",
+                     f"{u['R@1']:.1f}", f"{u['own_units_visible_mean']:.2f}"])
+    header = ["Stage", "bp\\_v3b R@1", "label-only R@1", "label-only (binary)",
+              "label-only R@1 (usable)", "own units visible (mean)"]
+    notes = ("The label-only reader uses no point cloud at all: a scene is represented by the "
+             "instances visible at that stage (from the per-instance visibility table) and a "
+             "query by its audited object units, matched with inverse-document-frequency "
+             "weights. It sees the annotation, so it is an upper bound on what the "
+             "observations contain, not a deployable method. It reaches 20--51\\% R@1 where "
+             "the student reaches 4.7--7.5\\%, and it improves monotonically with coverage "
+             "while the student is nearly flat: the information needed for retrieval is "
+             "largely present in the observations, and the headroom lies in the "
+             "representation rather than in the data. The last column shows that no stage "
+             "has every one of a query's units fully visible, so even a perfect observer "
+             "works with partially observed evidence.")
+    tex = booktabs("A label-only upper bound separates missing information from a weak "
+                   "representation.", "tab:labelub", header, rows, "lrrrrr", notes,
+                   font="\\footnotesize", full_width=True)
+    write("table13_label_upper_bound", tex, rows, header)
+
+
 def main() -> None:
     print("生成主表：")
     table1()
@@ -750,6 +794,7 @@ def main() -> None:
     table10()
     table11()
     table12()
+    table13()
     write_combined_check()
     print(f"\n全部写入 {OUT}")
 

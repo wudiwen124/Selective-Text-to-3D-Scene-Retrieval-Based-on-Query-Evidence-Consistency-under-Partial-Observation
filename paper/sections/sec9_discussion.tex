@@ -29,6 +29,15 @@ geometry. It also explains why the query's own evidence being unobserved does no
 predict failure (\S\ref{sec:explain}): what is missing is not one object but the
 gallery-discriminative context that a scene-wide spread of points provides.
 
+The label-only bound of \S\ref{sec:explain} locates the remaining headroom on the
+model side. A reader that sees the annotation but never a point cloud reaches
+20--51\% R@1 on the same queries and stages where the students reach 5--8\%, so
+the observations contain far more discriminative information than the current
+encoder extracts from them. Taken with the two findings above, the order of
+remedies for this task is: improve how scene representations are trained for
+partial observations first; aggregate spread-out observations second; acquire more
+geometry or a better sensor last.
+
 The error decomposition then relocates the problem. Only 2.1--2.9\% of queries
 fail \emph{because} of the observation process, while more than 70\% are not
 answerable from the annotation at all. Among the factors we can measure, gallery
@@ -117,6 +126,13 @@ query-evidence test of \S\ref{sec:explain}: its point estimate is negative and
 significant in the cross-query design, but the within-scene version has only
 34--36 scenes with enough usable queries to compare groups, so we report it as a
 negative result with limited power rather than as an established effect.
+
+\textbf{The label bound is an oracle.} The label-only reader of
+\S\ref{sec:explain} sees the instance annotation and the query's mapped units, so
+it bounds what a perfect reader of the annotation could achieve. It does not show
+that a deployable method could reach that level, and it inherits any error in the
+annotation itself; on the full query set, where some units are missing from the
+annotation, it also reflects that gap rather than only the representation.
 
 \subsection{Future Work}
 Three directions follow from the boundaries above. First, the protocol should be

@@ -85,6 +85,7 @@
 | **区域 vs 空间形态（Batch-1 主结果）** | 同点数同覆盖率：连续 2.5–3.0% vs 散点 9.4–10.7%（**差 6.4–7.7 点，全档显著**）；轨迹比随机连续区域**好** 1.9–4.8 点 | `outputs/tables/region_variants_v3b.json`、`paper/tables/table11_region_variants.tex` |
 | RQ2 稳健性（顺序/二次项/分段） | 可见性块始终最小；**低覆盖半区 V>A、高覆盖半区 A>V**（两模型一致） | `outputs/tables/rq2_robustness_*.json`、`paper/tables/table10_rq2_robustness.tex` |
 | **深度来源（1.2，匹配采样流程）** | 同射线只换深度来源：−0.6~+2.3 点、**0/10 显著**（原 C2 的 −5.73 是采样差异）；无噪声布局差距 1.8–4.1 点、**10/10 显著** | `outputs/tables/region_variants_*.json`、`paper/tables/table12_depth_source.tex` |
+| **标签上界（1.4）** | 不用点云的标签匹配器：stage20 20.1%、end 48.2%（usable 51.2%），而学生只有 4.7–7.5% → **headroom 在表示侧** | `outputs/tables/label_upper_bound.json`、`paper/tables/table13_label_upper_bound.tex` |
 
 ## 3. 写作前 checklist（本文件完成即视为就绪）
 
