@@ -50,7 +50,7 @@ venv/
 /paper/tables/_chk*.png
 /paper/main.pdf
 /paper/_build*.log
-/paper/_pg*.png
+/paper/_*.png
 
 # Editors and operating-system files
 .idea/
