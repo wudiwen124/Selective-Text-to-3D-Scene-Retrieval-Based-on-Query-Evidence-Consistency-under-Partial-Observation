@@ -70,7 +70,10 @@ def main() -> None:
             "contig": [f"contig{r}_{tag}" for r in range(1, args.draws + 1)],
             "scat": [f"scat{r}_{tag}" for r in range(1, args.draws + 1)],
         }
-        if any(f"ranks_{n}" not in d for n in [names["stage"]] + names["contig"] + names["scat"]):
+        if f"ranks_mdepth{tag}" in d:
+            names["mdepth"] = f"mdepth{tag}"          # 同位姿同射线、只换深度来源
+        flat = [n for v in names.values() for n in (v if isinstance(v, list) else [v])]
+        if any(f"ranks_{n}" not in d for n in flat):
             print(f"  [跳过 stage {tag}] 条件不全")
             continue
         # 共同场景集合
@@ -82,9 +85,14 @@ def main() -> None:
         qby = {s: np.array([q for q in qids if gallery[q // CAPTIONS] == s], int)
                for s in scenes}
 
-        r1 = {"stage": r1_of(d, names["stage"], qids),
-              "contig": float(np.mean([r1_of(d, n, qids) for n in names["contig"]])),
-              "scat": float(np.mean([r1_of(d, n, qids) for n in names["scat"]]))}
+        def mean_of(key: str) -> float:
+            v = names[key]
+            return float(np.mean([r1_of(d, x, qids) for x in v])) if isinstance(v, list) \
+                else r1_of(d, v, qids)
+
+        r1 = {k: mean_of(k) for k in ("stage", "contig", "scat")}
+        if "mdepth" in names:
+            r1["mdepth"] = mean_of("mdepth")
         draw_sd = {"contig": float(np.std([r1_of(d, n, qids) for n in names["contig"]], ddof=1)),
                    "scat": float(np.std([r1_of(d, n, qids) for n in names["scat"]], ddof=1))}
 
@@ -103,18 +111,21 @@ def main() -> None:
             lo, hi = np.percentile(boot, [2.5, 97.5])
             return point, float(lo), float(hi)
 
-        contrasts = {
-            "contig - scat": delta(names["contig"], names["scat"]),
-            "stage - scat": delta(names["stage"], names["scat"]),
-            "stage - contig": delta(names["stage"], names["contig"]),
-        }
+        pairs = [("contig - scat", "contig", "scat"),
+                 ("stage - scat", "stage", "scat"),
+                 ("stage - contig", "stage", "contig")]
+        if "mdepth" in names:
+            pairs += [("mdepth - stage", "mdepth", "stage"),
+                      ("mdepth - scat", "mdepth", "scat")]
+        contrasts = {label: delta(names[a], names[b]) for label, a, b in pairs}
         out["stages"][tag] = {"n_scenes": len(scenes), "n_query": len(qids), "r1": r1,
                               "draw_sd": draw_sd,
                               "contrasts": {k: {"value": v[0], "ci95": [v[1], v[2]]}
                                             for k, v in contrasts.items()}}
+        extra = f"  mdepth={r1['mdepth']:.2f}" if "mdepth" in r1 else ""
         print(f"[{args.tag} {LABEL[tag]:>5s}] scene={len(scenes)}  "
               f"stage={r1['stage']:.2f}  contig={r1['contig']:.2f}±{draw_sd['contig']:.2f}  "
-              f"scat={r1['scat']:.2f}±{draw_sd['scat']:.2f}")
+              f"scat={r1['scat']:.2f}±{draw_sd['scat']:.2f}{extra}")
         for k, (v, lo, hi) in contrasts.items():
             sig = "*" if (lo > 0 or hi < 0) else " "
             print(f"      {k:16s} {v:+.2f} [{lo:+.2f},{hi:+.2f}] {sig}")

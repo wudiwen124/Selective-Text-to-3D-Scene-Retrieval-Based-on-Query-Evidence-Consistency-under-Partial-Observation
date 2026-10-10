@@ -14,7 +14,10 @@ amount or its location: at the same point budget and the same coverage, a
 contiguous patch is worth 6.4--7.7 points less than a scattered subset of the
 same size, while the trajectory's own region is \emph{better} than a random
 contiguous patch by 1.9--4.8 points. The cost of sensor noise then grows with
-coverage until it dominates at 80\%.
+coverage in the unmatched comparison, but it does not survive matching the
+sampling procedure: re-rendering the mesh along the same rays changes R@1 by less
+than 2.3 points at every stage, with no interval excluding zero. Sensor noise is
+therefore a small and model-dependent term, not a first-order cost.
 
 That reframing changes the practical reading. The intuitive remedies, collecting
 longer trajectories or denser clouds, address the components we find to be nearly

@@ -193,6 +193,22 @@ def rv_bpa_range(key: str) -> tuple[float, float]:
     return float(min(vals)), float(max(vals))
 
 
+def rv_mdepth(key: str, tag: str = "v3b") -> tuple[float, float]:
+    src = RV if tag == "v3b" else RV_BPA
+    vals = [src["stages"][st]["contrasts"][key]["value"] for st in src["stages"]]
+    return float(min(vals)), float(max(vals))
+
+
+def rv_mdepth_sig(key: str, tag: str = "v3b") -> int:
+    src = RV if tag == "v3b" else RV_BPA
+    n = 0
+    for st in src["stages"]:
+        c = src["stages"][st]["contrasts"][key]["ci95"]
+        if c[0] > 0 or c[1] < 0:
+            n += 1
+    return n
+
+
 def rv_range(key: str, field: str = "value") -> tuple[float, float]:
     vals = [RV["stages"][st]["contrasts"][key][field] for st in RV["stages"]]
     if field == "ci95":
@@ -360,6 +376,16 @@ CHECKS: list[tuple[str, str, float, int]] = [
     ("bpa 连续−散点 代价下界（正量）", "6.3", -rv_bpa_range("contig - scat")[1], 1),
     ("bpa 轨迹−连续 下界", "+2.0", rv_bpa_range("stage - contig")[0], 1),
     ("bpa 轨迹−连续 上界", "+2.9", rv_bpa_range("stage - contig")[1], 1),
+    # --- 1.2 深度来源（匹配采样流程）---
+    ("深度来源效应 上界（v3b）", "+2.3", rv_mdepth("mdepth - stage")[1], 1),
+    ("深度来源效应 下界（v3b）", "-0.6", rv_mdepth("mdepth - stage")[0], 1),
+    ("深度来源效应 显著格数（v3b，应为 0）", "0", rv_mdepth_sig("mdepth - stage"), 0),
+    ("noise-free 布局差距 上界（v3b 代价）", "4.1",
+     -rv_mdepth("mdepth - scat")[0], 1),
+    ("noise-free 布局差距 下界（bpa 代价）", "2.4",
+     -rv_mdepth("mdepth - scat", "bpartial_a")[1], 1),
+    ("noise-free 布局显著格数（bpa，应为 5）", "5",
+     rv_mdepth_sig("mdepth - scat", "bpartial_a"), 0),
 ]
 
 # 以"代价区间"形式写在正文里的两处：检查区间字符串与其两端点

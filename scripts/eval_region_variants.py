@@ -54,6 +54,8 @@ def main() -> None:
     ap.add_argument("--variants-dir", required=True)
     ap.add_argument("--variants-packed", default=None,
                     help="pack_region_variants.py 产出的大数组（mmap 按条件切片，省内存）")
+    ap.add_argument("--mesh-depth-dir", default=None,
+                    help="make_mesh_depth_clouds.py 产出目录；给了就额外评测 mdepth<stage> 条件")
     ap.add_argument("--teacher-root", required=True)
     ap.add_argument("--teacher-data", required=True)
     ap.add_argument("--teacher-ckpt", required=True)
@@ -155,6 +157,19 @@ def main() -> None:
                 sel.append(gi)
         return items, sel
 
+    def load_mesh_depth(tag: str):
+        xk = f"mdepth{tag}_xyz"
+        items, sel = [], []
+        for gi, s in enumerate(gallery):
+            p = Path(args.mesh_depth_dir) / f"{s}.npz"
+            if not p.exists():
+                continue
+            z = np.load(p)
+            if xk in z:
+                items.append(np.concatenate([z[xk], z[f"mdepth{tag}_rgb"]], -1))
+                sel.append(gi)
+        return items, sel
+
     plan: list[tuple[str, object]] = [
         ("full", lambda: ([np.concatenate([clouds[f"{row_of[s][0]}_xyz"][row_of[s][1], 0],
                                            clouds[f"{row_of[s][0]}_rgb"][row_of[s][1], 0]], -1)
@@ -167,6 +182,9 @@ def main() -> None:
             for tag in STAGE_TAGS:
                 key = f"{kind}{r}_{tag}"
                 plan.append((key, (lambda key=key: load_variant(key))))
+    if args.mesh_depth_dir:
+        for tag in STAGE_TAGS:
+            plan.append((f"mdepth{tag}", (lambda tag=tag: load_mesh_depth(tag))))
 
     parts = Path(args.parts_dir) if args.parts_dir else \
         Path(args.out).parent / "region_var_parts" / args.tag

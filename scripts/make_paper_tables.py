@@ -346,7 +346,11 @@ def table4() -> None:
              "contains 0. Note that C2 is significant only at high coverage and C5 is never "
              "significant for either model: point count per se is not the bottleneck. "
              "Rows under \\emph{degradation rate} and \\emph{selective risk} are levels "
-             "(in \\%), not differences; $^{\\dagger}$ marks a 95\\% CI that excludes 0.")
+             "(in \\%), not differences; $^{\\dagger}$ marks a 95\\% CI that excludes 0. "
+             "C2 and C3 compare clouds that differ in the sampling procedure as well as in "
+             "the depth source or the region; with the sampling procedure held fixed "
+             "(Table~\\ref{tab:depthsource}) the depth-source effect is not significant, so "
+             "C2 here is an upper bound.")
     tex = booktabs("Statistical significance of the main contrasts.", "tab:sig",
                    header, rows, "llccc", notes, font="\\footnotesize", full_width=True)
     write("table4_significance", tex, rows, header)
@@ -691,6 +695,47 @@ def table11() -> None:
     write("table11_region_variants", tex, rows, header)
 
 
+# --------------------------------------------------------------------------- #
+# Table 12  depth source（Batch-1 1.2）
+# --------------------------------------------------------------------------- #
+def table12() -> None:
+    paths = {t: TAB / f"region_variants_{t}.json" for t in ("v3b", "bpartial_a")}
+    if not all(p.exists() for p in paths.values()):
+        print("  [跳过 table12] 缺少 region_variants_*.json")
+        return
+    data = {t: read_json(p) for t, p in paths.items()}
+    stages = [("20", "20\\%"), ("40", "40\\%"), ("60", "60\\%"), ("80", "80\\%"),
+              ("final", "end")]
+    rows = []
+    for tag, lab in stages:
+        for t, name in (("v3b", "bp\\_v3b"), ("bpartial_a", "bpartial\\_a")):
+            s = data[t]["stages"].get(tag)
+            if s is None or "mdepth" not in s["r1"]:
+                continue
+            def cell(k: str) -> str:
+                v = s["contrasts"].get(k)
+                if v is None:
+                    return "--"
+                mark = "$^{\\dagger}$" if (v["ci95"][0] > 0 or v["ci95"][1] < 0) else ""
+                return f"{v['value']:+.2f} {ci(v['ci95'])}{mark}"
+            rows.append([lab, name, f"{s['r1']['stage']:.2f}", f"{s['r1']['mdepth']:.2f}",
+                         f"{s['r1']['scat']:.2f}", cell("mdepth - stage"), cell("mdepth - scat")])
+    header = ["Stage", "Model", "trajectory", "mesh depth", "scattered",
+              "mesh $-$ traj.", "mesh $-$ scat."]
+    notes = ("Same 2048-point budget throughout. \\emph{mesh depth} re-renders the mesh "
+             "along the \\emph{identical} camera rays (same poses, pixel grid and stride, "
+             "depth range, voxel accumulation and sampling), so \\emph{mesh $-$ traj.} "
+             "isolates the depth source: it is small and never significant, meaning the "
+             "earlier clean-control gap mostly reflected the sampling procedure rather than "
+             "sensor noise. \\emph{mesh $-$ scat.} remains clearly negative, so the layout "
+             "effect is not a noise artefact. Intervals are paired scene-cluster bootstrap "
+             "(B=2000); $^{\\dagger}$ marks an interval excluding zero.")
+    tex = booktabs("Depth source versus spatial layout, with the sampling procedure held fixed.",
+                   "tab:depthsource", header, rows, "llrrrrr", notes, font="\\footnotesize",
+                   full_width=True)
+    write("table12_depth_source", tex, rows, header)
+
+
 def main() -> None:
     print("生成主表：")
     table1()
@@ -704,6 +749,7 @@ def main() -> None:
     table9()
     table10()
     table11()
+    table12()
     write_combined_check()
     print(f"\n全部写入 {OUT}")
 

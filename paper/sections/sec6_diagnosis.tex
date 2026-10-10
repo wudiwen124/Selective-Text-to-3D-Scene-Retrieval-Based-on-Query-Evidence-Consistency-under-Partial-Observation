@@ -83,6 +83,34 @@ the trajectory's own penalty against a scattered control (2.7--4.8 points). The
 trajectory cloud is penalised because it is contiguous, and its own choice of
 region is, if anything, a good one.
 
+\subsection{A Matched Test of the Depth Source}
+The clean control used earlier matches the trajectory's observed \emph{region} (by
+voxel intersection with the mesh) but not its \emph{sampling procedure}: it
+re-samples mesh vertices inside those voxels, whereas the trajectory cloud is a
+per-ray back-projection of depth. The gap attributed to sensor noise above may
+therefore contain a sampling difference. To isolate the depth source we re-render
+the mesh depth along the \emph{identical} camera rays: same poses, same pixel
+grid and stride, same depth range, same voxel accumulation and the same sampling
+rule, with only the depth value taken from the mesh instead of the sensor
+(z-buffering the mesh vertices into each frame's depth image).
+
+With everything else held fixed, the depth-source effect is small and never
+significant: $+0.67$, $+1.53$, $-0.60$, $+2.29$ and $+1.33$ points across the five
+stages, every interval including zero, and the second student replicates this
+($+0.53$, $-0.20$, $+0.80$, $+2.14$, $+0.87$; no interval excludes zero)
+(Table~\ref{tab:depthsource}). Most of the
+5.7-point gap between the trajectory cloud and the earlier clean control is
+therefore attributable to how the points were sampled rather than to sensor or
+reconstruction error, and the high-coverage noise claim of the previous
+subsection should be read as an upper bound that does not survive matching the
+sampling procedure.
+
+What does survive is the layout effect: the mesh-depth cloud, which is noise-free
+and covers exactly the trajectory's rays, is still 1.8--4.1 points worse than the
+scattered control at the same budget (2.4--4.0 points for the second student),
+with every interval excluding zero in all ten (stage, student) cells. Spatial
+layout is therefore not an artefact of sensor noise.
+
 \textbf{Finding 1.} Partial observation degrades retrieval reliably: the
 partial-versus-full contrast is significant for both students and survives
 multiplicity correction. A \emph{clean} partial cloud of the same region shows
@@ -110,7 +138,9 @@ have opposite profiles: the region component is largest at 20\% coverage (2.8
 points) and shrinks to zero or reverses by 80\% ($-1.9$), while the noise
 component grows with coverage and peaks at 80\% (5.7 points), which is the only
 decomposition contrast that reaches significance for both students (C2 at
-80\%: $-5.73\,[-9.70,-1.60]$ and $-2.90\,[-5.96,-0.15]$).
+80\%: $-5.73\,[-9.70,-1.60]$ and $-2.90\,[-5.96,-0.15]$). The matched depth-source
+test below revises this reading: most of that gap is a sampling difference rather
+than sensor noise.
 
 We report the decomposition as \emph{descriptive}: at each individual stage the
 two components usually have intervals that include zero (C2 and C3 in
