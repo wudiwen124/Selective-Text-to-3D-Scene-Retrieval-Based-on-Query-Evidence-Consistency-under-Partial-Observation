@@ -138,9 +138,9 @@ def fig1_running_example(dump: dict, outdir: Path) -> None:
           f"{int(ranks_s[iss[pick]]) + 1}/{int(ranks_r[isr[pick]]) + 1}")
 
     panels = [("Full scene", "2048 pts · whole mesh", full, int(ranks_f[isf[pick]]), C["full"]),
-              ("Trajectory partial (stage 60%)", "2048 pts · 60% of mesh", part60,
+              ("Trajectory partial (stage 60%)", "2048 pts · contiguous", part60,
                int(ranks_s[iss[pick]]), C["stage"]),
-              ("Random region (60%)", "2048 pts · 60% of mesh", rand60,
+              ("Random subset (60%)", "2048 pts · scattered", rand60,
                int(ranks_r[isr[pick]]), C["rand"])]
     lo, hi = _cube_limits(full, part60, rand60)
     span = np.maximum(hi - lo, 1e-6)
@@ -230,7 +230,7 @@ def fig3_observation_curve(dump: dict, outdir: Path) -> None:
     gallery = np.array([str(s) for s in dump["gallery_scenes"]])
     fig, ax = plt.subplots(figsize=(3.45, 2.55))
     xs = np.arange(len(STAGES))
-    for cond, lab, col, marker in (("rand", "random region (same coverage)", C["rand"], "^"),
+    for cond, lab, col, marker in (("rand", "scattered subset (same coverage)", C["rand"], "^"),
                                    ("clean", "trajectory region, clean", C["clean"], "v"),
                                    ("stage", "trajectory partial (real)", C["stage"], "o")):
         ys, errs = [], []

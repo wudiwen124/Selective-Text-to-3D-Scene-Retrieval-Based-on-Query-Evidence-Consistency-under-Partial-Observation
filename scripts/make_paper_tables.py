@@ -192,7 +192,7 @@ def table2() -> None:
          f"{min(ckpt_per)}--{max(ckpt_per)} per scene"],
         ["manually adjudicated queries", "200", "stratified by $M$"],
         ["evaluation conditions", "4",
-         "full $|$ trajectory partial $|$ same-region clean $|$ same-coverage random region"],
+         "full $|$ trajectory partial $|$ same-region clean $|$ same-coverage scattered subset"],
         ["training scenes (gallery removed)", "444", "leak-free split (see Datasheet)"],
     ]
     header = ["Item", "Value", "Note"]
@@ -274,9 +274,9 @@ def table3() -> None:
 # Table 4  significance
 # --------------------------------------------------------------------------- #
 CLAIM_LABEL = {
-    "C1": "C1: trajectory vs. random region",
+    "C1": "C1: trajectory vs. scattered control",
     "C2": "C2: trajectory vs. clean points",
-    "C3": "C3: clean vs. random region",
+    "C3": "C3: clean vs. scattered control",
     "C4": "C4: partial vs. full scene",
     "C5": "C5: clean points vs. full scene",
     "退化率": "Degradation rate (full-correct $\\rightarrow$ wrong)",
@@ -478,7 +478,7 @@ def table7() -> None:
                        {r["claim"]: r for r in read_json(bonf_path)})
 
     keys = list(data[models[0][0]][0].keys())
-    primary = {("C1: trajectory vs. random region", "20\\%"),
+    primary = {("C1: trajectory vs. scattered control", "20\\%"),
                ("C4: partial vs. full scene", "20\\%"),
                ("C5: clean points vs. full scene", "60\\%")}
     rows = []
@@ -526,7 +526,7 @@ def table8() -> None:
     data = {t: read_json(p) for t, p in paths.items()}
     conds = [("full", "full"), ("stage20", "partial 20\\%"), ("stage60", "partial 60\\%"),
              ("stage80", "partial 80\\%"), ("clean60", "clean 60\\%"),
-             ("rand20", "random region 20\\%")]
+             ("rand20", "scattered 20\\%")]
     rows = []
     for key, lab in conds:
         for tag, name in (("v3b", "bp\\_v3b"), ("bpartial_a", "bpartial\\_a")):

@@ -19,8 +19,8 @@
     partial 80\% & bpartial\_a & 93.9 & 0.553 & 0.092 & 0.061 & 93.1 & 0.9210 & 0.9389 & 0.7686 & 10.5 \\
     clean 60\% & bp\_v3b & 91.3 & 0.669 & 0.158 & 0.087 & 87.3 & 0.8662 & 0.9127 & 0.7000 & 21.9 \\
     clean 60\% & bpartial\_a & 90.7 & 0.721 & 0.188 & 0.093 & 85.1 & 0.8463 & 0.9073 & 0.6872 & 27.7 \\
-    random region 20\% & bp\_v3b & 91.4 & 0.647 & 0.142 & 0.086 & 88.0 & 0.8752 & 0.9140 & 0.7033 & 18.4 \\
-    random region 20\% & bpartial\_a & 90.8 & 0.695 & 0.188 & 0.092 & 85.7 & 0.8494 & 0.9080 & 0.6888 & 26.7 \\
+    scattered 20\% & bp\_v3b & 91.4 & 0.647 & 0.142 & 0.086 & 88.0 & 0.8752 & 0.9140 & 0.7033 & 18.4 \\
+    scattered 20\% & bpartial\_a & 90.8 & 0.695 & 0.188 & 0.092 & 85.7 & 0.8494 & 0.9080 & 0.6888 & 26.7 \\
     \bottomrule
   \end{tabular}
   \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Selective risk with two references added: \emph{AURC rand.} is the risk of accepting in random order (identical to the error rate) and \emph{AURC ideal} is the risk of a ranking that puts every correct query first. \emph{Gap closed} is $(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm conf})/(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm ideal})$, so 0\% means the confidence signal is no better than random and 100\% means it is perfect. The confidence signal closes at most 29\% of the gap and as little as 2\%, which is the quantitative form of the claim that ranking quality, not merely the error rate, is the problem.}

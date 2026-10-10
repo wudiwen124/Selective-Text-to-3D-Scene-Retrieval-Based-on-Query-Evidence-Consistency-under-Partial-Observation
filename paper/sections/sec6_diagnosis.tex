@@ -13,12 +13,15 @@ coverage (C4: $-5.93\,[-9.14,-3.07]$ and $-3.87\,[-7.40,-0.27]$ for bp-v3b;
 $-5.87\,[-9.80,-2.13]$ and $-5.07\,[-8.73,-1.73]$ for bpartial-a).
 
 Second, and less expected, the trajectory cloud is consistently \emph{worse than
-a random region with the same coverage}, which is where an account based only on
+a scattered control with the same coverage}, which is where an account based only on
 "less information" predicts no difference: at 20\% and 40\% coverage, C1 is
 $-3.87\,[-6.60,-0.80]$ and $-3.47\,[-6.94,-0.40]$ for bp-v3b, and
 $-3.67\,[-7.00,-0.20]$ and $-4.67\,[-8.53,-1.20]$ for bpartial-a. Both clouds in
 this comparison contain exactly 2048 points and describe the same amount of the
-mesh; they differ only in \emph{which part of the room} they cover. All ten
+mesh; they differ in spatial layout, and not only in which part of the room the
+trajectory covered, because the control is a scene-wide scattered subset rather
+than a second contiguous region (\S\ref{sec:protocol}); the half-space condition
+below separates the two. All ten
 (stage, student) contrasts are negative, with no exception. It is the contrast most sensitive
 to how the test family is defined: under the three primary contrasts of
 \S\ref{sec:protocol} it is significant for bp-v3b at 20\% and for bpartial-a at
@@ -31,7 +34,7 @@ same region shows no detected deficit against the complete scene at 60\%
 coverage (C5: $-1.93\,[-4.60,0.60]$ and $-2.13\,[-4.60,0.40]$). The interval
 rules out any advantage for clean points but does not exclude a deficit of up to
 4.6 points, so we do not read it as equivalence; the claim rests on the
-dose--response below. The coverage-matched random region also matches the full
+dose--response below. The coverage-matched scattered control also matches the full
 scene across the whole range (8.6--9.9\% versus 10.7\%).
 
 A point-budget dose--response on complete scenes says the same thing from the
@@ -56,14 +59,14 @@ leaves the picture unchanged: partial minus full ranges from $-4.05$ to $-6.11$
 points across stages, and clean minus full is $-1.53$ points at 60\% coverage.
 
 \textbf{Finding 2.} Which part of the scene is observed matters at a fixed
-budget: the trajectory cloud is worse than a coverage-matched random region in
+budget: the trajectory cloud is worse than a coverage-matched scattered control in
 every contrast we measured (uncorrected intervals significant at 20\% and 40\%
 coverage), with per-model significance that depends on the width of the test
 family declared in \S\ref{sec:protocol}.
 
 \subsection{Decomposing the Cost: Noise versus Region}
 Fig.~\ref{fig:decomp} decomposes the gap between the trajectory cloud and the
-random region into a \emph{region} component (random minus clean, i.e. what is
+scattered control into a \emph{layout} component (scattered minus clean, i.e. what is
 lost because the observed region is biased rather than arbitrary) and a
 \emph{noise} component (clean minus trajectory, i.e. what is lost because the
 points came from a depth sensor rather than from the mesh). The two components
@@ -107,7 +110,7 @@ would have missed the early growth entirely.
   \centering
   \includegraphics[width=\columnwidth]{fig3_observation_curve}
   \caption{Trajectory partial observation is reliably worse than a
-  coverage-matched random region at 20\% and 40\% coverage, although both clouds
+  coverage-matched scattered control at 20\% and 40\% coverage, although both clouds
   contain exactly 2048 points and cover the same fraction of the mesh. R@1 for
   the four conditions across coverage stages, with paired scene-cluster
   bootstrap intervals (B=1000, scene as the resampling unit); the dashed line
@@ -118,9 +121,9 @@ would have missed the early growth entirely.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig4_decomposition}
-  \caption{The two costs of partial observation have opposite profiles: region
-  choice dominates at low coverage and sensor noise at high coverage. Region
-  cost is random minus clean, noise cost is clean minus trajectory; the asterisk
+  \caption{The two costs of partial observation have opposite profiles: spatial
+  layout dominates at low coverage and sensor noise at high coverage. Layout
+  cost is scattered minus clean, noise cost is clean minus trajectory; the asterisk
   marks the one component whose interval excludes zero for both students (80\%
   coverage).}
   \label{fig:decomp}

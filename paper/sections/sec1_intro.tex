@@ -16,8 +16,8 @@ shape is determined by where it has been and what the sensor could see. Fig.~\re
 shows why the distinction is not cosmetic. We take one query, one gallery, and
 one point budget of 2048 points, and present the same scene three ways: the full
 scene, the cloud the trajectory has accumulated by 60\% mesh coverage, and a
-random region of the same 60\% coverage. A model that answers the query
-correctly on the full scene (rank 1) and again on the random region (rank 1)
+random subset of the same 60\% coverage. A model that answers the query
+correctly on the full scene (rank 1) and again on the scattered control (rank 1)
 returns rank 128 for the trajectory-derived cloud. Same query, same budget, same
 scene: only the observation differs.
 
@@ -83,7 +83,7 @@ exposes the following results.
 Recall saturates early. Below the saturation point, \emph{which part} of the
 scene is observed matters: recall grows from 2.5\% at 9\% coverage to 5.4\% at
 35\% and then plateaus at 5.9--6.9\% for the rest of the trajectory, while the
-trajectory cloud loses 3.9 points of R@1 to a random region with the same
+trajectory cloud loses 3.9 points of R@1 to a scattered control with the same
 coverage and the same point budget ($-3.87\,[-6.60,-0.80]$ at 20\% coverage;
 intervals are uncorrected, see \S\ref{sec:protocol}). Sensor noise, by contrast,
 is the dominant cost only at high coverage
@@ -156,8 +156,11 @@ report as a negative finding together with three confound checks.
   \centering
   \includegraphics[width=\textwidth]{fig1_running_example}
   \caption{With the query and the point budget held fixed, only the observation
-  decides the outcome: the full scene and a coverage-matched random region
-  retrieve the correct scene at rank~1, whereas the trajectory-derived partial
-  cloud (60\% of mesh coverage, same 2048 points) ranks it 128th.}
+  decides the outcome: the full scene and a coverage-matched random
+  \emph{subset} retrieve the correct scene at rank~1, whereas the
+  trajectory-derived partial cloud ranks it 128th. The two partial panels carry
+  the same 2048 points and the same 60\% mesh coverage; they differ in spatial
+  layout, the trajectory cloud being one contiguous patch and the control a
+  scene-wide scattered subset.}
   \label{fig:running}
 \end{figure*}

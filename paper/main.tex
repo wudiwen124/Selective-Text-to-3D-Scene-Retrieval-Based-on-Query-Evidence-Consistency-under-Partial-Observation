@@ -48,10 +48,10 @@ and ask whether failures come from \emph{seeing less} or from \emph{seeing the
 wrong part}. The protocol fixes 150 scenes and 1500 audited queries, cuts each
 into five coverage stages along its real trajectory, and compares four
 conditions at a fixed 2048-point budget: full scene, trajectory cloud, same
-region cleaned, and coverage-matched random region. Random dropout is nearly
+region cleaned, and coverage-matched scattered control. Random dropout is nearly
 free, region loss is not: halving the budget changes R@1 by under a point,
 restricting the \emph{same} budget to a random half-space costs 2.7--4.1 points,
-and the trajectory cloud loses 3.9 points to a coverage-matched random region at
+and the trajectory cloud loses 3.9 points to a coverage-matched scattered control at
 20\% coverage ($-3.87\,[-6.60,-0.80]$; uncorrected interval, multiplicity
 reported separately). Recall saturates by 40\% coverage. Failures are
 severe and confident: 74--80\% of previously correct queries become wrong,
