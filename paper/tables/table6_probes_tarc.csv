@@ -8,6 +8,7 @@ Probe C: unit structure on annotation-matched candidates,AUROC,0.486--0.541,\tex
 "TARC pretest, repeat 4",$\Delta$AURC (static$\rightarrow$static+traj),+0.0035,"[-0.0019, +0.0101]"
 "TARC pretest, repeat 5",$\Delta$AURC (static$\rightarrow$static+traj),+0.0046,"[-0.0013, +0.0115]"
 "TARC pretest, second student \texttt{bpartial\_a}",$\Delta$AURC,+0.0112,"[+0.0009, +0.0204] (worse)"
-TARC pretest (saved artifact \texttt{tarc\_pretest\_bp\_v3b.json}),$\Delta$AURC,+0.0009,"[-0.0052, 0.0082] (CI crosses 0)"
+TARC pretest (saved artifact \texttt{tarc\_pretest\_bp\_v3b.json}),$\Delta$AURC,+0.0009,"[-0.0052, +0.0082] (CI crosses 0)"
+"TARC pretest, fine causal clock ($\Delta$=2, 6485 checkpoints)",$\Delta$AURC,+0.0087,"[+0.0032, +0.0160] (significantly worse)"
 Best single trajectory feature (saved artifact),flip rate AUC,0.584,still below static entropy (0.637)
 \textbf{Verdict},\textbf{paper shape},\textbf{B},\textbf{benchmark + failure analysis (method lines No-Go)}

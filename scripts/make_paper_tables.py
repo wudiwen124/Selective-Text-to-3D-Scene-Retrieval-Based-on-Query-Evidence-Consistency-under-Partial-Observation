@@ -47,7 +47,10 @@ def fmt(v: float, nd: int = 2) -> str:
 
 
 def ci(vals: list[float], nd: int = 2) -> str:
-    return f"[{vals[0]:.{nd}f}, {vals[1]:.{nd}f}]"
+    def one(v: float) -> str:
+        return f"{v:+.{nd}f}" if v >= 0 else f"{v:.{nd}f}"
+
+    return f"[{one(vals[0])}, {one(vals[1])}]"
 
 
 def write(name: str, tex: str, rows: list[list[str]], header: list[str]) -> None:
@@ -427,6 +430,12 @@ def table6() -> None:
     rows.append(["TARC pretest (saved artifact \\texttt{tarc\\_pretest\\_bp\\_v3b.json})",
                  "$\\Delta$AURC",
                  f"{da:+.4f}", ci(pretest["delta_ci95"], 4) + " (CI crosses 0)"])
+    fine_path = ROOT / "outputs" / "distill" / "tarc_pretest_bp_v3b_d2.json"
+    if fine_path.exists():   # Δ=2 细粒度复核（早期段连续曲线也来自这一份）
+        fine = read_json(fine_path)
+        rows.append(["TARC pretest, fine causal clock ($\\Delta$=2, 6485 checkpoints)",
+                     "$\\Delta$AURC", f"{fine['delta_aurc']:+.4f}",
+                     ci(fine["delta_ci95"], 4) + " (significantly worse)"])
     rows.append(["Best single trajectory feature (saved artifact)", "flip rate AUC",
                  fmt(auc["flip_rate"], 3),
                  f"still below static entropy ({fmt(auc['entropy'], 3)})"])
@@ -436,8 +445,10 @@ def table6() -> None:
     notes = ("Probe A/B/C follow the pre-registered criteria in the research plan; the TARC "
              "pretest uses the causal checkpoints ($\\Delta$=10 usable frames) as the online "
              "clock. $\\Delta$AURC is the change in area under the risk--coverage curve when "
-             "trajectory features are added to static features; every 95\\% CI crosses 0, so "
-             "the trajectory signal carries no incremental selective-prediction value. An "
+             "trajectory features are added to static features. No setting shows a gain: the "
+             "coarse clock's CI crosses 0, the fine clock's CI is significantly positive "
+             "(adding trajectory features hurts), and the best single feature remains a "
+             "\\emph{static} one (entropy). An "
              "earlier run that looked like a large gain ($\\Delta$AURC $=-0.1165$) used an "
              "oracle-only feature and is documented as a leakage case study.")
     tex = booktabs("Causal probes and the TARC pretest verdict.", "tab:probe",

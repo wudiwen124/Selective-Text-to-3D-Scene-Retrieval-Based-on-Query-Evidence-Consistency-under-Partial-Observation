@@ -312,20 +312,45 @@ def fig4_decomposition(stats: list[dict], outdir: Path) -> None:
 # --------------------------------------------------------------------------- #
 # Fig.5  continuous causal checkpoints
 # --------------------------------------------------------------------------- #
-def fig5_continuous(curve: list[dict], outdir: Path) -> None:
-    cov = np.array([c["mean_coverage"] for c in curve]) * 100
-    r1 = np.array([c["R@1"] for c in curve])
-    r5 = np.array([c["R@5"] for c in curve])
+def fig5_continuous(curve: list[dict], coarse: list[dict], outdir: Path) -> None:
+    """连续可见性曲线。主曲线用 Δ=2 检查点（覆盖 9%→85%），
+    虚线为 Δ=10 的旧曲线（24%→84%），两者在重叠区间互相印证。"""
+    def binned(cur: list[dict], width: float = 5.0):
+        """按覆盖率等宽分箱取均值：单个检查点的 R@1 标准误约 ±1.2pp，
+        直接连 140 个点会把采样噪声画成"波动"。"""
+        cov = np.array([c["mean_coverage"] for c in cur]) * 100
+        r1 = np.array([c["R@1"] for c in cur])
+        r5 = np.array([c["R@5"] for c in cur])
+        xs, y1, y5 = [], [], []
+        for lo in np.arange(width, 95.0, width):
+            m = (cov >= lo) & (cov < lo + width)
+            if not m.any():
+                continue
+            xs.append(cov[m].mean())
+            y1.append(r1[m].mean())
+            y5.append(r5[m].mean())
+        return np.array(xs), np.array(y1), np.array(y5)
+
+    cov, r1, r5 = binned(curve)
+    cov_c = np.array([c["mean_coverage"] for c in coarse]) * 100
+    r1_c = np.array([c["R@1"] for c in coarse])
     fig, ax = plt.subplots(figsize=(3.45, 2.55))
-    ax.plot(cov, r5, color=C["grey"], marker="s", markersize=2.2, linewidth=1.0,
-            label="R@5")
-    ax.plot(cov, r1, color=C["stage"], marker="o", markersize=2.4, linewidth=1.1,
-            label="R@1")
+    raw_cov = np.array([c["mean_coverage"] for c in curve]) * 100
+    ax.plot(raw_cov, [c["R@1"] for c in curve], color=C["stage"], linewidth=0.5,
+            alpha=0.35)
+    ax.plot(raw_cov, [c["R@5"] for c in curve], color=C["sky"], linewidth=0.5, alpha=0.35)
+    ax.plot(cov_c, r1_c, color=C["grey"], linestyle="--", linewidth=0.9, alpha=0.9,
+            label="R@1 ($\\Delta$=10, replication)")
+    ax.plot(cov, r5, color=C["sky"], marker="s", markersize=2.6, linewidth=1.1,
+            label="R@5 ($\\Delta$=2)")
+    ax.plot(cov, r1, color=C["stage"], marker="o", markersize=2.8, linewidth=1.2,
+            label="R@1 ($\\Delta$=2)")
     ax.set_xlabel("mean observed mesh coverage (%)")
     ax.set_ylabel("Text$\\rightarrow$Scene recall (%)")
-    ax.set_ylim(0, 30)
-    ax.legend(frameon=False, fontsize=6.8, loc="upper right",
-              title="28 causal checkpoints", title_fontsize=6.8)
+    ax.set_xlim(5, 90)
+    ax.set_ylim(0, 25)
+    ax.legend(frameon=False, fontsize=6.2, loc="upper left",
+              title=f"{len(curve)} checkpoints, 5%-coverage bins", title_fontsize=6.4)
     save(fig, "fig5_continuous_curve", outdir)
 
 
@@ -400,6 +425,8 @@ def main() -> None:
     ap.add_argument("--dump", default=str(ROOT / "outputs" / "distill" / "dump_v3b.npz"))
     ap.add_argument("--stats", default=str(ROOT / "outputs" / "tables" / "v3b_bootstrap_stats.json"))
     ap.add_argument("--pretest", default=str(ROOT / "outputs" / "distill" / "tarc_pretest_bp_v3b.json"))
+    ap.add_argument("--pretest-fine",
+                    default=str(ROOT / "outputs" / "distill" / "tarc_pretest_bp_v3b_d2.json"))
     ap.add_argument("--out-dir", default=str(ROOT / "paper" / "figures"))
     args = ap.parse_args()
 
@@ -408,12 +435,13 @@ def main() -> None:
     dump = dict(np.load(args.dump, allow_pickle=True))
     stats = json.loads(Path(args.stats).read_text(encoding="utf-8"))
     pretest = json.loads(Path(args.pretest).read_text(encoding="utf-8"))
+    pretest_fine = json.loads(Path(args.pretest_fine).read_text(encoding="utf-8"))
     print("生成主图：")
     fig1_running_example(dump, outdir)
     fig2_protocol(outdir)
     fig3_observation_curve(dump, outdir)
     fig4_decomposition(stats, outdir)
-    fig5_continuous(pretest["visibility_curve"], outdir)
+    fig5_continuous(pretest_fine["visibility_curve"], pretest["visibility_curve"], outdir)
     fig6_risk_coverage(dump, outdir)
     fig7_taxonomy(outdir)
     print(f"\n全部写入 {outdir}")

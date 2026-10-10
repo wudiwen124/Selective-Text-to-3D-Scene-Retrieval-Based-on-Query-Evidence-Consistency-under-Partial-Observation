@@ -13,7 +13,7 @@
 
 | # | 结论 | 关键数字（150-scene gallery，随机 R@1 = 0.67%） |
 | --- | --- | --- |
-| 1 | **"看得多少"不是瓶颈**：连续可见性曲线几乎平坦 | 覆盖率 24%→84%，R@1 仅 5.1→5.7；同点数随机区域 (8.6) ≈ 完整点云 (10.7) |
+| 1 | **覆盖率收益在前 ~40% 就吃完**：之后再多的覆盖几乎不涨 | 连续曲线（140 检查点，9%→85% 覆盖率）：R@1 2.5%（9%）→ 5.4%（35%）→ 5.9–6.5% 饱和（45–85%）；同点数随机区域 (8.6) ≈ 完整点云 (10.7) |
 | 2 | **"看的是哪一块"才是**：轨迹观测远差于同覆盖率的随机区域 | stage20 vs rand20: **−3.87 [−6.60, −0.80]**（scene-cluster bootstrap） |
 | 3 | **传感器噪声的代价在高覆盖才显现** | stage80 vs 同区域干净点: **−5.73 [−9.70, −1.60]** |
 | 4 | **退化是主要现象、但原始错误多来自标注缺口** | 完整能对的 query 有 **74–84%** 在部分观测下失手；错误中 **76%** 属"query 与标注粒度不一致" |
@@ -106,7 +106,7 @@ data/
 | --- | --- | --- |
 | 数据统计表 | `scripts/check_data.py`、`scripts/run_query_audit.py` | `outputs/tables/query_mapping_audit_public.csv` |
 | 观测曲线（4 条件 × stage） | `scripts/build_retrieval_dump.py` + `scripts/analyze_observation_curve.py` | `outputs/tables/*_observation_curve.csv` |
-| 连续可见性曲线（28 点） | `scripts/export_causal_checkpoints.py` + `scripts/tarc_causal_pretest.py` | `outputs/distill/tarc_pretest_*.json` |
+| 连续可见性曲线（140 点，Δ=2；Δ=10 版本作复现对照） | `scripts/export_causal_checkpoints.py --interval 2` + `scripts/tarc_causal_pretest.py` | `outputs/distill/tarc_pretest_bp_v3b_d2.json`、`outputs/distill/tarc_pretest_*.json` |
 | 主对照的显著性 | `scripts/ablation_stats_bootstrap.py` | `outputs/tables/*_bootstrap_stats.json` |
 | 错误 taxonomy | `scripts/error_taxonomy.py` | `outputs/tables/*_error_taxonomy.json` |
 | RQ2（长度受控回归） | `scripts/rq2_error_explained.py` | `outputs/tables/rq2_error_explained_*.json` |
