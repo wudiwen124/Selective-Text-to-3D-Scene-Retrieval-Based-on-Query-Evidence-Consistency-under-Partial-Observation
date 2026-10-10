@@ -10,15 +10,15 @@
     Variable block & $\Delta R^2_{\rm p}$ (v3b) & 95\% CI (v3b) & $\Delta R^2_{\rm p}$ (bpart.\_a) & 95\% CI (bpart.\_a) \\
     \midrule
     \textit{all queries} ($n$=7310, base error 94.0\%) &  &  &  &  \\
-    $\Delta R^2_{\rm p}$: L query length & +0.58 & [0.10, 3.33] & +0.31 & [0.09, 2.71] \\
-    $\Delta R^2_{\rm p}$: V visibility & +0.13 & [0.01, 1.20] & +0.07 & [0.01, 1.03] \\
-    $\Delta R^2_{\rm p}$: A ambiguity & +0.05 & [0.01, 0.79] & +0.12 & [0.01, 0.82] \\
-    ~~coverage coef.\ (visible block) & -0.050 & [-1.079, +1.040] & -0.372 & [-1.476, +0.584] \\
+    $\Delta R^2_{\rm p}$: L query length & +0.32 & [0.05, 2.72] & +0.17 & [0.06, 2.26] \\
+    $\Delta R^2_{\rm p}$: V visibility & +0.17 & [0.02, 1.04] & +0.02 & [0.01, 0.79] \\
+    $\Delta R^2_{\rm p}$: A ambiguity & +0.02 & [0.00, 0.73] & +0.28 & [0.03, 1.11] \\
+    ~~coverage coef.\ (visible block) & -0.223 & [-1.302, +0.843] & -0.173 & [-1.114, +0.782] \\
     \textit{object-groundable subset} ($n$=1765, base error 92.6\%) &  &  &  &  \\
-    $\Delta R^2_{\rm p}$: L query length & +6.74 & [2.85, 12.03] & +1.17 & [0.05, 5.66] \\
-    $\Delta R^2_{\rm p}$: V visibility & +0.23 & [0.03, 2.50] & +0.15 & [0.01, 1.96] \\
-    $\Delta R^2_{\rm p}$: A ambiguity & +1.82 & [0.35, 7.64] & +2.52 & [0.48, 7.60] \\
-    ~~coverage coef.\ (visible block) & -0.065 & [-1.777, +1.452] & +0.465 & [-0.882, +1.594] \\
+    $\Delta R^2_{\rm p}$: L query length & +5.85 & [1.86, 11.05] & +1.01 & [0.05, 5.69] \\
+    $\Delta R^2_{\rm p}$: V visibility & +0.40 & [0.04, 3.56] & +0.66 & [0.04, 2.64] \\
+    $\Delta R^2_{\rm p}$: A ambiguity & +1.47 & [0.27, 7.70] & +2.71 & [0.52, 7.75] \\
+    ~~coverage coef.\ (visible block) & -0.546 & [-2.225, +0.928] & +0.721 & [-0.478, +1.975] \\
     \bottomrule
   \end{tabular}
   \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Nested logistic regression on (query, stage) samples; scene-cluster bootstrap (B=300). $\Delta R^2_{\rm p}$ is the McFadden pseudo-$R^2$ increment. ``L'' = query length ($M$, words), ``V'' = visibility (designed and measured coverage), ``A'' = gallery ambiguity ($|C_{\mathrm{ann}}|$, train-frozen $D_{\mathrm{pct}}$). Block $\Delta R^2$ for V has a CI lower bound above 0 but is two orders of magnitude smaller than L, and its \emph{coefficients} are non-significant for both models; the ambiguity block has significant coefficients for both models.}

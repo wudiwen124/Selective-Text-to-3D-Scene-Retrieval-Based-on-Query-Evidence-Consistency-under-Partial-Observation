@@ -2,59 +2,59 @@
  "tag": "v3b",
  "stage": "final",
  "n_query_total": 1500,
- "n_correct": 99,
- "n_error": 1401,
- "R@1": 6.6,
- "median_conf_correct": 0.5677135586738586,
+ "n_correct": 97,
+ "n_error": 1403,
+ "R@1": 6.466666666666667,
+ "median_conf_correct": 0.5670225620269775,
  "usable_share": 24.466666666666665,
  "taxonomy": [
   {
    "category": "L1 not_groundable（query 与标注粒度不一致）",
    "n": 1064,
    "pct_of_all": 70.93333333333334,
-   "pct_of_errors": 75.94575303354746
+   "pct_of_errors": 75.83749109052032
   },
   {
    "category": "L1a └ 其中含 near-miss 用词",
-   "n": 633,
-   "pct_of_all": 42.2,
-   "pct_of_errors": 45.18201284796574
+   "n": 636,
+   "pct_of_all": 42.4,
+   "pct_of_errors": 45.331432644333574
   },
   {
    "category": "L2 annotation_ambig（预测也在 C_ann 内）",
    "n": 43,
    "pct_of_all": 2.8666666666666667,
-   "pct_of_errors": 3.069236259814418
+   "pct_of_errors": 3.0648610121168924
   },
   {
    "category": "L3 observation_induced（完整能对·此处错）",
-   "n": 31,
-   "pct_of_all": 2.066666666666667,
-   "pct_of_errors": 2.212705210563883
+   "n": 29,
+   "pct_of_all": 1.9333333333333333,
+   "pct_of_errors": 2.066999287241625
   },
   {
    "category": "L3a └ noise_driven（clean 能对）",
    "n": 15,
    "pct_of_all": 1.0,
-   "pct_of_errors": 1.0706638115631693
+   "pct_of_errors": 1.0691375623663577
   },
   {
-   "category": "L3b └ region_driven（rand 能对）",
-   "n": 19,
-   "pct_of_all": 1.2666666666666666,
-   "pct_of_errors": 1.3561741613133476
+   "category": "L3b └ region_driven（同覆盖率连续对照能对）",
+   "n": 20,
+   "pct_of_all": 1.3333333333333333,
+   "pct_of_errors": 1.4255167498218104
   },
   {
    "category": "L4 genuine_retrieval（良构但完整也错）",
-   "n": 306,
-   "pct_of_all": 20.4,
-   "pct_of_errors": 21.841541755888652
+   "n": 310,
+   "pct_of_all": 20.666666666666668,
+   "pct_of_errors": 22.095509622238062
   },
   {
    "category": "overlay confident_error（错但比正确样本更自信）",
-   "n": 521,
-   "pct_of_all": 34.733333333333334,
-   "pct_of_errors": 37.18772305496074
+   "n": 499,
+   "pct_of_all": 33.266666666666666,
+   "pct_of_errors": 35.56664290805417
   }
  ]
 }

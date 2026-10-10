@@ -80,7 +80,8 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=20261010)
     args = ap.parse_args()
     dump = Path(args.dump) if args.dump else (
-        ROOT / "outputs" / "distill" / ("dump_v3b.npz" if args.tag == "v3b" else "dump_bpa.npz"))
+        ROOT / "outputs" / "distill" /
+        ("dump_unified_v3b.npz" if args.tag == "v3b" else "dump_unified_bpartial_a.npz"))
 
     rows = load_samples(dump, OUT / "query_mapping_audit.csv",
                         ROOT / "outputs" / "partial" / "main",

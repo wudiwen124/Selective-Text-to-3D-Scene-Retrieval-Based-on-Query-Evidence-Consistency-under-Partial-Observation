@@ -7,35 +7,37 @@ with scene-cluster bootstrap intervals, and Table~\ref{tab:sig} reports the
 paired contrasts for both student encoders. Three observations follow.
 
 First, partial observation substantially and reliably degrades retrieval.
-Trajectory partial R@1 ranges over 4.7--6.8\% against 10.7\% for the full scene,
-and both students lose significantly against the full scene at 20\% and 60\%
-coverage (C4: $-5.93\,[-9.14,-3.07]$ and $-3.87\,[-7.40,-0.27]$ for bp-v3b;
-$-5.87\,[-9.80,-2.13]$ and $-5.07\,[-8.73,-1.73]$ for bpartial-a).
+Trajectory partial R@1 ranges over 4.7--7.5\% against 10.7--11.4\% for the full
+scene, and both students lose significantly against the full scene at 20\%
+coverage, which is the pre-registered low-coverage contrast (C4:
+$-6.07\,[-9.20,-3.40]$ for bp-v3b and $-5.73\,[-9.67,-2.00]$ for bpartial-a). At
+60\% coverage the loss is significant for bpartial-a and sits at the boundary for
+bp-v3b ($-5.40\,[-9.00,-2.13]$ and $-3.27\,[-6.93,+0.47]$).
 
 Second, and less expected, the trajectory cloud is consistently \emph{worse than
 a scattered control with the same coverage}, which is where an account based only on
 "less information" predicts no difference: at 20\% and 40\% coverage, C1 is
-$-3.87\,[-6.60,-0.80]$ and $-3.47\,[-6.94,-0.40]$ for bp-v3b, and
-$-3.67\,[-7.00,-0.20]$ and $-4.67\,[-8.53,-1.20]$ for bpartial-a. Both clouds in
+$-5.55\,[-8.23,-3.00]$ and $-4.81\,[-7.85,-2.00]$ for bp-v3b, and
+$-4.19\,[-7.55,-1.00]$ and $-4.79\,[-8.11,-1.97]$ for bpartial-a. Both clouds in
 this comparison contain exactly 2048 points and describe the same amount of the
 mesh; they differ in spatial layout, and not only in which part of the room the
 trajectory covered, because the control is a scene-wide scattered subset rather
 than a second contiguous region (\S\ref{sec:protocol}); the half-space condition
 below separates the two. All ten
-(stage, student) contrasts are negative, with no exception. It is the contrast most sensitive
-to how the test family is defined: under the three primary contrasts of
-\S\ref{sec:protocol} it is significant for bp-v3b at 20\% and for bpartial-a at
-40\%, while under the conservative fourteen-contrast window only the bpartial-a
-instance survives. We report it as a per-model effect at different stages rather
-than as a stage-independent one.
+(stage, student) contrasts are negative, with no exception. It is the contrast
+most sensitive to how the test family is defined: under the conservative
+fourteen-contrast Bonferroni window three cells survive for bp-v3b (20\%, 40\%,
+80\%) and three for bpartial-a (40\%, 60\%, end), but never the same cell for both
+students, so we report it as a per-model effect at different stages rather than as
+a stage-independent one.
 
 Third, the number of points is not the bottleneck. A clean partial cloud of the
 same region shows no detected deficit against the complete scene at 60\%
-coverage (C5: $-1.93\,[-4.60,0.60]$ and $-2.13\,[-4.60,0.40]$). The interval
+coverage (C5: $-1.40\,[-4.00,1.07]$ and $-2.07\,[-4.80,0.33]$). The interval
 rules out any advantage for clean points but does not exclude a deficit of up to
-4.6 points, so we do not read it as equivalence; the claim rests on the
+4.0 points, so we do not read it as equivalence; the claim rests on the
 dose--response below. The coverage-matched scattered control also matches the full
-scene across the whole range (8.6--9.9\% versus 10.7\%).
+scene at every stage (9.9--11.3\% versus 10.7--11.4\%).
 
 A point-budget dose--response on complete scenes says the same thing from the
 other direction (one evaluation per setting, so descriptive; this ablation run
@@ -137,25 +139,24 @@ the trajectory's particular region is therefore not what separates it from a
 spread observation.
 
 \subsection{Decomposing the Cost: Noise versus Region}
-Fig.~\ref{fig:decomp} decomposes the gap between the trajectory cloud and the
-scattered control into a \emph{layout} component (scattered minus clean, i.e. what is
-lost because the observed region is biased rather than arbitrary) and a
-\emph{noise} component (clean minus trajectory, i.e. what is lost because the
-points came from a depth sensor rather than from the mesh). The two components
-have opposite profiles: the region component is largest at 20\% coverage (2.8
-points) and shrinks to zero or reverses by 80\% ($-1.9$), while the noise
-component grows with coverage and peaks at 80\% (5.7 points), which is the only
-decomposition contrast that reaches significance for both students (C2 at
-80\%: $-5.73\,[-9.70,-1.60]$ and $-2.90\,[-5.96,-0.15]$). The matched depth-source
-test below revises this reading: most of that gap is a sampling difference rather
-than sensor noise.
-
-We report the decomposition as \emph{descriptive}: at each individual stage the
-two components usually have intervals that include zero (C2 and C3 in
-Table~\ref{tab:sig}), and only their combination, C1, is significant in the
-low-coverage regime. The consistent sign pattern across stages and across both
-students (region-biased early, noise-dominated late) is what we claim, not
-the significance of each individual component.
+Fig.~\ref{fig:decomp} keeps the \emph{superseded} decomposition, computed with the
+unmatched controls of the earlier run, as a case study rather than as evidence: a
+\emph{layout} component (random region minus same-region clean points) and a
+\emph{noise} component (same-region clean minus trajectory). On those controls the
+two components have opposite profiles—the region component is largest at 20\%
+coverage (2.8 points) and reverses by 80\% ($-1.9$), while the noise component
+grows with coverage and peaks at 80\% (5.7 points)—and the reading we took from it
+was that sensor noise dominates late. The matched controls of this paper do not
+support that reading. With the sampling procedure held fixed the depth source
+never has a significant effect (Table~\ref{tab:depthsource}), and with coverage
+matched the scattered control matches the full scene, so the noise component
+largely disappears: what remains at every stage is that a \emph{localised}
+observation loses 1--6 points to a spread one (C1 and Table~\ref{tab:regionvar}),
+while the noise component (C2) is significant only at 80\% coverage for bp-v3b
+($-5.57\,[-9.31,-1.90]$) and at 60--80\% for bpartial-a
+($-3.33\,[-6.27,-0.27]$ and $-4.20\,[-7.86,-0.84]$). We keep the figure to show
+what an unmatched control does to a decomposition, and we rest the paper's claim
+on the matched contrasts instead.
 
 \subsection{The Continuous Curve Saturates Early}
 The five stages are sparse, and their coverage values are oracle time points. We
@@ -183,10 +184,11 @@ would have missed the early growth entirely.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig3_observation_curve}
-  \caption{Trajectory partial observation is reliably worse than a
-  coverage-matched scattered control at 20\% and 40\% coverage, although both clouds
-  contain exactly 2048 points and cover the same fraction of the mesh. R@1 for
-  the four conditions across coverage stages, with paired scene-cluster
+  \caption{Trajectory partial observation is worse than a coverage-matched
+  scattered control at every stage for the second student and at four of the five
+  stages for the primary student (60\% coverage sits on the boundary), although
+  both clouds contain exactly 2048 points and cover the same fraction of the mesh.
+  R@1 for the four conditions across coverage stages, with paired scene-cluster
   bootstrap intervals (B=1000, scene as the resampling unit); the dashed line
   and shaded band give the full-scene level and its interval.}
   \label{fig:curve}
@@ -195,13 +197,14 @@ would have missed the early growth entirely.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig4_decomposition}
-  \caption{Decomposition using the \emph{unmatched} controls. Layout cost is
-  scattered minus clean and noise cost is clean minus trajectory; the asterisk marks
-  the one component whose interval excludes zero for both students (80\% coverage).
-  This figure is what the unmatched controls suggest; the matched depth-source test
-  of \S\ref{sec:diagnosis1} shows that the noise component does not survive holding
-  the sampling procedure fixed, and the figure is therefore illustrative of how an
-  unmatched control can mislead rather than part of the paper's evidence.}
+  \caption{The superseded decomposition, kept as a case study in how an unmatched
+  control misleads. Layout cost is random region minus clean and noise cost is
+  clean minus trajectory, both on the pre-B0 controls that matched neither the
+  spatial layout nor the sampling procedure. On these controls the noise component
+  peaks at 5.7 points at 80\% coverage, which is what led the earlier draft to
+  attribute the late-stage loss to sensor noise. Holding the sampling procedure
+  fixed removes the effect (Table~\ref{tab:depthsource}), so the figure is
+  illustrative and not part of this paper's evidence.}
   \label{fig:decomp}
 \end{figure}
 

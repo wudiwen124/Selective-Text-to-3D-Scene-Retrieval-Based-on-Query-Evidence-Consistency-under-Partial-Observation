@@ -30,6 +30,7 @@ venv/
 /outputs/figures/*
 /outputs/partial/*
 /outputs/distill/region_var_parts/
+/outputs/distill/pred_parts/
 /outputs/roma_repro/
 !/outputs/logs/.gitkeep
 !/outputs/figures/.gitkeep

@@ -102,15 +102,15 @@ random dropout}.
 
 Partial observation does not merely lower the mean: it breaks decisions the
 model had already made correctly. Among queries answered correctly on the full
-scene, 74--80\% become wrong under partial observation, and the model is most
+scene, 76--84\% become wrong under partial observation, and the model is most
 confident exactly where it is wrong (selective risk at 50\% coverage rises from
-86.5\% to 95.3\%).
+86.0\% to 94.5\%).
 
-The residual errors are mostly not about the observation at all. 70.8\% of
+The residual errors are mostly not about the observation at all. 70.5\% of
 queries mention at least one object that is absent from ScanNet's annotation,
-against 2.1\% of errors that are observation-induced; after controlling for
-query length, gallery ambiguity explains 1.82\% of the pseudo-$R^2$ with
-significant coefficients, whereas measured visibility explains 0.23\% with
+against 1.9--2.1\% of errors that are observation-induced; after controlling for
+query length, gallery ambiguity explains 1.47\% of the pseudo-$R^2$ with
+significant coefficients, whereas measured visibility explains 0.40\% with
 non-significant coefficients.
 
 Finally, reliability signals that look promising do not survive. Object-level

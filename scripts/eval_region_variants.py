@@ -72,6 +72,12 @@ def main() -> None:
     ap.add_argument("--max-conditions", type=int, default=8)
     ap.add_argument("--shard", type=int, default=0, help="分片编号（多进程并行用）")
     ap.add_argument("--nshards", type=int, default=1, help="分片总数")
+    ap.add_argument("--only", default=None,
+                    help="只算这些条件（逗号分隔，例如 full,stage20,stage40）；"
+                         "用于在已有 parts 之外补算少量条件")
+    ap.add_argument("--with-pred", action="store_true",
+                    help="额外保存逐 query 的 top-1 gallery 下标 pred_<cond>"
+                         "（taxonomy 的 L2 需要它）")
     args = ap.parse_args()
 
     device = torch.device(args.device if torch.cuda.is_available() else "cpu")
@@ -208,6 +214,13 @@ def main() -> None:
         Path(args.out).parent / "region_var_parts" / args.tag
     parts.mkdir(parents=True, exist_ok=True)
     todo = [(nm, fn) for nm, fn in plan if not (parts / f"{nm}.npz").exists()]
+    if args.only:
+        want = [w.strip() for w in args.only.split(",") if w.strip()]
+        known = {nm for nm, _ in plan}
+        missing = [w for w in want if w not in known]
+        if missing:
+            raise SystemExit(f"--only 里有未知条件：{missing}")
+        todo = [(nm, fn) for nm, fn in plan if nm in want]
     if args.nshards > 1:
         todo = [x for i, x in enumerate(todo) if i % args.nshards == args.shard]
     print(f"条件总数 {len(plan)}，待算 {len(todo)}", flush=True)
@@ -232,14 +245,25 @@ def main() -> None:
                 top1[gci] = float(col[order[0]])
         keep = np.sort(np.array([gi * CAPTIONS_PER_SCENE + q for gi in sel
                                  for q in range(CAPTIONS_PER_SCENE)]))
+        extra = {}
+        if args.with_pred:
+            # 逐 query 的 top-1 gallery 下标（sel 里的行号 → 全局 gallery 下标）
+            pred = np.zeros(n * CAPTIONS_PER_SCENE, np.int32)
+            for li, gi in enumerate(sel):
+                for q in range(CAPTIONS_PER_SCENE):
+                    ci = li * CAPTIONS_PER_SCENE + q
+                    gci = gi * CAPTIONS_PER_SCENE + q
+                    pred[gci] = sel[int(np.argmax(sims[:, ci]))]
+            extra["pred"] = pred[keep]
         np.savez_compressed(parts / f"{name}.npz", ranks=ranks[keep], queries=keep,
-                            top1=top1[keep], n_gallery=np.int32(len(sel)))
+                            top1=top1[keep], n_gallery=np.int32(len(sel)), **extra)
         print(f"  {name:14s} gallery={len(sel):3d} "
               f"R@1={100 * float((ranks[keep] < 1).mean()):.2f}", flush=True)
         del items
 
     done = {p.stem for p in parts.glob("*.npz")}
-    names_all = [nm for nm, _ in plan]
+    # --only 时只汇总被点名的条件（否则会等齐 66 个条件才落盘）
+    names_all = [nm for nm, _ in plan if not args.only or nm in want]
     if set(names_all) <= done:
         payload: dict[str, np.ndarray] = {"gallery_scenes": np.array(gallery, dtype=object)}
         summary = {}
@@ -248,6 +272,8 @@ def main() -> None:
             payload[f"ranks_{nm}"] = p["ranks"]
             payload[f"queries_{nm}"] = p["queries"]
             payload[f"top1_{nm}"] = p["top1"]
+            if "pred" in p:
+                payload[f"pred_{nm}"] = p["pred"]
             summary[nm] = {"n_gallery": int(p["n_gallery"]), "n_query": int(p["queries"].size),
                            "R@1": 100 * float((p["ranks"] < 1).mean()),
                            "R@5": 100 * float((p["ranks"] < 5).mean())}

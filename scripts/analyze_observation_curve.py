@@ -18,18 +18,32 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from t3sr.conditions import confs, draw_keys, hits, stage_key  # noqa: E402
+
 CAPTIONS_PER_SCENE = 10
-COND_ORDER = ["full",
-              "stage20", "clean20", "rand20",
-              "stage40", "clean40", "rand40",
-              "stage60", "clean60", "rand60",
-              "stage80", "clean80", "rand80",
-              "final", "cleanfinal", "randfinal"]
+
+
+def condition_plan(d) -> list[tuple[str, object]]:
+    """(落盘名, dump 条件)。散点/连续对照按 5 抽取均值；旧 dump 的 rand 自动回退。"""
+    plan: list[tuple[str, object]] = [("full", "full")]
+    for st in ("20", "40", "60", "80", "final"):
+        plan.append((f"stage{st}", stage_key(d, st)))
+        if f"ranks_clean{st}" in d:
+            plan.append((f"clean{st}", f"clean{st}"))
+        scat = draw_keys(d, "scat", st)
+        if scat:
+            plan.append((f"scat{st}", scat))
+        contig = draw_keys(d, "contig", st)
+        if contig:
+            plan.append((f"contig{st}", contig))
+    return plan
 
 
 def load_dump(path: Path) -> dict[str, np.ndarray]:
@@ -60,17 +74,31 @@ def main() -> None:
 
     d = load_dump(Path(args.dump))
     gallery = [str(s) for s in d["gallery_scenes"]]
-    conds = [c for c in COND_ORDER if f"ranks_{c}" in d]
+    plan = condition_plan(d)
+
+    def metrics(cond) -> dict:
+        """R@K 与中位名次；多抽次条件按抽次取均值（名次不能平均，故先取均值再取中位）。"""
+        keys = [cond] if isinstance(cond, str) else list(cond)
+        qids = np.asarray(d[f"queries_{keys[0]}"], dtype=int)
+        stack = []
+        for k in keys:
+            r = np.asarray(d[f"ranks_{k}"], dtype=float)
+            q = np.asarray(d[f"queries_{k}"], dtype=int)
+            if not np.array_equal(q, qids):
+                pos = {int(x): i for i, x in enumerate(q)}
+                r = r[[pos[int(x)] for x in qids]]
+            stack.append(r)
+        R = np.stack(stack)
+        return {"n_query": int(len(qids)),
+                "R@1": 100 * float((R < 1).mean()),
+                "R@5": 100 * float((R < 5).mean()),
+                "R@10": 100 * float((R < 10).mean()),
+                "median_rank": float(np.median(R.mean(0)) + 1)}
 
     # ---------- 1. 曲线 ----------
     rows = []
-    for c in conds:
-        r = d[f"ranks_{c}"]
-        rows.append({"condition": c, "n_query": len(r),
-                     "R@1": 100 * float((r < 1).mean()),
-                     "R@5": 100 * float((r < 5).mean()),
-                     "R@10": 100 * float((r < 10).mean()),
-                     "median_rank": float(np.median(r) + 1)})
+    for name, cond in plan:
+        rows.append({"condition": name, **metrics(cond)})
     prefix = f"{args.tag}_" if args.tag else ""
     out_curve = Path(args.out_dir) / f"{prefix}observation_curve.csv"
     out_curve.parent.mkdir(parents=True, exist_ok=True)
@@ -85,12 +113,18 @@ def main() -> None:
 
     # ---------- 2. 条件风险 ----------
     risk_rows = []
-    for c in conds:
-        err = (d[f"ranks_{c}"] >= 1).astype(float)
-        for name, conf in (("top1_sim", d[f"top1_{c}"]),
-                           ("margin", d[f"margin_{c}"]),
-                           ("neg_entropy", -d[f"entropy_{c}"])):
-            risk_rows.append({"condition": c, "confidence": name,
+    for name, cond in plan:
+        err = 1.0 - hits(d, cond)                 # 多抽次取命中率均值
+        confs_all = [("top1_sim", confs(d, cond))]
+        keys = [cond] if isinstance(cond, str) else list(cond)
+        if all(f"margin_{k}" in d for k in keys):
+            confs_all.append(("margin", np.mean(
+                [np.asarray(d[f"margin_{k}"], float) for k in keys], axis=0)))
+        if all(f"entropy_{k}" in d for k in keys):
+            confs_all.append(("neg_entropy", -np.mean(
+                [np.asarray(d[f"entropy_{k}"], float) for k in keys], axis=0)))
+        for cname, conf in confs_all:
+            risk_rows.append({"condition": name, "confidence": cname,
                               "Risk@50": 100 * risk_at(err, conf, 0.5),
                               "Risk@70": 100 * risk_at(err, conf, 0.7),
                               "AURC": 100 * aurc(err, conf)})
@@ -107,12 +141,10 @@ def main() -> None:
 
     # ---------- 3. error-first audit ----------
     ref = "full"
-    sel_conds = [c for c in ("stage20", "stage40", "stage60", "stage80", "final") if
-                 f"ranks_{c}" in d]
     q_ref = d[f"queries_{ref}"]
     err_ref = (d[f"ranks_{ref}"] >= 1)
     audit_rows = []
-    for c in sel_conds:
+    for nm, c in [(n, c) for n, c in plan if n.startswith("stage")]:
         q = d[f"queries_{c}"]
         idx = {int(x): i for i, x in enumerate(q)}
         common = [int(x) for x in q_ref if int(x) in idx]
@@ -121,7 +153,7 @@ def main() -> None:
         e_now = np.array([d[f"ranks_{c}"][idx[x]] >= 1 for x in common])
         degraded = (~e_ref) & e_now          # 完整能对、部分观测错
         survived = (~e_ref) & (~e_now)
-        audit_rows.append({"condition": c, "n_common": len(common),
+        audit_rows.append({"condition": nm, "n_common": len(common),
                            "full_correct": int((~e_ref).sum()),
                            "degraded_failures": int(degraded.sum()),
                            "degradation_rate_pct": 100 * float(degraded.sum()) / max((~e_ref).sum(), 1),
@@ -157,7 +189,7 @@ def main() -> None:
                 caps_by_scene[data[i]["scene_id"]] = [x["description"] for x in
                                                       data[i:i + CAPTIONS_PER_SCENE]]
         joined = []
-        for c in sel_conds:
+        for nm, c in [(n, c) for n, c in plan if n.startswith("stage")]:
             q = d[f"queries_{c}"]
             ranks = d[f"ranks_{c}"]
             for pos, qi in enumerate(q):
@@ -167,7 +199,7 @@ def main() -> None:
                 m = meta.get((scene, desc[:80]))
                 if m is None:
                     continue
-                joined.append({"condition": c, "scene_id": scene, "query_pos": int(qi),
+                joined.append({"condition": nm, "scene_id": scene, "query_pos": int(qi),
                                "correct": int(ranks[pos] < 1), "M": m["M"],
                                "C_ann": m["candidate_count_20"], "D_abs": m["D_abs_20"],
                                "usable": m["all_mapped_units_present_in_gt"]})

@@ -30,9 +30,23 @@ except Exception:
     pass
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from t3sr.conditions import confs, draw_keys, hits, stage_key  # noqa: E402
+
 OUT = ROOT / "outputs" / "tables"
-CONDS = ["full", "stage20", "stage40", "stage60", "stage80", "final",
-         "clean20", "clean60", "rand20", "rand60"]
+
+
+def reliability_conditions(d) -> list[tuple[str, object]]:
+    """(落盘名, dump 条件)。散点对照 5 抽取均值，因此用键列表表示。"""
+    conds: list[tuple[str, object]] = [("full", "full")]
+    for st in ("20", "40", "60", "80", "final"):
+        conds.append((f"stage{st}", stage_key(d, st)))
+    for st in ("20", "60"):
+        conds.append((f"clean{st}", f"clean{st}"))
+        keys = draw_keys(d, "scat", st)
+        if keys:
+            conds.append((f"scat{st}", keys))
+    return conds
 
 
 def aurc(err: np.ndarray, conf: np.ndarray) -> float:
@@ -80,19 +94,19 @@ def risk_at(err: np.ndarray, conf: np.ndarray, frac: float) -> float:
 
 def main() -> None:
     rows = []
-    for tag, dumpname in (("v3b", "dump_v3b.npz"), ("bpartial_a", "dump_bpa.npz")):
+    for tag, dumpname in (("v3b", "dump_unified_v3b.npz"),
+                          ("bpartial_a", "dump_unified_bpartial_a.npz")):
         d = np.load(ROOT / "outputs" / "distill" / dumpname, allow_pickle=True)
+        conds = reliability_conditions(d)
         res = {}
-        for cond in CONDS:
-            if f"ranks_{cond}" not in d:
-                continue
-            r = np.asarray(d[f"ranks_{cond}"], float)
-            conf = np.asarray(d[f"top1_{cond}"], float)
-            err = (r >= 1).astype(float)
+        for label, cond in conds:
+            # 多抽次条件取"多数抽次命中"作为二值对错（AUROC/AURC 需要二值标签）
+            err = (hits(d, cond) < 0.5).astype(float)
+            conf = confs(d, cond)
             correct = 1 - err
             a_c, a_rand, a_or = aurc(err, conf), float(err.mean()), aurc_oracle(err)
             gap = (a_rand - a_c) / (a_rand - a_or) if a_rand > a_or else float("nan")
-            res[cond] = {
+            res[label] = {
                 "n_query": int(len(err)), "error_rate": a_rand,
                 "auroc": auroc(conf, correct), "auprc": auprc(conf, correct),
                 "auprc_baseline": float(correct.mean()),
@@ -100,9 +114,9 @@ def main() -> None:
                 "aurc_conf": a_c, "aurc_random": a_rand, "aurc_oracle": a_or,
                 "gap_closed": float(gap),
             }
-            rows.append([tag, cond, int(len(err)), f"{a_rand:.4f}", f"{res[cond]['auroc']:.4f}",
-                         f"{res[cond]['auprc']:.4f}", f"{res[cond]['auprc_baseline']:.4f}",
-                         f"{res[cond]['risk@50']:.4f}", f"{res[cond]['risk@70']:.4f}",
+            rows.append([tag, label, int(len(err)), f"{a_rand:.4f}", f"{res[label]['auroc']:.4f}",
+                         f"{res[label]['auprc']:.4f}", f"{res[label]['auprc_baseline']:.4f}",
+                         f"{res[label]['risk@50']:.4f}", f"{res[label]['risk@70']:.4f}",
                          f"{a_c:.4f}", f"{a_rand:.4f}", f"{a_or:.4f}", f"{gap:.3f}"])
         (OUT / f"reliability_references_{tag}.json").write_text(
             json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")

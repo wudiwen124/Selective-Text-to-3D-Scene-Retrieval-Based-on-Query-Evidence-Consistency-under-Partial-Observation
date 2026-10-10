@@ -78,17 +78,24 @@ def gallery_split_map() -> dict[str, str]:
     return out
 
 
-def r1_ci(ranks: np.ndarray, scenes: np.ndarray, n_boot: int = 500, seed: int = 0):
-    """scene-cluster bootstrap 的 R@1 点估计与 95% CI（单位：%）。"""
+def r1_ci(ranks: np.ndarray, scenes: np.ndarray, n_boot: int = 500, seed: int = 0,
+          correct: np.ndarray | None = None):
+    """scene-cluster bootstrap 的 R@1 点估计与 95% CI（单位：%）。
+
+    ``correct`` 给定时按它当命中指示（多抽次条件用逐 query 命中率均值，>0.5 记为命中）。
+    """
+    if correct is None:
+        correct = (np.asarray(ranks) < 1).astype(float)
+    correct = np.asarray(correct, dtype=float)
     uniq = np.unique(scenes)
     rng = np.random.default_rng(seed)
-    point = 100.0 * float((ranks < 1).mean())
+    point = 100.0 * float(correct.mean())
     groups = [np.flatnonzero(scenes == s) for s in uniq]
     boot = []
     for _ in range(n_boot):
         pick = rng.integers(0, len(uniq), len(uniq))
         idx = np.concatenate([groups[i] for i in pick])
-        boot.append(100.0 * float((ranks[idx] < 1).mean()))
+        boot.append(100.0 * float(correct[idx].mean()))
     lo, hi = np.percentile(boot, [2.5, 97.5])
     return point, float(lo), float(hi)
 
@@ -104,11 +111,13 @@ def _cube_limits(*clouds) -> tuple[np.ndarray, np.ndarray]:
 
 
 def fig1_running_example(dump: dict, outdir: Path) -> None:
-    """挑"最戏剧化"的 query：完整必对、随机区域仍对，轨迹观测却排到最远。"""
+    """挑"最戏剧化"的 query：完整必对、同覆盖率散点对照仍对，轨迹观测却排到最远。"""
     gallery = [str(s) for s in dump["gallery_scenes"]]
     ranks_f, qf = dump["ranks_full"], dump["queries_full"]
     ranks_s, qs = dump["ranks_stage60"], dump["queries_stage60"]
-    ranks_r, qr = dump["ranks_rand60"], dump["queries_rand60"]
+    # 统一 dump 里同覆盖率对照是 scat（每场景 5 抽）；示例图取第 1 抽
+    rkey = "scat1_60" if "ranks_scat1_60" in dump else "rand60"
+    ranks_r, qr = dump[f"ranks_{rkey}"], dump[f"queries_{rkey}"]
     isf = {int(q): i for i, q in enumerate(qf)}
     iss = {int(q): i for i, q in enumerate(qs)}
     isr = {int(q): i for i, q in enumerate(qr)}
@@ -132,7 +141,15 @@ def fig1_running_example(dump: dict, outdir: Path) -> None:
     part = np.load(ROOT / "data" / "processed" / "partial_clouds" / f"{scene}.npz")
     rnd = np.load(ROOT / "data" / "processed" / "rand_region" / f"{scene}.npz")
     part60 = np.concatenate([part["stage60_xyz"], part["stage60_rgb"]], -1)
-    rand60 = np.concatenate([rnd["rand60_xyz"], rnd["rand60_rgb"]], -1)
+    rnd_key = "scat1_60_xyz" if rkey == "scat1_60" else "rand60_xyz"
+    if rnd_key in rnd:
+        rand60 = np.concatenate([rnd[rnd_key], rnd[rnd_key.replace("_xyz", "_rgb")]], -1)
+    else:                                   # 回退：打包的 region_variants
+        packed = np.load(ROOT / "data" / "processed" / "region_variants_packed.npy",
+                         mmap_mode="r")
+        keys = json.loads((ROOT / "data" / "processed" / "region_variants_packed.keys.json")
+                          .read_text(encoding="utf-8"))["keys"]
+        rand60 = np.asarray(packed[gallery.index(scene), keys.index(rkey)])
     print(f"  [fig1] query={pick} scene={scene} split={split} ranks "
           f"full/partial/random = {int(ranks_f[isf[pick]]) + 1}/"
           f"{int(ranks_s[iss[pick]]) + 1}/{int(ranks_r[isr[pick]]) + 1}")
@@ -140,7 +157,7 @@ def fig1_running_example(dump: dict, outdir: Path) -> None:
     panels = [("Full scene", "2048 pts · whole mesh", full, int(ranks_f[isf[pick]]), C["full"]),
               ("Trajectory partial (stage 60%)", "2048 pts · contiguous", part60,
                int(ranks_s[iss[pick]]), C["stage"]),
-              ("Random subset (60%)", "2048 pts · scattered", rand60,
+              ("Scattered control (60%)", "2048 pts · scattered", rand60,
                int(ranks_r[isr[pick]]), C["rand"])]
     lo, hi = _cube_limits(full, part60, rand60)
     span = np.maximum(hi - lo, 1e-6)
@@ -230,15 +247,32 @@ def fig3_observation_curve(dump: dict, outdir: Path) -> None:
     gallery = np.array([str(s) for s in dump["gallery_scenes"]])
     fig, ax = plt.subplots(figsize=(3.45, 2.55))
     xs = np.arange(len(STAGES))
-    for cond, lab, col, marker in (("rand", "scattered subset (same coverage)", C["rand"], "^"),
+    for cond, lab, col, marker in (("scat", "scattered subset (same coverage)", C["rand"], "^"),
                                    ("clean", "trajectory region, clean", C["clean"], "v"),
                                    ("stage", "trajectory partial (real)", C["stage"], "o")):
         ys, errs = [], []
         for st in STAGES:
-            key = st if cond == "stage" else f"{cond}{'final' if st == 'final' else st[5:]}"
-            rank, q = dump[f"ranks_{key}"], dump[f"queries_{key}"]
+            suf = "final" if st == "final" else st[5:]
+            if cond == "stage":
+                keys = [st if f"ranks_{st}" in dump else f"stage{suf}"]
+            elif cond == "clean":
+                keys = [f"clean{suf}"]
+            else:                     # 同覆盖率对照：5 抽取逐 query 命中率均值
+                keys = [f"scat{r}_{suf}" for r in range(1, 6)
+                        if f"ranks_scat{r}_{suf}" in dump] or [f"rand{suf}"]
+            q = dump[f"queries_{keys[0]}"]
             scenes = gallery[np.asarray(q, dtype=int) // CAPTIONS_PER_SCENE]
-            m, lo, hi = r1_ci(np.asarray(rank), scenes)
+            hit = np.zeros(len(q))
+            for k in keys:
+                r = np.asarray(dump[f"ranks_{k}"], float)
+                qk = np.asarray(dump[f"queries_{k}"], int)
+                if not np.array_equal(qk, np.asarray(q, int)):
+                    pos = {int(x): i for i, x in enumerate(qk)}
+                    r = r[[pos[int(x)] for x in np.asarray(q, int)]]
+                hit += (r < 1)
+            hit /= len(keys)
+            # 逐 query 命中率直接当"期望命中"，点估计 = 5 抽次平均 R@1（与 Table 11 同口径）
+            m, lo, hi = r1_ci(np.zeros(len(hit)), scenes, correct=hit)
             ys.append(m)
             errs.append([m - lo, hi - m])
         errs = np.array(errs).T
@@ -264,17 +298,18 @@ def fig3_observation_curve(dump: dict, outdir: Path) -> None:
 # --------------------------------------------------------------------------- #
 # Fig.4  decomposition (noise vs. region)
 # --------------------------------------------------------------------------- #
-def load_curve(tag: str) -> dict[str, dict]:
-    rows = list(csv.DictReader((ROOT / "outputs" / "tables" /
-                                f"{tag}_observation_curve.csv").open(encoding="utf-8")))
+def load_curve(path: str) -> dict[str, dict]:
+    rows = list(csv.DictReader((ROOT / "outputs" / "tables" / path).open(encoding="utf-8")))
     return {r["condition"]: r for r in rows}
 
 
-def fig4_decomposition(stats: list[dict], outdir: Path) -> None:
-    curve = load_curve("v3b")
+def fig4_decomposition(outdir: Path) -> None:
+    # 这张图刻意保留**旧的、未匹配的**对照口径（B0 之前那次评测）：它展示的是
+    # "用没有匹配空间形态/采样流程的对照做分解会得出什么"，正文明确说它不算证据。
+    curve = load_curve("legacy_unmatched_curve_v3b.csv")
     groups = [("stage20", "20%"), ("stage40", "40%"), ("stage60", "60%"),
               ("stage80", "80%"), ("final", "end")]
-    labels, noise, region, sig_noise, sig_region = [], [], [], [], []
+    labels, noise, region = [], [], []
     for st, lab in groups:
         suf = "final" if st == "final" else st[5:]
         r_stage = float(curve[st]["R@1"])
@@ -283,10 +318,6 @@ def fig4_decomposition(stats: list[dict], outdir: Path) -> None:
         labels.append(lab)
         noise.append(r_clean - r_stage)      # 传感器噪声代价
         region.append(r_rand - r_clean)      # 区域选择代价（随机区域更好为正）
-        sig_noise.append(any(r["claim"].startswith(f"C2 {st}") and r["significant"]
-                             for r in stats))
-        sig_region.append(any(r["claim"].startswith(f"C3 clean{suf}") and r["significant"]
-                              for r in stats))
 
     x = np.arange(len(labels))
     w = 0.38
@@ -295,12 +326,6 @@ def fig4_decomposition(stats: list[dict], outdir: Path) -> None:
            color=C["clean"])
     ax.bar(x + w / 2, region, w, label="region choice\n(random $-$ clean)",
            color=C["rand"])
-    for xi, v, s in zip(x - w / 2, noise, sig_noise):
-        if s:
-            ax.text(xi, v + 0.15, "*", ha="center", va="bottom", fontsize=10)
-    for xi, v, s in zip(x + w / 2, region, sig_region):
-        if s:
-            ax.text(xi, v + 0.15, "*", ha="center", va="bottom", fontsize=10)
     ax.axhline(0, color="#444444", linewidth=0.7)
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
@@ -452,7 +477,7 @@ def fig6_taxonomy(outdir: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dump", default=str(ROOT / "outputs" / "distill" / "dump_v3b.npz"))
+    ap.add_argument("--dump", default=str(ROOT / "outputs" / "distill" / "dump_unified_v3b.npz"))
     ap.add_argument("--stats", default=str(ROOT / "outputs" / "tables" / "v3b_bootstrap_stats.json"))
     ap.add_argument("--pretest", default=str(ROOT / "outputs" / "distill" / "tarc_pretest_bp_v3b.json"))
     ap.add_argument("--pretest-fine",
@@ -470,7 +495,7 @@ def main() -> None:
     fig1_running_example(dump, outdir)
     fig2_protocol(outdir)
     fig3_observation_curve(dump, outdir)
-    fig4_decomposition(stats, outdir)
+    fig4_decomposition(outdir)
     fig5_continuous(pretest_fine["visibility_curve"], pretest["visibility_curve"], outdir)
     fig6_taxonomy(outdir)
     fig7_risk_coverage(dump, outdir)

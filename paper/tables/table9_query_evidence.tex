@@ -9,11 +9,11 @@
     \toprule
     Stage & v3b $\Delta$R@1 (high $-$ low $V_q$) & $V_q$ median & bpartial\_a $\Delta$R@1 & $V_q$ median \\
     \midrule
-    20\% & -1.1 [-6.1, +4.2] & 0.23 & -2.7 [-8.1, +3.0] & 0.23 \\
-    40\% & -4.3 [-9.9, +0.8] & 0.44 & -3.8 [-8.5, +0.4] & 0.44 \\
-    60\% & -5.9 [-13.4, +3.4] & 0.64 & -2.2 [-6.8, +3.7] & 0.64 \\
-    80\% & -8.0 [-13.6, -1.1]$^{\dagger}$ & 0.81 & -4.7 [-10.4, -0.4]$^{\dagger}$ & 0.81 \\
-    end & -9.7 [-17.4, -2.8]$^{\dagger}$ & 0.85 & -2.6 [-8.4, +4.1] & 0.85 \\
+    20\% & -1.6 [-6.9, +3.9] & 0.23 & -2.1 [-7.7, +3.1] & 0.23 \\
+    40\% & -4.3 [-9.6, +0.5] & 0.44 & -4.9 [-9.6, -0.3]$^{\dagger}$ & 0.44 \\
+    60\% & -1.6 [-10.1, +8.7] & 0.64 & -1.6 [-6.0, +4.2] & 0.64 \\
+    80\% & -4.7 [-9.7, +2.1] & 0.81 & -3.3 [-7.5, +1.0] & 0.81 \\
+    end & -5.3 [-11.2, +0.7] & 0.85 & -2.6 [-8.4, +3.8] & 0.85 \\
     \bottomrule
   \end{tabular}
   \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize $V_q(t)$ is the mean visibility of the instances that the query's audited object units refer to, computed by joining the query audit with the per-instance visibility table; it is available for all 367 usable queries at every stage. Within a fixed global coverage stage, queries whose evidence is \emph{more} visible are retrieved \emph{worse}, not better ($^{\dagger}$ marks a 95\% scene-cluster interval excluding zero). Three checks argue against a confound: $V_q$ is uncorrelated with object commonness ($r=-0.13$), query length ($r=0.00$) and length-controlled discriminability ($r=+0.01$); min-visibility and rarest-unit aggregations keep the negative sign; and a within-scene comparison is negative but not significant ($-4.7$ and $-1.3$ points on 34--36 scenes) because few scenes carry four or more usable queries. In the regression of \S\ref{sec:explain}, $V_q$ adds 0.9--1.1\% pseudo-$R^2$ against 0.0--0.2\% for global coverage and 2.3--2.4\% for ambiguity, but its coefficient is not significant once coverage is controlled (the two are collinear). We therefore report this as a negative result: partial-observation failures are not explained by how much of the query's own evidence has been seen.}

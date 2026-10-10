@@ -36,14 +36,30 @@ def main() -> None:
     ap.add_argument("--stage", default="stage60")
     ap.add_argument("--audit", default=str(ROOT / "outputs" / "tables" / "query_mapping_audit.csv"))
     ap.add_argument("--out-dir", default=str(ROOT / "outputs" / "tables"))
+    ap.add_argument("--pred-dump", default=None,
+                    help="含 pred_<stage> 的 dump（eval_region_variants.py --with-pred 产出）；"
+                         "缺省时自动找 outputs/distill/dump_pred_<tag>.npz")
+    ap.add_argument("--draws", type=int, default=5, help="contig/scat 抽次")
     args = ap.parse_args()
 
     d = np.load(args.dump, allow_pickle=True)
     gallery = [str(s) for s in d["gallery_scenes"]]
     st = args.stage
     tag_num = st.replace("stage", "")
-    cond_rand = f"rand{tag_num}"
+    # 同覆盖率对照：统一 dump 里是 contig/scat（5 抽，取命中率均值）；
+    # 旧的 rand 作为回退。taxonomy 的 L3b 判断的是「换一个同样大的连续区域能不能对」，
+    # 所以用 contig；scat 另存一份备查。
+    contig_keys = [k for k in (f"contig{r}_{tag_num}" for r in range(1, args.draws + 1))
+                   if f"ranks_{k}" in d]
+    scat_keys = [k for k in (f"scat{r}_{tag_num}" for r in range(1, args.draws + 1))
+                 if f"ranks_{k}" in d]
+    if not contig_keys and f"ranks_rand{tag_num}" in d:
+        contig_keys = [f"rand{tag_num}"]
     cond_clean = f"clean{tag_num}"
+
+    pred_path = Path(args.pred_dump) if args.pred_dump else \
+        ROOT / "outputs" / "distill" / f"dump_pred_{args.tag}.npz"
+    pred_d = np.load(pred_path, allow_pickle=True) if pred_path.exists() else None
 
     # audit：按 (scene_id, description) 关联
     audit = {}
@@ -58,15 +74,35 @@ def main() -> None:
                                                   data[i:i + CAPTIONS_PER_SCENE]]
 
     idx = {c: {int(q): i for i, q in enumerate(d[f"queries_{c}"])} for c in
-           ("full", st, cond_clean, cond_rand) if f"queries_{c}" in d}
+           ("full", st, cond_clean) if f"queries_{c}" in d}
     common = sorted(set(idx["full"]) & set(idx[st]))
     if cond_clean in idx:
         common = [q for q in common if q in idx[cond_clean]]
-    if cond_rand in idx:
-        common = [q for q in common if q in idx[cond_rand]]
 
     def wrong(cond: str, q: int) -> bool:
         return bool(d[f"ranks_{cond}"][idx[cond][q]] >= 1)
+
+    def control_correct(keys: list[str], q: int) -> bool | None:
+        """该 query 在同覆盖率对照里是否(多数抽次)能对。"""
+        if not keys:
+            return None
+        pos = {int(x): i for i, x in enumerate(np.asarray(d[f"queries_{keys[0]}"], int))}
+        if q not in pos:
+            return None
+        hit = 0.0
+        for k in keys:
+            qk = {int(x): i for i, x in enumerate(np.asarray(d[f"queries_{k}"], int))}
+            if q not in qk:
+                return None
+            hit += float(d[f"ranks_{k}"][qk[q]] < 1)
+        return hit / len(keys) >= 0.5
+
+    if pred_d is None:
+        print(f"  [注意] 缺 pred dump（{pred_path}），L2 标注歧义一栏将无法计算；"
+              f"请先跑 eval_region_variants.py --with-pred")
+    pred_idx = {}
+    if pred_d is not None and f"pred_{st}" in pred_d:
+        pred_idx = {int(q): i for i, q in enumerate(np.asarray(pred_d[f"queries_{st}"], int))}
 
     rows = []
     for q in common:
@@ -76,17 +112,21 @@ def main() -> None:
         a = audit.get((scene, desc[:80]))
         if a is None:
             continue
-        pred = int(np.argmax(d[f"sims_{st}"][:, idx[st][q]]))
+        pred = (int(pred_d[f"pred_{st}"][pred_idx[q]]) if q in pred_idx else -1)
         c_ann = set(a["candidate_scenes_20"].split("|")) if a["candidate_scenes_20"] else set()
         rows.append({
             "q": q, "scene": scene, "desc": desc,
             "wrong": wrong(st, q), "wrong_full": wrong("full", q),
             "wrong_clean": wrong(cond_clean, q) if cond_clean in idx else None,
-            "wrong_rand": wrong(cond_rand, q) if cond_rand in idx else None,
+            "wrong_contig": (None if control_correct(contig_keys, q) is None
+                             else not control_correct(contig_keys, q)),
+            "wrong_scat": (None if control_correct(scat_keys, q) is None
+                           else not control_correct(scat_keys, q)),
             "usable": int(a["all_mapped_units_present_in_gt"]),
             "near_miss": bool(a["near_miss_units"].strip()),
             "M": int(a["M"]), "c_ann": int(a["candidate_count_20"]),
-            "pred": gallery[pred], "pred_in_cann": gallery[pred] in c_ann,
+            "pred": gallery[pred] if pred >= 0 else "",
+            "pred_in_cann": (gallery[pred] in c_ann) if pred >= 0 else None,
             "conf": float(d[f"top1_{st}"][idx[st][q]]),
         })
 
@@ -101,15 +141,18 @@ def main() -> None:
     tax = [
         ("L1 not_groundable（query 与标注粒度不一致）", count(lambda r: r["usable"] == 0)),
         ("L1a └ 其中含 near-miss 用词", count(lambda r: r["usable"] == 0 and r["near_miss"])),
-        ("L2 annotation_ambig（预测也在 C_ann 内）", count(lambda r: r["usable"] == 1 and r["pred_in_cann"] and r["c_ann"] >= 2)),
+        ("L2 annotation_ambig（预测也在 C_ann 内）",
+         count(lambda r: r["usable"] == 1 and r["pred_in_cann"] is True and r["c_ann"] >= 2)),
         ("L3 observation_induced（完整能对·此处错）", count(lambda r: r["usable"] == 1 and not r["wrong_full"])),
         ("L3a └ noise_driven（clean 能对）", count(lambda r: r["usable"] == 1 and not r["wrong_full"] and r["wrong_clean"] is False)),
-        ("L3b └ region_driven（rand 能对）", count(lambda r: r["usable"] == 1 and not r["wrong_full"] and r["wrong_rand"] is False)),
+        ("L3b └ region_driven（同覆盖率连续对照能对）",
+         count(lambda r: r["usable"] == 1 and not r["wrong_full"] and r["wrong_contig"] is False)),
         ("L4 genuine_retrieval（良构但完整也错）", count(lambda r: r["usable"] == 1 and r["wrong_full"])),
         ("overlay confident_error（错但比正确样本更自信）", count(lambda r: r["conf"] > med_conf_ok)),
     ]
+    st_out = "final" if st == "stagefinal" else st      # 落盘名沿用旧约定（final）
     summary = {
-        "tag": args.tag, "stage": st, "n_query_total": n,
+        "tag": args.tag, "stage": st_out, "n_query_total": n,
         "n_correct": n - len(errs), "n_error": len(errs),
         "R@1": 100.0 * (n - len(errs)) / max(n, 1),
         "median_conf_correct": med_conf_ok,
@@ -117,10 +160,10 @@ def main() -> None:
         "taxonomy": [{"category": k, "n": v, "pct_of_all": 100.0 * v / max(n, 1),
                       "pct_of_errors": 100.0 * v / max(len(errs), 1)} for k, v in tax],
     }
-    out = Path(args.out_dir) / f"{args.tag}_{st}_error_taxonomy.json"
+    out = Path(args.out_dir) / f"{args.tag}_{st_out}_error_taxonomy.json"
     out.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    print(f"{args.tag} @ {st}: query {n}，R@1 {summary['R@1']:.1f}%，错误 {len(errs)} 条")
+    print(f"{args.tag} @ {st_out}: query {n}，R@1 {summary['R@1']:.1f}%，错误 {len(errs)} 条")
     print(f"（正确样本 top-1 相似度中位数 {med_conf_ok:.3f}）\n")
     print(f"{'分类':44s} {'n':>5s} {'占全部':>7s} {'占错误':>7s}")
     for item in summary["taxonomy"]:

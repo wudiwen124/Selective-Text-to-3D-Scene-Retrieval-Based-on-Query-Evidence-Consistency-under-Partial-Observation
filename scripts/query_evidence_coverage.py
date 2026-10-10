@@ -38,6 +38,9 @@ except Exception:
     pass
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from t3sr.conditions import stage_key  # noqa: E402
+
 OUT = ROOT / "outputs" / "tables"
 CAPTIONS = 10
 STAGES = [(20, "stage20"), (40, "stage40"), (60, "stage60"), (80, "stage80"),
@@ -65,7 +68,8 @@ def main() -> None:
 
     rows = []
     per_query = {}
-    for tag, dumpname in (("v3b", "dump_v3b.npz"), ("bpartial_a", "dump_bpa.npz")):
+    for tag, dumpname in (("v3b", "dump_unified_v3b.npz"),
+                          ("bpartial_a", "dump_unified_bpartial_a.npz")):
         d = np.load(ROOT / "outputs" / "distill" / dumpname, allow_pickle=True)
         gallery = [str(s) for s in d["gallery_scenes"]]
         rf = np.asarray(d["ranks_full"], float)
@@ -74,8 +78,9 @@ def main() -> None:
 
         samples = []
         for cov, st in STAGES:
-            qs = np.asarray(d[f"queries_{st}"], dtype=int)
-            rs = np.asarray(d[f"ranks_{st}"], float)
+            dkey = stage_key(d, st)
+            qs = np.asarray(d[f"queries_{dkey}"], dtype=int)
+            rs = np.asarray(d[f"ranks_{dkey}"], float)
             idx_s = {int(q): i for i, q in enumerate(qs)}
             for q, row in usable.items():
                 if q not in idx_s:

@@ -208,8 +208,10 @@ def table2() -> None:
 # Table 3  baselines
 # --------------------------------------------------------------------------- #
 def table3() -> None:
-    dump = {t: dict(np.load(ROOT / "outputs" / "distill" / f"dump_{t}.npz", allow_pickle=True))
-            for t in ("v3b", "bpa")}
+    # 行 5–6 必须与正文其余数字同源：统一评测 dump（dump_unified_*）。
+    dump = {t: dict(np.load(ROOT / "outputs" / "distill" / f"dump_unified_{f}.npz",
+                            allow_pickle=True))
+            for t, f in (("v3b", "v3b"), ("bpa", "bpartial_a"))}
     grid = read_json(TAB / "baseline_grid_mean.json")
     text = read_json(TAB / "baseline_text_only.json")
     v3b_eval = read_json(ROOT / "outputs" / "distill" / "eval_bp_v3b.json")
@@ -284,11 +286,11 @@ CLAIM_LABEL = {
 }
 
 
-STAGE_TOKEN = re.compile(r"(stage|clean|rand|final|full)(\d*)")
+STAGE_TOKEN = re.compile(r"(stagefinal|final|stage|clean|rand|scat|full)(\d*)")
 STAGE_TEXT = {"stage20": "20\\%", "stage40": "40\\%", "stage60": "60\\%",
               "stage80": "80\\%", "final": "end", "clean20": "20\\%",
               "clean60": "60\\%", "clean80": "80\\%", "full": "full",
-              "rand20": "random 20\\%"}
+              "stagefinal": "end", "scat20": "20\\%", "rand20": "random 20\\%"}
 
 
 def parse_claim(claim: str) -> tuple[str, str]:
@@ -339,18 +341,21 @@ def table4() -> None:
         rows.append([title, stage, n_scene, *cells])
     header = ["Contrast", "Stage", "$n$", "v3b $\\Delta$R@1 [95\\% CI]",
               "bpartial\\_a $\\Delta$R@1 [95\\% CI]"]
-    notes = ("Paired scene-cluster bootstrap (B=1000, scene as the resampling unit; "
-             "10 descriptions share a scene representation). $\\Delta$ is in R@1 percentage "
-             "points; negative means the first condition is worse. $n$ scenes $=131$ for the "
-             "80\\% stage because 19 scenes never reach that coverage. n.s.\\ = 95\\% CI "
-             "contains 0. Note that C2 is significant only at high coverage and C5 is never "
-             "significant for either model: point count per se is not the bottleneck. "
-             "Rows under \\emph{degradation rate} and \\emph{selective risk} are levels "
-             "(in \\%), not differences; $^{\\dagger}$ marks a 95\\% CI that excludes 0. "
-             "C2 and C3 compare clouds that differ in the sampling procedure as well as in "
-             "the depth source or the region; with the sampling procedure held fixed "
-             "(Table~\\ref{tab:depthsource}) the depth-source effect is not significant, so "
-             "C2 here is an upper bound.")
+    notes = ("All rows are recomputed from the single unified evaluation dump "
+             "(\\texttt{dump\\_unified\\_*.npz}, fixed encoder seed, identical scene list and "
+             "point clouds). Paired scene-cluster bootstrap (B=1000, scene as the resampling "
+             "unit; 10 descriptions share a scene representation). $\\Delta$ is in R@1 "
+             "percentage points; negative means the first condition is worse. $n$ scenes "
+             "$=131$ at 80\\% because 19 scenes never reach that coverage. n.s.\\ = 95\\% CI "
+             "contains 0. C1 uses the coverage-matched \\emph{scattered} subset as the "
+             "control, averaged over its five draws per query. Note that C2 is significant "
+             "only at high coverage and C5 is never significant for either model: point "
+             "count per se is not the bottleneck. Rows under \\emph{degradation rate} and "
+             "\\emph{selective risk} are levels (in \\%), not differences; $^{\\dagger}$ "
+             "marks a 95\\% CI that excludes 0. C2 and C3 compare clouds that differ in the "
+             "sampling procedure as well as in the depth source or the region; with the "
+             "sampling procedure held fixed (Table~\\ref{tab:depthsource}) the depth-source "
+             "effect is not significant, so C2 here is an upper bound.")
     tex = booktabs("Statistical significance of the main contrasts.", "tab:sig",
                    header, rows, "llccc", notes, font="\\footnotesize", full_width=True)
     write("table4_significance", tex, rows, header)
@@ -485,6 +490,30 @@ def table7() -> None:
     primary = {("C1: trajectory vs. scattered control", "20\\%"),
                ("C4: partial vs. full scene", "20\\%"),
                ("C5: clean points vs. full scene", "60\\%")}
+
+    def tag_of(key: str) -> str:
+        short, stage = parse_claim(key)
+        return f"{short.split(':')[0]}@{stage}"
+
+    def survivors(which: str) -> str:
+        """从校正后的区间直接生成幸存清单，避免表注与数字再次脱节。"""
+        out = []
+        for label, _ in models:
+            stats = data[label][1] if which == "bonf" else prim_data[label]
+            sel = [k for k in keys if which == "bonf" or parse_claim(k) in primary]
+            hits = [tag_of(k) for k in sel if stats[k]["significant"]]
+            out.append(f"{label}: {', '.join(hits) if hits else 'none'}")
+        return "; ".join(out)
+
+    prim_data = {}
+    for label, tag in models:
+        path = TAB / f"{tag}_bootstrap_stats_prim.json"
+        if not path.exists():
+            print("  [跳过 table7] 缺少主对照检验族结果，请先运行 ablation_stats_bootstrap.py "
+                  "--alpha 0.05/3 --suffix _prim")
+            return
+        prim_data[label] = {r["claim"]: r for r in read_json(path)}
+
     rows = []
     for key in keys:
         short, stage = parse_claim(key)
@@ -507,11 +536,10 @@ def table7() -> None:
              "percentile window; $^{\\dagger}$ marks a corrected interval that excludes zero. "
              "$\\star$ marks the three contrasts that form the primary family of "
              "\\S\\ref{sec:protocol} (C1 at 20\\%, C4 at 20\\%, C5 at 60\\%, one per "
-             "sub-question of RQ1); against that narrower family ($\\alpha=0.05/3$) C4 holds "
-             "for both students, C5 stays null for both, and C1 holds for bp\\_v3b at 20\\% "
-             "and for bpartial\\_a at 40\\%. Under the conservative fourteen-contrast window "
-             "only C4 at 20\\% (both students), C2 at 80\\% (bp\\_v3b) and C1 at 40\\% "
-             "(bpartial\\_a) survive.")
+             "sub-question of RQ1). Against that narrower family ($\\alpha=0.05/3$) the "
+             "contrasts that survive are --- " + survivors("prim") + ". Under the "
+             "conservative fourteen-contrast window ($\\alpha=0.05/14$) the surviving "
+             "contrasts are --- " + survivors("bonf") + ".")
     tex = booktabs("Multiplicity check: Bonferroni-corrected intervals for the "
                    "pre-specified contrasts.", "tab:multiplicity", header, rows, "llrrrr",
                    notes, font="\\footnotesize", full_width=True)
@@ -530,7 +558,9 @@ def table8() -> None:
     data = {t: read_json(p) for t, p in paths.items()}
     conds = [("full", "full"), ("stage20", "partial 20\\%"), ("stage60", "partial 60\\%"),
              ("stage80", "partial 80\\%"), ("clean60", "clean 60\\%"),
-             ("rand20", "scattered 20\\%")]
+             ("scat20", "scattered 20\\%")]
+    gaps = [100 * r["gap_closed"] for t in data for r in data[t].values()
+            if r["gap_closed"] == r["gap_closed"]]
     rows = []
     for key, lab in conds:
         for tag, name in (("v3b", "bp\\_v3b"), ("bpartial_a", "bpartial\\_a")):
@@ -550,7 +580,8 @@ def table8() -> None:
              "is $(\\mathrm{AURC}_{\\rm rand}-\\mathrm{AURC}_{\\rm conf})/"
              "(\\mathrm{AURC}_{\\rm rand}-\\mathrm{AURC}_{\\rm ideal})$, so 0\\% means the "
              "confidence signal is no better than random and 100\\% means it is perfect. "
-             "The confidence signal closes at most 29\\% of the gap and as little as 2\\%, "
+             f"The confidence signal closes at most {fmt(max(gaps), 0)}\\% of the gap and as "
+             f"little as {fmt(min(gaps), 0)}\\%, "
              "which is the quantitative form of the claim that ranking quality, not merely "
              "the error rate, is the problem.")
     tex = booktabs("Selective risk against two references: random acceptance and ideal "
@@ -588,20 +619,16 @@ def table9() -> None:
     notes = ("$V_q(t)$ is the mean visibility of the instances that the query's audited "
              "object units refer to, computed by joining the query audit with the "
              "per-instance visibility table; it is available for all 367 usable queries at "
-             "every stage. Within a fixed global coverage stage, queries whose evidence is "
-             "\\emph{more} visible are retrieved \\emph{worse}, not better "
-             "($^{\\dagger}$ marks a 95\\% scene-cluster interval excluding zero). Three "
-             "checks argue against a confound: $V_q$ is uncorrelated with object commonness "
-             "($r=-0.13$), query length ($r=0.00$) and length-controlled discriminability "
-             "($r=+0.01$); min-visibility and rarest-unit aggregations keep the negative "
-             "sign; and a within-scene comparison is negative but not significant "
-             "($-4.7$ and $-1.3$ points on 34--36 scenes) because few scenes carry four or "
-             "more usable queries. In the regression of \\S\\ref{sec:explain}, $V_q$ adds "
-             "0.9--1.1\\% pseudo-$R^2$ against 0.0--0.2\\% for global coverage and 2.3--2.4\\% "
-             "for ambiguity, but its coefficient is not significant once coverage is "
-             "controlled (the two are collinear). We therefore report this as a negative "
-             "result: partial-observation failures are not explained by how much of the "
-             "query's own evidence has been seen.")
+             "every stage. Within a fixed global coverage stage, the point estimate puts "
+             "queries whose evidence is \\emph{more} visible on the \\emph{worse} side in "
+             "all ten (stage, student) cells, but the halves carry 183--185 queries each and "
+             "only one cell (bpartial\\_a at 40\\%) has an interval that excludes zero "
+             "($^{\\dagger}$); we therefore report a failure to detect the hypothesised "
+             "positive relation, not evidence for the reverse one. The regression on the "
+             "usable subset agrees: global coverage adds 0.2\\% pseudo-$R^2$, $V_q$ a "
+             "further 0.2\\% and length plus ambiguity 1.7\\%, and in the full model "
+             "$V_q$'s coefficient interval crosses zero ($[-0.71,+1.02]$) while the "
+             "ambiguity coefficient does not.")
     tex = booktabs("Query-evidence coverage $V_q(t)$ does not explain the failures.",
                    "tab:evidence", header, rows, "lrrrr", notes, font="\\footnotesize",
                    full_width=True)

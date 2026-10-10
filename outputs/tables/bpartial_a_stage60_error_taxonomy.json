@@ -2,59 +2,59 @@
  "tag": "bpartial_a",
  "stage": "stage60",
  "n_query_total": 1500,
- "n_correct": 95,
- "n_error": 1405,
- "R@1": 6.333333333333333,
- "median_conf_correct": 0.6558587551116943,
+ "n_correct": 90,
+ "n_error": 1410,
+ "R@1": 6.0,
+ "median_conf_correct": 0.6585994958877563,
  "usable_share": 24.466666666666665,
  "taxonomy": [
   {
    "category": "L1 not_groundable（query 与标注粒度不一致）",
-   "n": 1056,
-   "pct_of_all": 70.4,
-   "pct_of_errors": 75.16014234875445
+   "n": 1062,
+   "pct_of_all": 70.8,
+   "pct_of_errors": 75.31914893617021
   },
   {
    "category": "L1a └ 其中含 near-miss 用词",
-   "n": 626,
-   "pct_of_all": 41.733333333333334,
-   "pct_of_errors": 44.555160142348754
+   "n": 632,
+   "pct_of_all": 42.13333333333333,
+   "pct_of_errors": 44.822695035460995
   },
   {
    "category": "L2 annotation_ambig（预测也在 C_ann 内）",
    "n": 44,
    "pct_of_all": 2.933333333333333,
-   "pct_of_errors": 3.131672597864769
+   "pct_of_errors": 3.120567375886525
   },
   {
    "category": "L3 observation_induced（完整能对·此处错）",
-   "n": 43,
-   "pct_of_all": 2.8666666666666667,
-   "pct_of_errors": 3.0604982206405693
+   "n": 40,
+   "pct_of_all": 2.6666666666666665,
+   "pct_of_errors": 2.8368794326241136
   },
   {
    "category": "L3a └ noise_driven（clean 能对）",
-   "n": 17,
-   "pct_of_all": 1.1333333333333333,
-   "pct_of_errors": 1.209964412811388
+   "n": 18,
+   "pct_of_all": 1.2,
+   "pct_of_errors": 1.2765957446808511
   },
   {
-   "category": "L3b └ region_driven（rand 能对）",
-   "n": 22,
-   "pct_of_all": 1.4666666666666666,
-   "pct_of_errors": 1.5658362989323844
+   "category": "L3b └ region_driven（同覆盖率连续对照能对）",
+   "n": 11,
+   "pct_of_all": 0.7333333333333333,
+   "pct_of_errors": 0.7801418439716312
   },
   {
    "category": "L4 genuine_retrieval（良构但完整也错）",
-   "n": 306,
-   "pct_of_all": 20.4,
-   "pct_of_errors": 21.77935943060498
+   "n": 308,
+   "pct_of_all": 20.533333333333335,
+   "pct_of_errors": 21.843971631205672
   },
   {
    "category": "overlay confident_error（错但比正确样本更自信）",
-   "n": 262,
-   "pct_of_all": 17.466666666666665,
-   "pct_of_errors": 18.647686832740213
+   "n": 283,
+   "pct_of_all": 18.866666666666667,
+   "pct_of_errors": 20.070921985815602
   }
  ]
 }

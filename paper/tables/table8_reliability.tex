@@ -9,19 +9,19 @@
     \toprule
     Condition & Model & Err.\ rate & AUROC & AUPRC & AUPRC base & Risk@50 & AURC conf. & AURC rand. & AURC ideal & Gap closed (\%) \\
     \midrule
-    full & bp\_v3b & 89.3 & 0.611 & 0.156 & 0.107 & 86.5 & 0.8582 & 0.8933 & 0.6549 & 14.7 \\
-    full & bpartial\_a & 88.6 & 0.662 & 0.201 & 0.114 & 84.1 & 0.8287 & 0.8860 & 0.6387 & 23.2 \\
-    partial 20\% & bp\_v3b & 95.3 & 0.533 & 0.054 & 0.047 & 95.3 & 0.9505 & 0.9527 & 0.8086 & 1.5 \\
-    partial 20\% & bpartial\_a & 94.5 & 0.605 & 0.102 & 0.055 & 92.9 & 0.9182 & 0.9447 & 0.7848 & 16.5 \\
-    partial 60\% & bp\_v3b & 93.2 & 0.617 & 0.089 & 0.068 & 90.0 & 0.9172 & 0.9320 & 0.7495 & 8.1 \\
-    partial 60\% & bpartial\_a & 93.7 & 0.696 & 0.133 & 0.063 & 90.7 & 0.8950 & 0.9367 & 0.7622 & 23.9 \\
-    partial 80\% & bp\_v3b & 93.9 & 0.589 & 0.075 & 0.061 & 92.4 & 0.9295 & 0.9389 & 0.7686 & 5.5 \\
-    partial 80\% & bpartial\_a & 93.9 & 0.553 & 0.092 & 0.061 & 93.1 & 0.9210 & 0.9389 & 0.7686 & 10.5 \\
-    clean 60\% & bp\_v3b & 91.3 & 0.669 & 0.158 & 0.087 & 87.3 & 0.8662 & 0.9127 & 0.7000 & 21.9 \\
-    clean 60\% & bpartial\_a & 90.7 & 0.721 & 0.188 & 0.093 & 85.1 & 0.8463 & 0.9073 & 0.6872 & 27.7 \\
-    scattered 20\% & bp\_v3b & 91.4 & 0.647 & 0.142 & 0.086 & 88.0 & 0.8752 & 0.9140 & 0.7033 & 18.4 \\
-    scattered 20\% & bpartial\_a & 90.8 & 0.695 & 0.188 & 0.092 & 85.7 & 0.8494 & 0.9080 & 0.6888 & 26.7 \\
+    full & bp\_v3b & 89.3 & 0.640 & 0.173 & 0.107 & 86.0 & 0.8464 & 0.8927 & 0.6534 & 19.3 \\
+    full & bpartial\_a & 88.6 & 0.642 & 0.184 & 0.114 & 84.7 & 0.8375 & 0.8860 & 0.6387 & 19.6 \\
+    partial 20\% & bp\_v3b & 95.3 & 0.574 & 0.060 & 0.047 & 94.5 & 0.9459 & 0.9533 & 0.8106 & 5.2 \\
+    partial 20\% & bpartial\_a & 94.3 & 0.601 & 0.106 & 0.057 & 92.9 & 0.9158 & 0.9433 & 0.7810 & 16.9 \\
+    partial 60\% & bp\_v3b & 92.5 & 0.636 & 0.101 & 0.075 & 89.7 & 0.9067 & 0.9253 & 0.7319 & 9.6 \\
+    partial 60\% & bpartial\_a & 94.0 & 0.694 & 0.126 & 0.060 & 91.5 & 0.9007 & 0.9400 & 0.7715 & 23.3 \\
+    partial 80\% & bp\_v3b & 94.1 & 0.543 & 0.065 & 0.059 & 93.4 & 0.9379 & 0.9412 & 0.7750 & 2.0 \\
+    partial 80\% & bpartial\_a & 94.7 & 0.593 & 0.095 & 0.053 & 93.4 & 0.9246 & 0.9473 & 0.7926 & 14.7 \\
+    clean 60\% & bp\_v3b & 90.7 & 0.631 & 0.145 & 0.093 & 87.5 & 0.8702 & 0.9067 & 0.6856 & 16.5 \\
+    clean 60\% & bpartial\_a & 90.7 & 0.721 & 0.194 & 0.093 & 85.5 & 0.8438 & 0.9067 & 0.6856 & 28.5 \\
+    scattered 20\% & bp\_v3b & 90.9 & 0.638 & 0.147 & 0.091 & 88.0 & 0.8712 & 0.9087 & 0.6904 & 17.2 \\
+    scattered 20\% & bpartial\_a & 90.8 & 0.745 & 0.217 & 0.092 & 84.8 & 0.8353 & 0.9080 & 0.6888 & 33.2 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Selective risk with two references added: \emph{AURC rand.} is the risk of accepting in random order (identical to the error rate) and \emph{AURC ideal} is the risk of a ranking that puts every correct query first. \emph{Gap closed} is $(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm conf})/(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm ideal})$, so 0\% means the confidence signal is no better than random and 100\% means it is perfect. The confidence signal closes at most 29\% of the gap and as little as 2\%, which is the quantitative form of the claim that ranking quality, not merely the error rate, is the problem.}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Selective risk with two references added: \emph{AURC rand.} is the risk of accepting in random order (identical to the error rate) and \emph{AURC ideal} is the risk of a ranking that puts every correct query first. \emph{Gap closed} is $(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm conf})/(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm ideal})$, so 0\% means the confidence signal is no better than random and 100\% means it is perfect. The confidence signal closes at most 33\% of the gap and as little as 2\%, which is the quantitative form of the claim that ranking quality, not merely the error rate, is the problem.}
 \end{table*}

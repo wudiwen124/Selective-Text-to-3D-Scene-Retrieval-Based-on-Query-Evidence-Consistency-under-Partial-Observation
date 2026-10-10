@@ -22,12 +22,16 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from t3sr.conditions import stage_key  # noqa: E402
+
 CAPTIONS_PER_SCENE = 10
 STAGES = ("stage20", "stage40", "stage60", "stage80", "final")
 COV_KEY = {"stage20": 0.2, "stage40": 0.4, "stage60": 0.6, "stage80": 0.8, "final": 1.0}
@@ -80,10 +84,11 @@ def load_samples(dump_path: Path, audit_path: Path, partial_json_dir: Path,
 
     rows = []
     for st in STAGES:
-        if f"ranks_{st}" not in d:
+        dkey = stage_key(d, st)          # 统一 dump 里最后一段叫 stagefinal
+        if f"ranks_{dkey}" not in d:
             continue
-        qids = d[f"queries_{st}"]
-        ranks = d[f"ranks_{st}"]
+        qids = d[f"queries_{dkey}"]
+        ranks = d[f"ranks_{dkey}"]
         for pos, q in enumerate(qids):
             gi, j = int(q) // CAPTIONS_PER_SCENE, int(q) % CAPTIONS_PER_SCENE
             scene = gallery[gi]

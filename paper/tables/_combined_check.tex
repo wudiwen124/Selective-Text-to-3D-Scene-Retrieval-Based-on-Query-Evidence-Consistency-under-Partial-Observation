@@ -70,8 +70,8 @@
     2 & Grid mean + teacher text tower (no training) & 0.67 & 4.60 & 8.80 & 63 & degenerates to random \\
     3 & Student joint (fine-tuned text tower) & 9.73 & 30.73 & 44.80 & 13 &  \\
     4 & Student distill (DGCNN from scratch) & 8.00 & 27.80 & 42.00 & 16 &  \\
-    5 & \textbf{Student \texttt{bp\_v3b} (primary)} & 10.67 & 32.13 & 49.40 & 11 & source of Figs.~3--7 \\
-    6 & Student \texttt{bpartial\_a} & 11.40 & 31.53 & 47.40 & 12 & second student \\
+    5 & \textbf{Student \texttt{bp\_v3b} (primary)} & 10.73 & 33.07 & 49.60 & 11 & source of Figs.~3--7 \\
+    6 & Student \texttt{bpartial\_a} & 11.40 & 31.53 & 47.73 & 12 & second student \\
     7 & Student \texttt{bp\_v2a} & 11.93 & 33.07 & 49.87 & 11 &  \\
     8 & Ridge probe on frozen OpenShape & 11.47 & 35.13 & 51.07 & 10 &  \\
     9 & Text-only CLIP (single reference caption) & 16.67 & 35.26 & 46.52 & 12 & n=1350 \\
@@ -93,33 +93,32 @@
     \toprule
     Contrast & Stage & $n$ & v3b $\Delta$R@1 [95\% CI] & bpartial\_a $\Delta$R@1 [95\% CI] \\
     \midrule
-    trajectory vs. scattered control & 20\% & 150 & -3.87 [-6.60, -0.80]$^{\dagger}$ & -3.67 [-7.00, -0.20]$^{\dagger}$ \\
-    trajectory vs. scattered control & 40\% & 150 & -3.47 [-6.94, -0.40]$^{\dagger}$ & -4.67 [-8.53, -1.20]$^{\dagger}$ \\
-    trajectory vs. scattered control & 60\% & 150 & -2.87 [-6.20, +0.33] & -1.60 [-4.80, +1.07] \\
-    trajectory vs. scattered control & 80\% & 131 & -3.82 [-7.02, +0.00] & -2.90 [-6.57, +0.61] \\
-    trajectory vs. scattered control & end & 150 & -2.80 [-5.87, +0.53] & -3.80 [-7.00, -0.67]$^{\dagger}$ \\
-    trajectory vs. clean points & 20\% & 150 & -1.07 [-4.13, +1.73] & -1.47 [-5.20, +2.07] \\
-    trajectory vs. clean points & 60\% & 150 & -1.93 [-5.60, +2.07] & -2.93 [-5.87, +0.20] \\
-    trajectory vs. clean points & 80\% & 131 & -5.73 [-9.70, -1.60]$^{\dagger}$ & -2.90 [-5.96, -0.15]$^{\dagger}$ \\
-    clean vs. scattered control & 20\% & 150 & -2.80 [-5.87, +0.67] & -2.20 [-6.07, +1.67] \\
-    clean vs. scattered control & 60\% & 150 & -0.93 [-3.40, +1.40] & +1.33 [-0.80, +3.73] \\
-    clean vs. scattered control & 80\% & 131 & +1.91 [-1.22, +4.96] & +0.00 [-3.05, +2.60] \\
-    partial vs. full scene & 20\% & 150 & -5.93 [-9.14, -3.07]$^{\dagger}$ & -5.87 [-9.80, -2.13]$^{\dagger}$ \\
-    partial vs. full scene & 60\% & 150 & -3.87 [-7.40, -0.27]$^{\dagger}$ & -5.07 [-8.73, -1.73]$^{\dagger}$ \\
-    clean points vs. full scene & 60\% & 150 & -1.93 [-4.60, +0.60] & -2.13 [-4.60, +0.40] \\
-    Degradation rate (full-correct $\rightarrow$ wrong) & 20\% & 150 & +80.00 [+66.67, +92.63]$^{\dagger}$ & +82.46 [+67.24, +94.37]$^{\dagger}$ \\
-    Degradation rate (full-correct $\rightarrow$ wrong) & 40\% & 150 & +76.88 [+63.18, +88.89]$^{\dagger}$ & +80.12 [+65.82, +92.45]$^{\dagger}$ \\
-    Degradation rate (full-correct $\rightarrow$ wrong) & 60\% & 150 & +74.38 [+59.24, +87.33]$^{\dagger}$ & +76.61 [+62.02, +90.01]$^{\dagger}$ \\
-    Degradation rate (full-correct $\rightarrow$ wrong) & 80\% & 131 & +78.95 [+63.99, +91.79]$^{\dagger}$ & +80.45 [+67.18, +92.67]$^{\dagger}$ \\
-    Degradation rate (full-correct $\rightarrow$ wrong) & end & 150 & +76.25 [+64.02, +88.03]$^{\dagger}$ & +83.63 [+70.51, +94.51]$^{\dagger}$ \\
-    Selective risk @50\% & full & 150 & +86.53 [+81.60, +91.20] & +84.13 [+78.00, +89.20] \\
-    Selective risk @50\% & 20\% & 150 & +95.33 [+91.60, +98.00] & +92.93 [+88.40, +96.40] \\
-    Selective risk @50\% & 60\% & 150 & +90.00 [+85.20, +94.53] & +90.67 [+86.13, +94.67] \\
-    Selective risk @50\% & 80\% & 131 & +92.37 [+87.18, +96.18] & +93.13 [+88.85, +96.80] \\
-    Selective risk @50\% & random 20\% & 150 & +88.00 [+83.33, +92.53] & +85.73 [+80.27, +90.67] \\
+    trajectory vs. scattered control & 20\% & 150 & -5.55 [-8.23, -3.00]$^{\dagger}$ & -4.19 [-7.55, -1.00]$^{\dagger}$ \\
+    trajectory vs. scattered control & 40\% & 150 & -4.81 [-7.85, -2.00]$^{\dagger}$ & -4.79 [-8.11, -1.97]$^{\dagger}$ \\
+    trajectory vs. scattered control & 60\% & 150 & -2.87 [-6.41, +0.46] & -4.35 [-7.41, -1.55]$^{\dagger}$ \\
+    trajectory vs. scattered control & 80\% & 131 & -5.45 [-8.90, -1.89]$^{\dagger}$ & -4.50 [-7.82, -1.16]$^{\dagger}$ \\
+    trajectory vs. scattered control & end & 150 & -3.95 [-7.09, -0.72]$^{\dagger}$ & -4.99 [-8.16, -1.83]$^{\dagger}$ \\
+    trajectory vs. clean points & 20\% & 150 & -1.60 [-4.93, +1.27] & -1.60 [-5.33, +1.93] \\
+    trajectory vs. clean points & 60\% & 150 & -1.87 [-5.80, +2.47] & -3.33 [-6.27, -0.27]$^{\dagger}$ \\
+    trajectory vs. clean points & 80\% & 131 & -5.57 [-9.31, -1.90]$^{\dagger}$ & -4.20 [-7.86, -0.84]$^{\dagger}$ \\
+    clean vs. scattered control & 20\% & 150 & -3.95 [-7.20, -0.76]$^{\dagger}$ & -2.59 [-6.31, +0.96] \\
+    clean vs. scattered control & 60\% & 150 & -1.00 [-3.25, +1.37] & -1.01 [-3.23, +1.20] \\
+    clean vs. scattered control & 80\% & 131 & +0.12 [-2.52, +2.67] & -0.31 [-2.64, +1.77] \\
+    partial vs. full scene & 20\% & 150 & -6.07 [-9.20, -3.40]$^{\dagger}$ & -5.73 [-9.67, -2.00]$^{\dagger}$ \\
+    partial vs. full scene & 60\% & 150 & -3.27 [-6.93, +0.47] & -5.40 [-9.00, -2.13]$^{\dagger}$ \\
+    clean points vs. full scene & 60\% & 150 & -1.40 [-4.00, +1.07] & -2.07 [-4.80, +0.33] \\
+    Degradation rate (full-correct $\rightarrow$ wrong) & 20\% & 150 & +80.75 [+67.09, +93.33]$^{\dagger}$ & +83.63 [+69.14, +95.07]$^{\dagger}$ \\
+    Degradation rate (full-correct $\rightarrow$ wrong) & 40\% & 150 & +78.88 [+64.12, +90.91]$^{\dagger}$ & +78.95 [+64.35, +90.91]$^{\dagger}$ \\
+    Degradation rate (full-correct $\rightarrow$ wrong) & 60\% & 150 & +78.88 [+63.51, +91.60]$^{\dagger}$ & +78.36 [+63.53, +91.23]$^{\dagger}$ \\
+    Degradation rate (full-correct $\rightarrow$ wrong) & 80\% & 131 & +80.60 [+67.85, +91.82]$^{\dagger}$ & +83.70 [+71.67, +94.83]$^{\dagger}$ \\
+    Degradation rate (full-correct $\rightarrow$ wrong) & end & 150 & +76.40 [+64.24, +88.15]$^{\dagger}$ & +83.04 [+70.66, +93.24]$^{\dagger}$ \\
+    Selective risk @50\% & full & 150 & +86.00 [+80.40, +90.53] & +84.67 [+78.93, +89.73] \\
+    Selective risk @50\% & 20\% & 150 & +94.53 [+90.80, +97.60] & +92.93 [+88.40, +96.67] \\
+    Selective risk @50\% & 60\% & 150 & +89.73 [+84.13, +94.00] & +91.47 [+86.53, +95.20] \\
+    Selective risk @50\% & 80\% & 131 & +93.44 [+89.16, +96.95] & +93.44 [+89.62, +97.10] \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Paired scene-cluster bootstrap (B=1000, scene as the resampling unit; 10 descriptions share a scene representation). $\Delta$ is in R@1 percentage points; negative means the first condition is worse. $n$ scenes $=131$ for the 80\% stage because 19 scenes never reach that coverage. n.s.\ = 95\% CI contains 0. Note that C2 is significant only at high coverage and C5 is never significant for either model: point count per se is not the bottleneck. Rows under \emph{degradation rate} and \emph{selective risk} are levels (in \%), not differences; $^{\dagger}$ marks a 95\% CI that excludes 0. C2 and C3 compare clouds that differ in the sampling procedure as well as in the depth source or the region; with the sampling procedure held fixed (Table~\ref{tab:depthsource}) the depth-source effect is not significant, so C2 here is an upper bound.}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize All rows are recomputed from the single unified evaluation dump (\texttt{dump\_unified\_*.npz}, fixed encoder seed, identical scene list and point clouds). Paired scene-cluster bootstrap (B=1000, scene as the resampling unit; 10 descriptions share a scene representation). $\Delta$ is in R@1 percentage points; negative means the first condition is worse. $n$ scenes $=131$ at 80\% because 19 scenes never reach that coverage. n.s.\ = 95\% CI contains 0. C1 uses the coverage-matched \emph{scattered} subset as the control, averaged over its five draws per query. Note that C2 is significant only at high coverage and C5 is never significant for either model: point count per se is not the bottleneck. Rows under \emph{degradation rate} and \emph{selective risk} are levels (in \%), not differences; $^{\dagger}$ marks a 95\% CI that excludes 0. C2 and C3 compare clouds that differ in the sampling procedure as well as in the depth source or the region; with the sampling procedure held fixed (Table~\ref{tab:depthsource}) the depth-source effect is not significant, so C2 here is an upper bound.}
 \end{table*}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
@@ -134,15 +133,15 @@
     Variable block & $\Delta R^2_{\rm p}$ (v3b) & 95\% CI (v3b) & $\Delta R^2_{\rm p}$ (bpart.\_a) & 95\% CI (bpart.\_a) \\
     \midrule
     \textit{all queries} ($n$=7310, base error 94.0\%) &  &  &  &  \\
-    $\Delta R^2_{\rm p}$: L query length & +0.58 & [0.10, 3.33] & +0.31 & [0.09, 2.71] \\
-    $\Delta R^2_{\rm p}$: V visibility & +0.13 & [0.01, 1.20] & +0.07 & [0.01, 1.03] \\
-    $\Delta R^2_{\rm p}$: A ambiguity & +0.05 & [0.01, 0.79] & +0.12 & [0.01, 0.82] \\
-    ~~coverage coef.\ (visible block) & -0.050 & [-1.079, +1.040] & -0.372 & [-1.476, +0.584] \\
+    $\Delta R^2_{\rm p}$: L query length & +0.32 & [0.05, 2.72] & +0.17 & [0.06, 2.26] \\
+    $\Delta R^2_{\rm p}$: V visibility & +0.17 & [0.02, 1.04] & +0.02 & [0.01, 0.79] \\
+    $\Delta R^2_{\rm p}$: A ambiguity & +0.02 & [0.00, 0.73] & +0.28 & [0.03, 1.11] \\
+    ~~coverage coef.\ (visible block) & -0.223 & [-1.302, +0.843] & -0.173 & [-1.114, +0.782] \\
     \textit{object-groundable subset} ($n$=1765, base error 92.6\%) &  &  &  &  \\
-    $\Delta R^2_{\rm p}$: L query length & +6.74 & [2.85, 12.03] & +1.17 & [0.05, 5.66] \\
-    $\Delta R^2_{\rm p}$: V visibility & +0.23 & [0.03, 2.50] & +0.15 & [0.01, 1.96] \\
-    $\Delta R^2_{\rm p}$: A ambiguity & +1.82 & [0.35, 7.64] & +2.52 & [0.48, 7.60] \\
-    ~~coverage coef.\ (visible block) & -0.065 & [-1.777, +1.452] & +0.465 & [-0.882, +1.594] \\
+    $\Delta R^2_{\rm p}$: L query length & +5.85 & [1.86, 11.05] & +1.01 & [0.05, 5.69] \\
+    $\Delta R^2_{\rm p}$: V visibility & +0.40 & [0.04, 3.56] & +0.66 & [0.04, 2.64] \\
+    $\Delta R^2_{\rm p}$: A ambiguity & +1.47 & [0.27, 7.70] & +2.71 & [0.52, 7.75] \\
+    ~~coverage coef.\ (visible block) & -0.546 & [-2.225, +0.928] & +0.721 & [-0.478, +1.975] \\
     \bottomrule
   \end{tabular}
   \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Nested logistic regression on (query, stage) samples; scene-cluster bootstrap (B=300). $\Delta R^2_{\rm p}$ is the McFadden pseudo-$R^2$ increment. ``L'' = query length ($M$, words), ``V'' = visibility (designed and measured coverage), ``A'' = gallery ambiguity ($|C_{\mathrm{ann}}|$, train-frozen $D_{\mathrm{pct}}$). Block $\Delta R^2$ for V has a CI lower bound above 0 but is two orders of magnitude smaller than L, and its \emph{coefficients} are non-significant for both models; the ambiguity block has significant coefficients for both models.}
@@ -188,23 +187,23 @@
     \toprule
     Contrast & Stage & v3b $\Delta$R@1 [95\% CI] & v3b [99.6\% CI] & bpart.\_a $\Delta$R@1 [95\% CI] & bpart.\_a [99.6\% CI] \\
     \midrule
-    $\star$ trajectory vs. scattered control & 20\% & -3.87 [-6.60, -0.80] & [-8.59, +0.19] & -3.67 [-7.00, -0.20] & [-8.64, +1.81] \\
-    trajectory vs. scattered control & 40\% & -3.47 [-6.94, -0.40] & [-9.01, +1.36] & -4.67 [-8.53, -1.20] & [-10.75, -0.21]$^{\dagger}$ \\
-    trajectory vs. scattered control & 60\% & -2.87 [-6.20, +0.33] & [-8.62, +1.44] & -1.60 [-4.80, +1.07] & [-5.92, +1.97] \\
-    trajectory vs. scattered control & 80\% & -3.82 [-7.02, +0.00] & [-8.55, +1.75] & -2.90 [-6.57, +0.61] & [-7.80, +2.14] \\
-    trajectory vs. scattered control & end & -2.80 [-5.87, +0.53] & [-7.27, +2.48] & -3.80 [-7.00, -0.67] & [-8.33, +1.19] \\
-    trajectory vs. clean points & 20\% & -1.07 [-4.13, +1.73] & [-5.19, +2.83] & -1.47 [-5.20, +2.07] & [-6.81, +3.85] \\
-    trajectory vs. clean points & 60\% & -1.93 [-5.60, +2.07] & [-7.26, +3.78] & -2.93 [-5.87, +0.20] & [-7.34, +1.35] \\
-    trajectory vs. clean points & 80\% & -5.73 [-9.70, -1.60] & [-11.53, -0.14]$^{\dagger}$ & -2.90 [-5.96, -0.15] & [-7.18, +1.39] \\
-    clean vs. scattered control & 20\% & -2.80 [-5.87, +0.67] & [-7.58, +2.06] & -2.20 [-6.07, +1.67] & [-7.42, +2.73] \\
-    clean vs. scattered control & 60\% & -0.93 [-3.40, +1.40] & [-5.19, +2.68] & +1.33 [-0.80, +3.73] & [-1.36, +5.01] \\
-    clean vs. scattered control & 80\% & +1.91 [-1.22, +4.96] & [-2.98, +6.84] & +0.00 [-3.05, +2.60] & [-3.93, +3.85] \\
-    $\star$ partial vs. full scene & 20\% & -5.93 [-9.14, -3.07] & [-10.14, -1.92]$^{\dagger}$ & -5.87 [-9.80, -2.13] & [-11.64, -0.42]$^{\dagger}$ \\
-    partial vs. full scene & 60\% & -3.87 [-7.40, -0.27] & [-10.16, +1.13] & -5.07 [-8.73, -1.73] & [-10.97, -0.82]$^{\dagger}$ \\
-    $\star$ clean points vs. full scene & 60\% & -1.93 [-4.60, +0.60] & [-5.86, +2.25] & -2.13 [-4.60, +0.40] & [-5.74, +1.38] \\
+    $\star$ trajectory vs. scattered control & 20\% & -5.55 [-8.23, -3.00] & [-9.48, -1.74]$^{\dagger}$ & -4.19 [-7.55, -1.00] & [-9.06, +0.66] \\
+    trajectory vs. scattered control & 40\% & -4.81 [-7.85, -2.00] & [-9.97, -0.76]$^{\dagger}$ & -4.79 [-8.11, -1.97] & [-9.67, -0.77]$^{\dagger}$ \\
+    trajectory vs. scattered control & 60\% & -2.87 [-6.41, +0.46] & [-9.30, +2.20] & -4.35 [-7.41, -1.55] & [-9.32, -0.48]$^{\dagger}$ \\
+    trajectory vs. scattered control & 80\% & -5.45 [-8.90, -1.89] & [-10.77, -0.50]$^{\dagger}$ & -4.50 [-7.82, -1.16] & [-9.31, +0.33] \\
+    trajectory vs. scattered control & end & -3.95 [-7.09, -0.72] & [-7.89, +0.98] & -4.99 [-8.16, -1.83] & [-9.15, -0.67]$^{\dagger}$ \\
+    trajectory vs. clean points & 20\% & -1.60 [-4.93, +1.27] & [-6.29, +2.28] & -1.60 [-5.33, +1.93] & [-6.78, +3.68] \\
+    trajectory vs. clean points & 60\% & -1.87 [-5.80, +2.47] & [-7.17, +4.39] & -3.33 [-6.27, -0.27] & [-7.68, +0.87] \\
+    trajectory vs. clean points & 80\% & -5.57 [-9.31, -1.90] & [-11.16, -0.47]$^{\dagger}$ & -4.20 [-7.86, -0.84] & [-8.93, +0.86] \\
+    clean vs. scattered control & 20\% & -3.95 [-7.20, -0.76] & [-8.57, +0.50] & -2.59 [-6.31, +0.96] & [-8.18, +2.68] \\
+    clean vs. scattered control & 60\% & -1.00 [-3.25, +1.37] & [-4.19, +2.67] & -1.01 [-3.23, +1.20] & [-4.53, +2.22] \\
+    clean vs. scattered control & 80\% & +0.12 [-2.52, +2.67] & [-3.41, +4.23] & -0.31 [-2.64, +1.77] & [-3.75, +2.58] \\
+    $\star$ partial vs. full scene & 20\% & -6.07 [-9.20, -3.40] & [-10.61, -1.99]$^{\dagger}$ & -5.73 [-9.67, -2.00] & [-11.35, -0.80]$^{\dagger}$ \\
+    partial vs. full scene & 60\% & -3.27 [-6.93, +0.47] & [-9.00, +2.30] & -5.40 [-9.00, -2.13] & [-11.27, -0.93]$^{\dagger}$ \\
+    $\star$ clean points vs. full scene & 60\% & -1.40 [-4.00, +1.07] & [-5.68, +2.76] & -2.07 [-4.80, +0.33] & [-6.38, +1.73] \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Multiplicity check for the fourteen C1--C5 contrasts. The second interval for each model is a Bonferroni-corrected 99.6\% window ($\alpha=0.05/14$) obtained from the same paired scene-cluster bootstrap (B=1000) by widening the percentile window; $^{\dagger}$ marks a corrected interval that excludes zero. $\star$ marks the three contrasts that form the primary family of \S\ref{sec:protocol} (C1 at 20\%, C4 at 20\%, C5 at 60\%, one per sub-question of RQ1); against that narrower family ($\alpha=0.05/3$) C4 holds for both students, C5 stays null for both, and C1 holds for bp\_v3b at 20\% and for bpartial\_a at 40\%. Under the conservative fourteen-contrast window only C4 at 20\% (both students), C2 at 80\% (bp\_v3b) and C1 at 40\% (bpartial\_a) survive.}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Multiplicity check for the fourteen C1--C5 contrasts. The second interval for each model is a Bonferroni-corrected 99.6\% window ($\alpha=0.05/14$) obtained from the same paired scene-cluster bootstrap (B=1000) by widening the percentile window; $^{\dagger}$ marks a corrected interval that excludes zero. $\star$ marks the three contrasts that form the primary family of \S\ref{sec:protocol} (C1 at 20\%, C4 at 20\%, C5 at 60\%, one per sub-question of RQ1). Against that narrower family ($\alpha=0.05/3$) the contrasts that survive are --- bp\_v3b: C1@20\%, C4@20\%; bpartial\_a: C1@20\%, C4@20\%. Under the conservative fourteen-contrast window ($\alpha=0.05/14$) the surviving contrasts are --- bp\_v3b: C1@20\%, C1@40\%, C1@80\%, C2@80\%, C4@20\%; bpartial\_a: C1@40\%, C1@60\%, C1@end, C4@20\%, C4@60\%.}
 \end{table*}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
@@ -218,21 +217,21 @@
     \toprule
     Condition & Model & Err.\ rate & AUROC & AUPRC & AUPRC base & Risk@50 & AURC conf. & AURC rand. & AURC ideal & Gap closed (\%) \\
     \midrule
-    full & bp\_v3b & 89.3 & 0.611 & 0.156 & 0.107 & 86.5 & 0.8582 & 0.8933 & 0.6549 & 14.7 \\
-    full & bpartial\_a & 88.6 & 0.662 & 0.201 & 0.114 & 84.1 & 0.8287 & 0.8860 & 0.6387 & 23.2 \\
-    partial 20\% & bp\_v3b & 95.3 & 0.533 & 0.054 & 0.047 & 95.3 & 0.9505 & 0.9527 & 0.8086 & 1.5 \\
-    partial 20\% & bpartial\_a & 94.5 & 0.605 & 0.102 & 0.055 & 92.9 & 0.9182 & 0.9447 & 0.7848 & 16.5 \\
-    partial 60\% & bp\_v3b & 93.2 & 0.617 & 0.089 & 0.068 & 90.0 & 0.9172 & 0.9320 & 0.7495 & 8.1 \\
-    partial 60\% & bpartial\_a & 93.7 & 0.696 & 0.133 & 0.063 & 90.7 & 0.8950 & 0.9367 & 0.7622 & 23.9 \\
-    partial 80\% & bp\_v3b & 93.9 & 0.589 & 0.075 & 0.061 & 92.4 & 0.9295 & 0.9389 & 0.7686 & 5.5 \\
-    partial 80\% & bpartial\_a & 93.9 & 0.553 & 0.092 & 0.061 & 93.1 & 0.9210 & 0.9389 & 0.7686 & 10.5 \\
-    clean 60\% & bp\_v3b & 91.3 & 0.669 & 0.158 & 0.087 & 87.3 & 0.8662 & 0.9127 & 0.7000 & 21.9 \\
-    clean 60\% & bpartial\_a & 90.7 & 0.721 & 0.188 & 0.093 & 85.1 & 0.8463 & 0.9073 & 0.6872 & 27.7 \\
-    scattered 20\% & bp\_v3b & 91.4 & 0.647 & 0.142 & 0.086 & 88.0 & 0.8752 & 0.9140 & 0.7033 & 18.4 \\
-    scattered 20\% & bpartial\_a & 90.8 & 0.695 & 0.188 & 0.092 & 85.7 & 0.8494 & 0.9080 & 0.6888 & 26.7 \\
+    full & bp\_v3b & 89.3 & 0.640 & 0.173 & 0.107 & 86.0 & 0.8464 & 0.8927 & 0.6534 & 19.3 \\
+    full & bpartial\_a & 88.6 & 0.642 & 0.184 & 0.114 & 84.7 & 0.8375 & 0.8860 & 0.6387 & 19.6 \\
+    partial 20\% & bp\_v3b & 95.3 & 0.574 & 0.060 & 0.047 & 94.5 & 0.9459 & 0.9533 & 0.8106 & 5.2 \\
+    partial 20\% & bpartial\_a & 94.3 & 0.601 & 0.106 & 0.057 & 92.9 & 0.9158 & 0.9433 & 0.7810 & 16.9 \\
+    partial 60\% & bp\_v3b & 92.5 & 0.636 & 0.101 & 0.075 & 89.7 & 0.9067 & 0.9253 & 0.7319 & 9.6 \\
+    partial 60\% & bpartial\_a & 94.0 & 0.694 & 0.126 & 0.060 & 91.5 & 0.9007 & 0.9400 & 0.7715 & 23.3 \\
+    partial 80\% & bp\_v3b & 94.1 & 0.543 & 0.065 & 0.059 & 93.4 & 0.9379 & 0.9412 & 0.7750 & 2.0 \\
+    partial 80\% & bpartial\_a & 94.7 & 0.593 & 0.095 & 0.053 & 93.4 & 0.9246 & 0.9473 & 0.7926 & 14.7 \\
+    clean 60\% & bp\_v3b & 90.7 & 0.631 & 0.145 & 0.093 & 87.5 & 0.8702 & 0.9067 & 0.6856 & 16.5 \\
+    clean 60\% & bpartial\_a & 90.7 & 0.721 & 0.194 & 0.093 & 85.5 & 0.8438 & 0.9067 & 0.6856 & 28.5 \\
+    scattered 20\% & bp\_v3b & 90.9 & 0.638 & 0.147 & 0.091 & 88.0 & 0.8712 & 0.9087 & 0.6904 & 17.2 \\
+    scattered 20\% & bpartial\_a & 90.8 & 0.745 & 0.217 & 0.092 & 84.8 & 0.8353 & 0.9080 & 0.6888 & 33.2 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Selective risk with two references added: \emph{AURC rand.} is the risk of accepting in random order (identical to the error rate) and \emph{AURC ideal} is the risk of a ranking that puts every correct query first. \emph{Gap closed} is $(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm conf})/(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm ideal})$, so 0\% means the confidence signal is no better than random and 100\% means it is perfect. The confidence signal closes at most 29\% of the gap and as little as 2\%, which is the quantitative form of the claim that ranking quality, not merely the error rate, is the problem.}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Selective risk with two references added: \emph{AURC rand.} is the risk of accepting in random order (identical to the error rate) and \emph{AURC ideal} is the risk of a ranking that puts every correct query first. \emph{Gap closed} is $(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm conf})/(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm ideal})$, so 0\% means the confidence signal is no better than random and 100\% means it is perfect. The confidence signal closes at most 33\% of the gap and as little as 2\%, which is the quantitative form of the claim that ranking quality, not merely the error rate, is the problem.}
 \end{table*}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
@@ -246,11 +245,11 @@
     \toprule
     Stage & v3b $\Delta$R@1 (high $-$ low $V_q$) & $V_q$ median & bpartial\_a $\Delta$R@1 & $V_q$ median \\
     \midrule
-    20\% & -1.1 [-6.1, +4.2] & 0.23 & -2.7 [-8.1, +3.0] & 0.23 \\
-    40\% & -4.3 [-9.9, +0.8] & 0.44 & -3.8 [-8.5, +0.4] & 0.44 \\
-    60\% & -5.9 [-13.4, +3.4] & 0.64 & -2.2 [-6.8, +3.7] & 0.64 \\
-    80\% & -8.0 [-13.6, -1.1]$^{\dagger}$ & 0.81 & -4.7 [-10.4, -0.4]$^{\dagger}$ & 0.81 \\
-    end & -9.7 [-17.4, -2.8]$^{\dagger}$ & 0.85 & -2.6 [-8.4, +4.1] & 0.85 \\
+    20\% & -1.6 [-6.9, +3.9] & 0.23 & -2.1 [-7.7, +3.1] & 0.23 \\
+    40\% & -4.3 [-9.6, +0.5] & 0.44 & -4.9 [-9.6, -0.3]$^{\dagger}$ & 0.44 \\
+    60\% & -1.6 [-10.1, +8.7] & 0.64 & -1.6 [-6.0, +4.2] & 0.64 \\
+    80\% & -4.7 [-9.7, +2.1] & 0.81 & -3.3 [-7.5, +1.0] & 0.81 \\
+    end & -5.3 [-11.2, +0.7] & 0.85 & -2.6 [-8.4, +3.8] & 0.85 \\
     \bottomrule
   \end{tabular}
   \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize $V_q(t)$ is the mean visibility of the instances that the query's audited object units refer to, computed by joining the query audit with the per-instance visibility table; it is available for all 367 usable queries at every stage. Within a fixed global coverage stage, queries whose evidence is \emph{more} visible are retrieved \emph{worse}, not better ($^{\dagger}$ marks a 95\% scene-cluster interval excluding zero). Three checks argue against a confound: $V_q$ is uncorrelated with object commonness ($r=-0.13$), query length ($r=0.00$) and length-controlled discriminability ($r=+0.01$); min-visibility and rarest-unit aggregations keep the negative sign; and a within-scene comparison is negative but not significant ($-4.7$ and $-1.3$ points on 34--36 scenes) because few scenes carry four or more usable queries. In the regression of \S\ref{sec:explain}, $V_q$ adds 0.9--1.1\% pseudo-$R^2$ against 0.0--0.2\% for global coverage and 2.3--2.4\% for ambiguity, but its coefficient is not significant once coverage is controlled (the two are collinear). We therefore report this as a negative result: partial-observation failures are not explained by how much of the query's own evidence has been seen.}
@@ -267,18 +266,18 @@
     \toprule
     Model & Setting & $\Delta R^2_{\rm p}$: L & $\Delta R^2_{\rm p}$: V & $\Delta R^2_{\rm p}$: A \\
     \midrule
-    bp\_v3b & L→V→A (main) & +6.74 & +0.23 & +1.82 \\
-    bp\_v3b & L→V(+cov²)→A & +6.74 & +0.29 & +1.82 \\
-    bp\_v3b & A→V→L (reversed) & +5.87 & +0.20 & +2.71 \\
-    bp\_v3b & A→V(+cov²)→L & +5.79 & +0.34 & +2.71 \\
-    bp\_v3b & lower half of coverage & +6.31 & +2.03 & +1.26 \\
-    bp\_v3b & upper half of coverage & +7.27 & +0.30 & +3.23 \\
-    bpartial\_a & L→V→A (main) & +1.17 & +0.15 & +2.52 \\
-    bpartial\_a & L→V(+cov²)→A & +1.17 & +0.30 & +2.50 \\
-    bpartial\_a & A→V→L (reversed) & +0.87 & +0.21 & +2.76 \\
-    bpartial\_a & A→V(+cov²)→L & +0.90 & +0.31 & +2.76 \\
-    bpartial\_a & lower half of coverage & +2.00 & +3.64 & +2.89 \\
-    bpartial\_a & upper half of coverage & +0.55 & +0.19 & +2.26 \\
+    bp\_v3b & L→V→A (main) & +5.85 & +0.40 & +1.47 \\
+    bp\_v3b & L→V(+cov²)→A & +5.85 & +0.47 & +1.48 \\
+    bp\_v3b & A→V→L (reversed) & +5.22 & +0.26 & +2.24 \\
+    bp\_v3b & A→V(+cov²)→L & +5.14 & +0.42 & +2.24 \\
+    bp\_v3b & lower half of coverage & +6.17 & +2.12 & +1.78 \\
+    bp\_v3b & upper half of coverage & +5.78 & +0.44 & +2.56 \\
+    bpartial\_a & L→V→A (main) & +1.01 & +0.66 & +2.71 \\
+    bpartial\_a & L→V(+cov²)→A & +1.01 & +0.66 & +2.72 \\
+    bpartial\_a & A→V→L (reversed) & +0.54 & +0.77 & +3.08 \\
+    bpartial\_a & A→V(+cov²)→L & +0.53 & +0.78 & +3.08 \\
+    bpartial\_a & lower half of coverage & +1.00 & +2.04 & +2.57 \\
+    bpartial\_a & upper half of coverage & +1.04 & +0.29 & +3.14 \\
     \bottomrule
   \end{tabular}
   \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Robustness of the explanatory-power ordering on the 1765 usable (query, stage) samples. Each cell is the marginal $\Delta$pseudo-$R^2$ of that block in the order given (so the reversed rows show how much of a block's contribution is shared with the others). Across the four full-range specifications the visibility block is the smallest, and it stays below 0.35\% throughout. Splitting the sample at the median measured coverage \emph{reverses} the ranking, however: in the lower half visibility explains more than ambiguity, and in the upper half the reverse holds. The claim we support is therefore the full-range one; the split is the regression-side counterpart of the saturation in Fig.~\ref{fig:continuous}.}

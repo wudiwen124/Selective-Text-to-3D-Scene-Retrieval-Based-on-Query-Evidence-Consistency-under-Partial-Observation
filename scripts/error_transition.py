@@ -28,25 +28,29 @@ except Exception:
     pass
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from t3sr.conditions import STAGE_TAGS, stage_key  # noqa: E402
+
 OUT = ROOT / "outputs" / "tables"
 CAPTIONS = 10
-STAGES = ["stage20", "stage40", "stage60", "stage80", "final"]
 
 
 def main() -> None:
     rows = []
-    for tag, dumpname in (("v3b", "dump_v3b.npz"), ("bpartial_a", "dump_bpa.npz")):
+    for tag, dumpname in (("v3b", "dump_unified_v3b.npz"),
+                          ("bpartial_a", "dump_unified_bpartial_a.npz")):
         d = np.load(ROOT / "outputs" / "distill" / dumpname, allow_pickle=True)
         gallery = [str(s) for s in d["gallery_scenes"]]
         qf = np.asarray(d["queries_full"], dtype=int)
         rf = np.asarray(d["ranks_full"], float)
         idx_f = {int(q): i for i, q in enumerate(qf)}
         out = {}
-        for st in STAGES:
-            if f"ranks_{st}" not in d:
+        for st in STAGE_TAGS:
+            cond = stage_key(d, st)
+            if f"ranks_{cond}" not in d:
                 continue
-            qs = np.asarray(d[f"queries_{st}"], dtype=int)
-            rs = np.asarray(d[f"ranks_{st}"], float)
+            qs = np.asarray(d[f"queries_{cond}"], dtype=int)
+            rs = np.asarray(d[f"ranks_{cond}"], float)
             idx_s = {int(q): i for i, q in enumerate(qs)}
             common = [int(q) for q in qf if int(q) in idx_s]
             scene = np.array([gallery[q // CAPTIONS] for q in common])

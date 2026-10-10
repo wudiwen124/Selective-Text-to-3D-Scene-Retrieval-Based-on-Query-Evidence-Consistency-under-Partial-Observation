@@ -8,21 +8,21 @@ coverage-matched scattered control, with two references for the extreme conditio
 the risk of accepting in \emph{random} order (a horizontal line at that
 condition's error rate) and the risk of an \emph{ideal} ordering that puts every
 correct query first. All conditions are far from usable operating points: even at
-50\% coverage the risk of the accepted set is 86.5\% for the full scene and
-95.3\% for the 20\% trajectory cloud.
+50\% coverage the risk of the accepted set is 86.0\% for the full scene and
+94.5\% for the 20\% trajectory cloud.
 
 The references change what we can claim. Because the error rate is 86--95\% to
 begin with, a high risk after accepting half the queries does not by itself show
 that the confidence ranking is useless; the question is how much of the gap
 between random ordering and ideal ordering the confidence signal actually
 closes. Table~\ref{tab:reliability} answers it: the area under the
-risk--coverage curve improves over random ordering by only 1.5--29\% of that gap
+risk--coverage curve improves over random ordering by only 2.0--33\% of that gap
 across conditions (Fig.~\ref{fig:risk}(b)), the AUROC of confidence for
-correctness is 0.53--0.72, and AUPRC is 0.05--0.25 against a base rate (the share
+correctness is 0.54--0.75, and AUPRC is 0.06--0.22 against a base rate (the share
 of correct queries) of 4.7--11.4\%. So the problem is not only that few queries
 are correct; the confidence signal is also a weak ranker of the correct ones, and
-it is weakest where partial observation is most severe (1.5\% of the gap closed
-for bp-v3b at 20\% coverage).
+it is weakest where partial observation is most severe (2.0\% of the gap closed
+for bp-v3b at 80\% coverage).
 
 This is the same effect the taxonomy showed from the other side: the queries that
 partial observation breaks are answered with above-median confidence, so

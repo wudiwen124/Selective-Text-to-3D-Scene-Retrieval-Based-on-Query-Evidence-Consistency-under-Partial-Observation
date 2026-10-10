@@ -51,11 +51,11 @@ nearly free while spatial layout is not: halving the budget costs at most 1.5 po
 (mean 0.6), while spreading the \emph{same} 2048 points over the scene matches the
 full scene and any localised observation loses 1--6 points to it; at 20--60\%
 coverage the trajectory cloud is indistinguishable from a random contiguous patch.
-Failures are severe and confident: 74--80\% of previously correct queries become
-wrong, selective risk at 50\% coverage rises from 86.5\% to 95.3\%, and confidence
-closes at most 29\% of the ideal gap. Residual errors come mostly from an
+Failures are severe and confident: 76--84\% of previously correct queries become
+wrong, selective risk at 50\% coverage rises from 86.0\% to 94.5\%, and confidence
+closes at most 33\% of the ideal gap. Residual errors come mostly from an
 annotation gap, and after controlling query length gallery ambiguity explains
-1.8\% of the pseudo-$R^2$ against 0.23\% for visibility; query-specific evidence
+1.5\% of the pseudo-$R^2$ against 0.40\% for visibility; query-specific evidence
 visibility does not explain them either. A label-only reader that never sees the
 point cloud reaches 20--51\% R@1 where the students reach 5--8\%, so the headroom
 is in the representation rather than in the observed information. Code and audit
