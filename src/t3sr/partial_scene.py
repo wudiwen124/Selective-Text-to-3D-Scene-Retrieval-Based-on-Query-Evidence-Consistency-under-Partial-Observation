@@ -205,6 +205,34 @@ class OccupancyGrid:
         }
 
 
+def _mesh_geometry(mesh_aligned: np.ndarray, mesh_colors: np.ndarray, voxel_size: float):
+    """完整 mesh 的中心/尺度 + 体素→颜色查找（两个导出函数共用，保证口径一致）。"""
+    center = mesh_aligned.mean(axis=0, keepdims=True)
+    scale = float(np.linalg.norm(mesh_aligned - center, axis=1).max())
+    scale = scale if scale > 0 else 1.0
+    mesh_codes = pack_voxels(voxel_indices(mesh_aligned, voxel_size))
+    order = np.argsort(mesh_codes)
+    codes_sorted = mesh_codes[order]
+    colors_sorted = np.asarray(mesh_colors, dtype=np.float64)[order]
+    uniq, first = np.unique(codes_sorted, return_index=True)
+    counts = np.diff(np.append(first, codes_sorted.size))
+    sums = np.add.reduceat(colors_sorted, first, axis=0)
+    voxel_color = sums / counts[:, None]
+    lookup = {int(c): voxel_color[i] for i, c in enumerate(uniq)}
+    fallback = np.asarray(mesh_colors, dtype=np.float64).mean(axis=0)
+    return center, scale, lookup, fallback
+
+
+def _codes_to_points(codes: np.ndarray, voxel_size: float, points: int,
+                     rng: np.random.Generator, lookup: dict, fallback: np.ndarray):
+    idx = unpack_voxels(codes).astype(np.float64)
+    pts = (idx + 0.5) * voxel_size
+    cols = np.array([lookup.get(int(c), fallback) for c in codes], dtype=np.float32)
+    sel = (rng.choice(pts.shape[0], points, replace=False)
+           if pts.shape[0] > points else np.arange(pts.shape[0]))
+    return pts[sel], cols[sel]
+
+
 def export_stage_clouds(
     scene_id: str,
     stage_codes: dict[str, np.ndarray],
@@ -222,33 +250,48 @@ def export_stage_clouds(
       这样 stage 之间只差"看到多少"，不掺入逐 stage 重新归一化带来的尺度漂移；
     * 点数为 `points`（默认 2048，与训练时的 `cloud_cache` 对齐），多则随机下采样。
     """
-    center = mesh_aligned.mean(axis=0, keepdims=True)
-    scale = float(np.linalg.norm(mesh_aligned - center, axis=1).max())
-    scale = scale if scale > 0 else 1.0
-
-    mesh_codes = pack_voxels(voxel_indices(mesh_aligned, voxel_size))
-    order = np.argsort(mesh_codes)
-    codes_sorted = mesh_codes[order]
-    colors_sorted = np.asarray(mesh_colors, dtype=np.float64)[order]
-    uniq, first = np.unique(codes_sorted, return_index=True)
-    counts = np.diff(np.append(first, codes_sorted.size))
-    sums = np.add.reduceat(colors_sorted, first, axis=0)
-    voxel_color = sums / counts[:, None]
-    lookup = {int(c): voxel_color[i] for i, c in enumerate(uniq)}
-    fallback = np.asarray(mesh_colors, dtype=np.float64).mean(axis=0)
-
+    center, scale, lookup, fallback = _mesh_geometry(mesh_aligned, mesh_colors, voxel_size)
     rng = np.random.default_rng(int(scene_id.split("_")[0][5:]) * 1000 + 7)
     payload: dict[str, np.ndarray] = {
         "center": center.astype(np.float32), "scale": np.float32(scale),
     }
     for name, codes in stage_codes.items():
-        idx = unpack_voxels(codes).astype(np.float64)
-        pts = (idx + 0.5) * voxel_size
-        cols = np.array([lookup.get(int(c), fallback) for c in codes], dtype=np.float32)
-        sel = (rng.choice(pts.shape[0], points, replace=False)
-               if pts.shape[0] > points else np.arange(pts.shape[0]))
-        payload[f"{name}_xyz"] = ((pts[sel] - center) / scale).astype(np.float32)
-        payload[f"{name}_rgb"] = cols[sel]
+        pts, cols = _codes_to_points(codes, voxel_size, points, rng, lookup, fallback)
+        payload[f"{name}_xyz"] = ((pts - center) / scale).astype(np.float32)
+        payload[f"{name}_rgb"] = cols
+    out_dir.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(out_dir / f"{scene_id}.npz", **payload)
+
+
+def export_checkpoints(
+    scene_id: str,
+    codes_list: list[np.ndarray],
+    records: list[dict],
+    mesh_aligned: np.ndarray,
+    mesh_colors: np.ndarray,
+    voxel_size: float,
+    out_dir: Path,
+    points: int = 2048,
+) -> None:
+    """导出**固定因果间隔**的检查点（TARC 与连续可见性曲线共用）。
+
+    与 `export_stage_clouds` 的唯一差别：这里的检查点由"累计可用采样帧数"驱动
+    （Δ 固定），而不是由 mesh 覆盖率驱动——离线 stage 不能当时钟（见
+    `docs/TARC替代方案.md` §5）。点云与颜色口径完全一致，可直接对比。
+    """
+    center, scale, lookup, fallback = _mesh_geometry(mesh_aligned, mesh_colors, voxel_size)
+    rng = np.random.default_rng(int(scene_id.split("_")[0][5:]) * 7919 + 13)
+    payload: dict[str, np.ndarray] = {
+        "center": center.astype(np.float32), "scale": np.float32(scale),
+        "n_checkpoints": np.int32(len(codes_list)),
+    }
+    for i, codes in enumerate(codes_list):
+        pts, cols = _codes_to_points(codes, voxel_size, points, rng, lookup, fallback)
+        payload[f"ckpt{i:03d}_xyz"] = ((pts - center) / scale).astype(np.float32)
+        payload[f"ckpt{i:03d}_rgb"] = cols
+    for key in ("usable_frames", "source_frame_index", "position", "n_observed_voxels",
+                "n_overlap_voxels", "absolute_coverage", "pose_span_m"):
+        payload[f"meta_{key}"] = np.array([float(r[key]) for r in records], dtype=np.float64)
     out_dir.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out_dir / f"{scene_id}.npz", **payload)
 
@@ -302,7 +345,8 @@ def process_scene(scene_id: str, scene_dir: Path, config: dict) -> dict:
     # 可选导出：把每个 stage 的观测体素落成点云（见 export_stage_clouds）。
     # 不设 stage_cloud_dir 时行为与原来完全一致（只是多读一次 mesh 顶点）。
     export_dir = config.get("stage_cloud_dir")
-    if export_dir:
+    ckpt_dir_cfg = config.get("checkpoint_dir")
+    if export_dir or ckpt_dir_cfg:      # 任一导出都需要 mesh 颜色
         mesh_points, mesh_colors = read_ply_vertices_rgb(paths["mesh"])
         mesh_aligned = transform_points(mesh_points, axis)
     else:
@@ -332,6 +376,13 @@ def process_scene(scene_id: str, scene_dir: Path, config: dict) -> dict:
     cumulative_tolerant: list[int] = []
     stage_records: list[dict] = []
     stage_codes: dict[str, np.ndarray] = {}
+    # 固定因果间隔的检查点（TARC / 连续可见性曲线用；Δ 以"累计可用采样帧"计）
+    ckpt_interval = int(config.get("checkpoint_interval_usable_frames", 0) or 0)
+    ckpt_dir = config.get("checkpoint_dir")
+    ckpt_codes: list[np.ndarray] = []
+    ckpt_records: list[dict] = []
+    cam_x: list[float] = []
+    cam_y: list[float] = []
     visibility_rows: list[dict] = []
     hit_targets: set[float] = set()
     invalid_poses = 0
@@ -353,6 +404,8 @@ def process_scene(scene_id: str, scene_dir: Path, config: dict) -> dict:
         if points.size and valid_pose:
             usable_frames += 1
             camera_center = (axis @ pose)[:3, 3]
+            cam_x.append(float(camera_center[0]))
+            cam_y.append(float(camera_center[1]))
             rays = reader.aligned_points(
                 frame_index,
                 axis,
@@ -374,6 +427,20 @@ def process_scene(scene_id: str, scene_dir: Path, config: dict) -> dict:
         tolerant_overlap = int(np.intersect1d(partial, full_tolerant, assume_unique=True).size)
         cumulative_absolute.append(absolute_overlap)
         cumulative_tolerant.append(tolerant_overlap)
+        if (ckpt_interval and ckpt_dir and usable_frames
+                and usable_frames % ckpt_interval == 0):
+            ckpt_codes.append(partial.copy())
+            ckpt_records.append({
+                "usable_frames": usable_frames,
+                "source_frame_index": int(frame_index),
+                "position": int(position),
+                "n_observed_voxels": int(partial.size),
+                "n_overlap_voxels": absolute_overlap,
+                "absolute_coverage": absolute_overlap / max(full_codes.size, 1),
+                # 相机位置包围盒对角线（在线可算；不是"完整轨迹"量）
+                "pose_span_m": float(np.hypot(max(cam_x) - min(cam_x),
+                                              max(cam_y) - min(cam_y))),
+            })
 
         for target in targets:
             if target in hit_targets:
@@ -500,6 +567,14 @@ def process_scene(scene_id: str, scene_dir: Path, config: dict) -> dict:
             scene_id, stage_codes, mesh_aligned, mesh_colors, voxel_size, Path(export_dir)
         )
         result["stage_clouds"] = str(Path(export_dir) / f"{scene_id}.npz")
+    if ckpt_dir and ckpt_codes:
+        export_checkpoints(
+            scene_id, ckpt_codes, ckpt_records, mesh_aligned, mesh_colors, voxel_size,
+            Path(ckpt_dir),
+        )
+        result["checkpoints"] = {"path": str(Path(ckpt_dir) / f"{scene_id}.npz"),
+                                 "n": len(ckpt_codes),
+                                 "interval_usable_frames": ckpt_interval}
     del partial, mesh_aligned, full_codes, full_tolerant, grid
     gc.collect()
     return result
