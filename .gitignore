@@ -42,8 +42,12 @@ venv/
 *.lof
 *.lot
 *.out
+*.log
 *.synctex.gz
 *.toc
+/paper/tables/_combined_check.pdf
+/paper/tables/_log.txt
+/paper/tables/_chk*.png
 
 # Editors and operating-system files
 .idea/

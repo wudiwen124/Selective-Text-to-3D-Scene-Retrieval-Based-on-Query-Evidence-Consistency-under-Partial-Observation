@@ -4,7 +4,7 @@
 面向具身/机器人场景的**文本→3D 场景检索**研究：当智能体只能沿真实传感器轨迹**逐步**看到场景时，
 检索结果如何变化、错误由什么构成、以及**可靠性信号在部分观测下是否还可用**。
 
-> 本仓库同时是完整的研究记录：`工作日志.md`（53 节，按日期）与 `docs/`（15 份专题报告）
+> 本仓库同时是完整的研究记录：`工作日志.md`（55 节，按日期）与 `docs/`（23 份专题报告）
 > 记录了每一步的决定、踩过的坑与更正。**建议先读 `docs/` 再读代码。**
 
 ---
@@ -112,6 +112,11 @@ data/
 | RQ2（长度受控回归） | `scripts/rq2_error_explained.py` | `outputs/tables/rq2_error_explained_*.json` |
 | 基线表 | `scripts/eval_*.py`、`scripts/baseline_text_only_clip.py`、`scripts/baseline_grid_mean.py` | `outputs/tables/baseline_*.json` |
 | 数据发布合规 | `scripts/make_public_audits.py`、`scripts/check_release_safety.py` | `outputs/tables/*_public.csv` |
+| **论文主图 Fig.1–7** | `scripts/make_paper_figures.py` | `paper/figures/*.{pdf,png}` |
+| **论文主表 Table 1–6** | `scripts/make_paper_tables.py` | `paper/tables/table*_*.{tex,csv}` |
+
+两个出图/出表脚本都直接从 `outputs/` 的 dump 与 JSON 重算数字（不手工转录），
+且不需要 GPU；`paper/tables/_combined_check.tex` 可一键做 LaTeX 语法自检。
 
 ## 5. 引用
 

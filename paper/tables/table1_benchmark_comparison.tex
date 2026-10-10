@@ -1,0 +1,22 @@
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Positioning against existing benchmarks and related settings.}
+  \label{tab:bench}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{p{3.3cm}p{1.9cm}p{1.4cm}p{2.5cm}p{1.2cm}p{1.3cm}p{1.5cm}}
+    \toprule
+    Setting / work & Task & Partial obs.? & Source of partialness & Causal clock & Query audit & Scale \\
+    \midrule
+    RoMa / SceneDepict-3D2T \cite{feng2025roma} & scene--text retrieval & no & complete scenes & no & no & 705 scenes \\
+    IDeal \cite{feng2025ideal} & scene--text retrieval & text only & incomplete \emph{query} & no & no & -- \\
+    Struct-Align \cite{li2026structalign} & scene--text retrieval & no & complete scenes & no & no & -- \\
+    SHREC'16 partial \cite{pratikakis2016shrecpartial} & object-shape retrieval & yes & partial \emph{shape} query & no & no & -- \\
+    ScanRefer, ReferIt3D \cite{chen2020scanrefer,achlioptas2020referit3d} & object grounding & no & complete scenes & no & no & -- \\
+    3D-Mem, OVI-MAP, SceneLM \cite{yang2025_3dmem,deng2026ovimap,lilja2026scenelm} & scene memory & yes & streaming RGB-D & yes & no & -- \\
+    \textbf{Ours} & \textbf{scene--text retrieval} & \textbf{yes} & \textbf{RGB-D trajectory} & \textbf{yes} & \textbf{yes} & \textbf{150 scenes} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize \emph{Partial obs.?} asks whether partial observability is the controlled study variable for cross-scene retrieval. Existing scene--text benchmarks assume complete scenes (or random dropout) and never control the observation process; partial-shape retrieval is object-level and non-textual; incremental-memory work exposes a stream but does not evaluate cross-scene retrieval reliability.}
+\end{table*}

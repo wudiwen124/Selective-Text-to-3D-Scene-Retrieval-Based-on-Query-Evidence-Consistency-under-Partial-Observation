@@ -14,7 +14,7 @@ paired scene-cluster bootstrap 的 95% CI **每次都跨 0**；第二个学生�
    150 个 gallery 场景，每 **10 个可用采样帧**（valid pose 且非空）导出一个检查点，
    每个检查点含 2048 点云（xyz+rgb，与 `partial_clouds` 同归一化口径）+ 在线可算元数据
    （源帧号、观测体素数、相机位置跨度、覆盖率为离线分析用）。
-   共 **1229 个检查点**（每场景 9–28 个），耗时 17 min。
+   共 **1229 个检查点**（每场景 2–28 个），耗时 17 min。
 2. **预检验**（`scripts/tarc_causal_pretest.py`）：以检查点序号为在线时钟，
    每个时刻重建 150-scene gallery 的检索状态；在 5 个离线 stage 上取
    **不晚于该 stage 源帧**的检查点及其历史，构造 6610 个 (query, stage) 样本。

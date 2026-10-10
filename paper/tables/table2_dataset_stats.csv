@@ -1,0 +1,12 @@
+Item,Value,Note
+gallery scenes,150,train 120 / val 30
+queries (captions),1500,10 natural-language descriptions per scene
+object-groundable (usable) queries,367,24.5\%
+"$|C_{\mathrm{ann}}|$ (median, usable)",2,candidate scenes above the 20\% similarity floor
+usable queries with $|C_{\mathrm{ann}}|\ge 2$,211,ambiguity stratum
+queries with near-miss wording,673,44.9\%
+offline coverage stages,5,20 / 40 / 60 / 80\% of mesh + trajectory end
+causal checkpoints ($\Delta$=10 usable frames),1229,2--28 per scene
+manually adjudicated queries,200,stratified by $M$
+evaluation conditions,4,full $|$ trajectory partial $|$ same-region clean $|$ same-coverage random region
+training scenes (gallery removed),444,leak-free split (see Datasheet)

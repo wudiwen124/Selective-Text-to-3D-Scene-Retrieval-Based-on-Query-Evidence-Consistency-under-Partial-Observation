@@ -1,0 +1,11 @@
+Setting / work,Task,"Partial
+obs.?",Source of partialness,"Causal
+clock","Query
+audit",Scale
+RoMa / SceneDepict-3D2T \cite{feng2025roma},scene--text retrieval,no,complete scenes,no,no,705 scenes
+IDeal \cite{feng2025ideal},scene--text retrieval,text only,incomplete \emph{query},no,no,--
+Struct-Align \cite{li2026structalign},scene--text retrieval,no,complete scenes,no,no,--
+SHREC'16 partial \cite{pratikakis2016shrecpartial},object-shape retrieval,yes,partial \emph{shape} query,no,no,--
+"ScanRefer, ReferIt3D \cite{chen2020scanrefer,achlioptas2020referit3d}",object grounding,no,complete scenes,no,no,--
+"3D-Mem, OVI-MAP, SceneLM \cite{yang2025_3dmem,deng2026ovimap,lilja2026scenelm}",scene memory,yes,streaming RGB-D,yes,no,--
+\textbf{Ours},\textbf{scene--text retrieval},\textbf{yes},\textbf{RGB-D trajectory},\textbf{yes},\textbf{yes},\textbf{150 scenes}

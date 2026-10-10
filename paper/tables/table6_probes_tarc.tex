@@ -1,0 +1,27 @@
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Causal probes and the TARC pretest verdict.}
+  \label{tab:probe}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{p{4.9cm}p{3.7cm}p{1.9cm}p{2.9cm}}
+    \toprule
+    Probe / test & Statistic & Value & Reading \\
+    \midrule
+    Probe A: object prompt carries ``object present'' semantics & AUROC on full scenes & 0.607--0.611 & weak signal (random 0.51) \\
+    Probe B: unit response tracks the object's visibility & $\rho$(visibility, score) & $-0.016$ / $-0.003$ & \textbf{fail} ($\approx 0$) \\
+    Probe C: unit structure on annotation-matched candidates & AUROC & 0.486--0.541 & \textbf{fail} (chance) \\
+    TARC pretest, repeat 1 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0021 & [-0.0047, +0.0084] \\
+    TARC pretest, repeat 2 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0027 & [-0.0046, +0.0107] \\
+    TARC pretest, repeat 3 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0043 & [-0.0019, +0.0109] \\
+    TARC pretest, repeat 4 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0035 & [-0.0019, +0.0101] \\
+    TARC pretest, repeat 5 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0046 & [-0.0013, +0.0115] \\
+    TARC pretest, second student \texttt{bpartial\_a} & $\Delta$AURC & +0.0112 & [+0.0009, +0.0204] (worse) \\
+    TARC pretest (saved artifact \texttt{tarc\_pretest\_bp\_v3b.json}) & $\Delta$AURC & +0.0009 & [-0.0052, 0.0082] (CI crosses 0) \\
+    Best single trajectory feature (saved artifact) & flip rate AUC & 0.584 & still below static entropy (0.637) \\
+    \textbf{Verdict} & \textbf{paper shape} & \textbf{B} & \textbf{benchmark + failure analysis (method lines No-Go)} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Probe A/B/C follow the pre-registered criteria in the research plan; the TARC pretest uses the causal checkpoints ($\Delta$=10 usable frames) as the online clock. $\Delta$AURC is the change in area under the risk--coverage curve when trajectory features are added to static features; every 95\% CI crosses 0, so the trajectory signal carries no incremental selective-prediction value. An earlier run that looked like a large gain ($\Delta$AURC $=-0.1165$) used an oracle-only feature and is documented as a leakage case study.}
+\end{table*}

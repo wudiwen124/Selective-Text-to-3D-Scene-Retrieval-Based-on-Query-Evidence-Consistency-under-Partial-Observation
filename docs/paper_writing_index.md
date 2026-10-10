@@ -38,7 +38,7 @@
 | $\lvert C_{\rm ann}\rvert$ 中位 / $\ge2$ 条数 | 2 / **202–211** | 同上 |
 | MapRate | **99.9%** | `docs/pipeline_notes.md` §7.3 |
 | near-miss 占比 | **44.9%** | `docs/manual_audit_200.md` |
-| 因果检查点 | **1229**（每场景 9–28，Δ=10 可用帧） | `outputs/distill/tarc_pretest_*.json` |
+| 因果检查点 | **1229**（每场景 2–28，Δ=10 可用帧） | `data/processed/causal_ckpts/`、`outputs/distill/tarc_pretest_*.json` |
 | 泄漏影响（未修复时） | seen **98.9%** vs unseen **15.6%** | `docs/gallery_split_alignment.md` §1.1 |
 | 修复后训练集 | **444** 场景 | 同上 §3 |
 
@@ -66,7 +66,7 @@
 | 退化率 | **74–80%**（全部）/ **70.5–77.8%**（usable 子集），均显著 | `outputs/tables/*_bootstrap_stats.json` |
 | Risk@50 | full 86.5 → stage20 **95.3** | 同上 |
 | Taxonomy（stage60） | L1 **70.8%** / L4 20.3% / L3 2.1% / confident_error 31.3% | `outputs/tables/*_error_taxonomy.json` |
-| RQ2 Δpseudo-$R^2$ | 长度 6.7% / 可见性 **0.23%** / 歧义 **1.82%** | `outputs/tables/rq2_error_explained_*.json` |
+| RQ2 Δpseudo-$R^2$（良构子集） | 长度 6.7% / 可见性 **0.23%**（ΔR² CI 下界 >0，但**覆盖率系数不显著**）/ 歧义 **1.82%**（系数显著） | `outputs/tables/rq2_error_explained_*.json` |
 | Probe A / B / C | 0.607–0.611 / ρ≈0 / 0.486–0.541（随机） | `docs/qes_no_go_decision.md` |
 | TARC ΔAURC | **+0.0022 ~ +0.0046（CI 跨 0）** | `docs/tarc_pretest_result.md` §3 |
 
@@ -80,7 +80,10 @@
 - [x] 统计显著性、错误 taxonomy、基线覆盖（≥10 系统）
 - [x] RQ2 正式分析
 - [x] 所有数字有唯一来源（本文件 §2）
-- [ ] 写作：§1–§7 正文、主图主表出图、related work 补齐、投稿格式
+- [x] **主图（Fig.1–7）与主表（Table 1–6）已出图/出表** → `paper/figures/`、`paper/tables/`
+      （由 `scripts/make_paper_figures.py`、`scripts/make_paper_tables.py` 生成；
+      `paper/tables/_combined_check.tex` 通过 pdflatex 语法自检，无 overfull）
+- [ ] 写作：§1–§7 正文、related work 补齐、投稿格式
 
 ## 4. 仍缺的实验（可选，不阻塞写作）
 

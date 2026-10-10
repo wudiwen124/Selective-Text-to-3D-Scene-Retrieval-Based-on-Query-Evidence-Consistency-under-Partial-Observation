@@ -1,0 +1,179 @@
+% 自动生成：仅用于 LaTeX 语法自检（scripts/make_paper_tables.py）
+\documentclass[10pt,twocolumn]{article}
+\usepackage{booktabs,amsmath,amssymb}
+\usepackage[margin=1in]{geometry}
+\renewcommand{\cite}[1]{[ref]}
+\begin{document}
+\section*{Table syntax check}
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Positioning against existing benchmarks and related settings.}
+  \label{tab:bench}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{p{3.3cm}p{1.9cm}p{1.4cm}p{2.5cm}p{1.2cm}p{1.3cm}p{1.5cm}}
+    \toprule
+    Setting / work & Task & Partial obs.? & Source of partialness & Causal clock & Query audit & Scale \\
+    \midrule
+    RoMa / SceneDepict-3D2T \cite{feng2025roma} & scene--text retrieval & no & complete scenes & no & no & 705 scenes \\
+    IDeal \cite{feng2025ideal} & scene--text retrieval & text only & incomplete \emph{query} & no & no & -- \\
+    Struct-Align \cite{li2026structalign} & scene--text retrieval & no & complete scenes & no & no & -- \\
+    SHREC'16 partial \cite{pratikakis2016shrecpartial} & object-shape retrieval & yes & partial \emph{shape} query & no & no & -- \\
+    ScanRefer, ReferIt3D \cite{chen2020scanrefer,achlioptas2020referit3d} & object grounding & no & complete scenes & no & no & -- \\
+    3D-Mem, OVI-MAP, SceneLM \cite{yang2025_3dmem,deng2026ovimap,lilja2026scenelm} & scene memory & yes & streaming RGB-D & yes & no & -- \\
+    \textbf{Ours} & \textbf{scene--text retrieval} & \textbf{yes} & \textbf{RGB-D trajectory} & \textbf{yes} & \textbf{yes} & \textbf{150 scenes} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize \emph{Partial obs.?} asks whether partial observability is the controlled study variable for cross-scene retrieval. Existing scene--text benchmarks assume complete scenes (or random dropout) and never control the observation process; partial-shape retrieval is object-level and non-textual; incremental-memory work exposes a stream but does not evaluate cross-scene retrieval reliability.}
+\end{table*}
+
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Protocol and gallery statistics.}
+  \label{tab:data}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{p{5.0cm}cp{7.6cm}}
+    \toprule
+    Item & Value & Note \\
+    \midrule
+    gallery scenes & 150 & train 120 / val 30 \\
+    queries (captions) & 1500 & 10 natural-language descriptions per scene \\
+    object-groundable (usable) queries & 367 & 24.5\% \\
+    $|C_{\mathrm{ann}}|$ (median, usable) & 2 & candidate scenes above the 20\% similarity floor \\
+    usable queries with $|C_{\mathrm{ann}}|\ge 2$ & 211 & ambiguity stratum \\
+    queries with near-miss wording & 673 & 44.9\% \\
+    offline coverage stages & 5 & 20 / 40 / 60 / 80\% of mesh + trajectory end \\
+    causal checkpoints ($\Delta$=10 usable frames) & 1229 & 2--28 per scene \\
+    manually adjudicated queries & 200 & stratified by $M$ \\
+    evaluation conditions & 4 & full $|$ trajectory partial $|$ same-region clean $|$ same-coverage random region \\
+    training scenes (gallery removed) & 444 & leak-free split (see Datasheet) \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize All numbers recomputed by \texttt{make\_paper\_tables.py} from the released audit tables.}
+\end{table*}
+
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Baselines on the 150-scene gallery (full-scene observation).}
+  \label{tab:base}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{rlrrrrc}
+    \toprule
+    \# & Method & R@1 & R@5 & R@10 & Med.\ rank & Protocol note \\
+    \midrule
+    1 & Random & 0.67 & -- & -- & -- & 1/150 \\
+    2 & Grid mean + teacher text tower (no training) & 0.67 & 4.60 & 8.80 & 63 & degenerates to random \\
+    3 & Student joint (fine-tuned text tower) & 9.73 & 30.73 & 44.80 & 13 &  \\
+    4 & Student distill (DGCNN from scratch) & 8.00 & 27.80 & 42.00 & 16 &  \\
+    5 & \textbf{Student \texttt{bp\_v3b} (primary)} & 10.67 & 32.13 & 49.40 & 11 & source of Figs.~3--7 \\
+    6 & Student \texttt{bpartial\_a} & 11.40 & 31.53 & 47.40 & 12 & second student \\
+    7 & Student \texttt{bp\_v2a} & 11.93 & 33.07 & 49.87 & 11 &  \\
+    8 & Ridge probe on frozen OpenShape & 11.47 & 35.13 & 51.07 & 10 &  \\
+    9 & Text-only CLIP (single reference caption) & 16.67 & 35.26 & 46.52 & 12 & n=1350 \\
+    10 & \textbf{RoMa reproduction (grid + DAP + BiGRU)} & 23.40 & 55.87 & 74.93 & 5 & upstream reference \\
+    11 & Text-only CLIP (leave-one-out, 9 references) & 46.00 & 71.93 & 83.27 & 2 & text upper bound \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize 150-scene gallery, full-scene queries, Text$\rightarrow$Scene. Rows 5--6 are recomputed from the same retrieval dumps used by the figures; rows 3,4,7--11 read from their own evaluation logs. Row 2 is a deliberate negative control: released patch tokens are \emph{not} in the text-aligned space. Rows 9 and 11 show that the caption side of SceneDepict-3D2T is unusually strong, so 3D numbers must be read against row 9, not row 11.}
+\end{table*}
+
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Statistical significance of the main contrasts.}
+  \label{tab:sig}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llccc}
+    \toprule
+    Contrast & Stage & $n$ & v3b $\Delta$R@1 [95\% CI] & bpartial\_a $\Delta$R@1 [95\% CI] \\
+    \midrule
+    trajectory vs. random region & 20\% & 150 & -3.87 [-6.60, -0.80]$^{\dagger}$ & -3.67 [-7.00, -0.20]$^{\dagger}$ \\
+    trajectory vs. random region & 40\% & 150 & -3.47 [-6.94, -0.40]$^{\dagger}$ & -4.67 [-8.53, -1.20]$^{\dagger}$ \\
+    trajectory vs. random region & 60\% & 150 & -2.87 [-6.20, 0.33] & -1.60 [-4.80, 1.07] \\
+    trajectory vs. random region & 80\% & 131 & -3.82 [-7.02, 0.00] & -2.90 [-6.57, 0.61] \\
+    trajectory vs. random region & end & 150 & -2.80 [-5.87, 0.53] & -3.80 [-7.00, -0.67]$^{\dagger}$ \\
+    trajectory vs. clean points & 20\% & 150 & -1.07 [-4.13, 1.73] & -1.47 [-5.20, 2.07] \\
+    trajectory vs. clean points & 60\% & 150 & -1.93 [-5.60, 2.07] & -2.93 [-5.87, 0.20] \\
+    trajectory vs. clean points & 80\% & 131 & -5.73 [-9.70, -1.60]$^{\dagger}$ & -2.90 [-5.96, -0.15]$^{\dagger}$ \\
+    clean vs. random region & 20\% & 150 & -2.80 [-5.87, 0.67] & -2.20 [-6.07, 1.67] \\
+    clean vs. random region & 60\% & 150 & -0.93 [-3.40, 1.40] & +1.33 [-0.80, 3.73] \\
+    clean vs. random region & 80\% & 131 & +1.91 [-1.22, 4.96] & +0.00 [-3.05, 2.60] \\
+    partial vs. full scene & 20\% & 150 & -5.93 [-9.14, -3.07]$^{\dagger}$ & -5.87 [-9.80, -2.13]$^{\dagger}$ \\
+    partial vs. full scene & 60\% & 150 & -3.87 [-7.40, -0.27]$^{\dagger}$ & -5.07 [-8.73, -1.73]$^{\dagger}$ \\
+    clean points vs. full scene & 60\% & 150 & -1.93 [-4.60, 0.60] & -2.13 [-4.60, 0.40] \\
+    Degradation rate (full-correct $\rightarrow$ wrong) & 20\% & 150 & +80.00 [66.67, 92.63]$^{\dagger}$ & +82.46 [67.24, 94.37]$^{\dagger}$ \\
+    Degradation rate (full-correct $\rightarrow$ wrong) & 40\% & 150 & +76.88 [63.18, 88.89]$^{\dagger}$ & +80.12 [65.82, 92.45]$^{\dagger}$ \\
+    Degradation rate (full-correct $\rightarrow$ wrong) & 60\% & 150 & +74.38 [59.24, 87.33]$^{\dagger}$ & +76.61 [62.02, 90.01]$^{\dagger}$ \\
+    Degradation rate (full-correct $\rightarrow$ wrong) & 80\% & 131 & +78.95 [63.99, 91.79]$^{\dagger}$ & +80.45 [67.18, 92.67]$^{\dagger}$ \\
+    Degradation rate (full-correct $\rightarrow$ wrong) & end & 150 & +76.25 [64.02, 88.03]$^{\dagger}$ & +83.63 [70.51, 94.51]$^{\dagger}$ \\
+    Selective risk @50\% & full & 150 & +86.53 [81.60, 91.20] & +84.13 [78.00, 89.20] \\
+    Selective risk @50\% & 20\% & 150 & +95.33 [91.60, 98.00] & +92.93 [88.40, 96.40] \\
+    Selective risk @50\% & 60\% & 150 & +90.00 [85.20, 94.53] & +90.67 [86.13, 94.67] \\
+    Selective risk @50\% & 80\% & 131 & +92.37 [87.18, 96.18] & +93.13 [88.85, 96.80] \\
+    Selective risk @50\% & random 20\% & 150 & +88.00 [83.33, 92.53] & +85.73 [80.27, 90.67] \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Paired scene-cluster bootstrap (B=1000, scene as the resampling unit; 10 descriptions share a scene representation). $\Delta$ is in R@1 percentage points; negative means the first condition is worse. $n$ scenes $=131$ for the 80\% stage because 19 scenes never reach that coverage. n.s.\ = 95\% CI contains 0. Note that C2 is significant only at high coverage and C5 is never significant for either model: point count per se is not the bottleneck. Rows under \emph{degradation rate} and \emph{selective risk} are levels (in \%), not differences; $^{\dagger}$ marks a 95\% CI that excludes 0.}
+\end{table*}
+
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{RQ2: what explains retrieval errors once query length is controlled.}
+  \label{tab:rq2}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Variable block & $\Delta R^2_{\rm p}$ (v3b) & 95\% CI (v3b) & $\Delta R^2_{\rm p}$ (bpart.\_a) & 95\% CI (bpart.\_a) \\
+    \midrule
+    \textit{all queries} ($n$=7310, base error 94.0\%) &  &  &  &  \\
+    $\Delta R^2_{\rm p}$: L query length & +0.58 & [0.10, 3.33] & +0.31 & [0.09, 2.71] \\
+    $\Delta R^2_{\rm p}$: V visibility & +0.13 & [0.01, 1.20] & +0.07 & [0.01, 1.03] \\
+    $\Delta R^2_{\rm p}$: A ambiguity & +0.05 & [0.01, 0.79] & +0.12 & [0.01, 0.82] \\
+    ~~coverage coef.\ (visible block) & -0.050 & [-1.079, 1.040] & -0.372 & [-1.476, 0.584] \\
+    \textit{object-groundable subset} ($n$=1765, base error 92.6\%) &  &  &  &  \\
+    $\Delta R^2_{\rm p}$: L query length & +6.74 & [2.85, 12.03] & +1.17 & [0.05, 5.66] \\
+    $\Delta R^2_{\rm p}$: V visibility & +0.23 & [0.03, 2.50] & +0.15 & [0.01, 1.96] \\
+    $\Delta R^2_{\rm p}$: A ambiguity & +1.82 & [0.35, 7.64] & +2.52 & [0.48, 7.60] \\
+    ~~coverage coef.\ (visible block) & -0.065 & [-1.777, 1.452] & +0.465 & [-0.882, 1.594] \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Nested logistic regression on (query, stage) samples; scene-cluster bootstrap (B=300). $\Delta R^2_{\rm p}$ is the McFadden pseudo-$R^2$ increment. ``L'' = query length ($M$, words), ``V'' = visibility (designed and measured coverage), ``A'' = gallery ambiguity ($|C_{\mathrm{ann}}|$, train-frozen $D_{\mathrm{pct}}$). Block $\Delta R^2$ for V has a CI lower bound above 0 but is two orders of magnitude smaller than L, and its \emph{coefficients} are non-significant for both models; the ambiguity block has significant coefficients for both models.}
+\end{table*}
+
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Causal probes and the TARC pretest verdict.}
+  \label{tab:probe}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{p{4.9cm}p{3.7cm}p{1.9cm}p{2.9cm}}
+    \toprule
+    Probe / test & Statistic & Value & Reading \\
+    \midrule
+    Probe A: object prompt carries ``object present'' semantics & AUROC on full scenes & 0.607--0.611 & weak signal (random 0.51) \\
+    Probe B: unit response tracks the object's visibility & $\rho$(visibility, score) & $-0.016$ / $-0.003$ & \textbf{fail} ($\approx 0$) \\
+    Probe C: unit structure on annotation-matched candidates & AUROC & 0.486--0.541 & \textbf{fail} (chance) \\
+    TARC pretest, repeat 1 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0021 & [-0.0047, +0.0084] \\
+    TARC pretest, repeat 2 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0027 & [-0.0046, +0.0107] \\
+    TARC pretest, repeat 3 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0043 & [-0.0019, +0.0109] \\
+    TARC pretest, repeat 4 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0035 & [-0.0019, +0.0101] \\
+    TARC pretest, repeat 5 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0046 & [-0.0013, +0.0115] \\
+    TARC pretest, second student \texttt{bpartial\_a} & $\Delta$AURC & +0.0112 & [+0.0009, +0.0204] (worse) \\
+    TARC pretest (saved artifact \texttt{tarc\_pretest\_bp\_v3b.json}) & $\Delta$AURC & +0.0009 & [-0.0052, 0.0082] (CI crosses 0) \\
+    Best single trajectory feature (saved artifact) & flip rate AUC & 0.584 & still below static entropy (0.637) \\
+    \textbf{Verdict} & \textbf{paper shape} & \textbf{B} & \textbf{benchmark + failure analysis (method lines No-Go)} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Probe A/B/C follow the pre-registered criteria in the research plan; the TARC pretest uses the causal checkpoints ($\Delta$=10 usable frames) as the online clock. $\Delta$AURC is the change in area under the risk--coverage curve when trajectory features are added to static features; every 95\% CI crosses 0, so the trajectory signal carries no incremental selective-prediction value. An earlier run that looked like a large gain ($\Delta$AURC $=-0.1165$) used an oracle-only feature and is documented as a leakage case study.}
+\end{table*}
+
+\end{document}
