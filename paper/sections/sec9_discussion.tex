@@ -9,10 +9,22 @@ by roughly 40\% coverage, a coverage-matched scattered control performs nearly a
 well as the complete scene, and a noise-free cloud of the trajectory's own
 region shows no detected deficit against the complete scene, with the interval
 bounding any deficit at 4.6 points. What does
-move performance is the geometry of the observation: at the same point budget,
-the region a trajectory happens to cover is worth 3--4 points of R@1 relative to
-an arbitrary region, and the cost of sensor noise grows with coverage until it
-dominates at 80\%.
+move performance is the \emph{spatial form} of the observation rather than its
+amount or its location: at the same point budget and the same coverage, a
+contiguous patch is worth 6.4--7.7 points less than a scattered subset of the
+same size, while the trajectory's own region is \emph{better} than a random
+contiguous patch by 1.9--4.8 points. The cost of sensor noise then grows with
+coverage until it dominates at 80\%.
+
+That reframing changes the practical reading. The intuitive remedies, collecting
+longer trajectories or denser clouds, address the components we find to be nearly
+free; the expensive component is concentration of the observation in one local
+patch. A system that aggregates several partial observations from different
+viewpoints should therefore do much better than one feeding a single accumulated
+patch of the same size, and that is a cheap change compared with acquiring more
+geometry. It also explains why the query's own evidence being unobserved does not
+predict failure (\S\ref{sec:explain}): what is missing is not one object but the
+gallery-discriminative context that a scene-wide spread of points provides.
 
 The error decomposition then relocates the problem. Only 2.1--2.9\% of queries
 fail \emph{because} of the observation process, while more than 70\% are not

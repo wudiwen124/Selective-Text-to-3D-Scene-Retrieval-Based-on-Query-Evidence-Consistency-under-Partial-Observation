@@ -256,4 +256,53 @@
   \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize $V_q(t)$ is the mean visibility of the instances that the query's audited object units refer to, computed by joining the query audit with the per-instance visibility table; it is available for all 367 usable queries at every stage. Within a fixed global coverage stage, queries whose evidence is \emph{more} visible are retrieved \emph{worse}, not better ($^{\dagger}$ marks a 95\% scene-cluster interval excluding zero). Three checks argue against a confound: $V_q$ is uncorrelated with object commonness ($r=-0.13$), query length ($r=0.00$) and length-controlled discriminability ($r=+0.01$); min-visibility and rarest-unit aggregations keep the negative sign; and a within-scene comparison is negative but not significant ($-4.7$ and $-1.3$ points on 34--36 scenes) because few scenes carry four or more usable queries. In the regression of \S\ref{sec:explain}, $V_q$ adds 0.9--1.1\% pseudo-$R^2$ against 0.0--0.2\% for global coverage and 2.3--2.4\% for ambiguity, but its coefficient is not significant once coverage is controlled (the two are collinear). We therefore report this as a negative result: partial-observation failures are not explained by how much of the query's own evidence has been seen.}
 \end{table*}
 
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{RQ2 robustness: block order, quadratic coverage, and a coverage split.}
+  \label{tab:rq2robust}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llrrr}
+    \toprule
+    Model & Setting & $\Delta R^2_{\rm p}$: L & $\Delta R^2_{\rm p}$: V & $\Delta R^2_{\rm p}$: A \\
+    \midrule
+    bp\_v3b & L→V→A (main) & +6.74 & +0.23 & +1.82 \\
+    bp\_v3b & L→V(+cov²)→A & +6.74 & +0.29 & +1.82 \\
+    bp\_v3b & A→V→L (reversed) & +5.87 & +0.20 & +2.71 \\
+    bp\_v3b & A→V(+cov²)→L & +5.79 & +0.34 & +2.71 \\
+    bp\_v3b & lower half of coverage & +6.31 & +2.03 & +1.26 \\
+    bp\_v3b & upper half of coverage & +7.27 & +0.30 & +3.23 \\
+    bpartial\_a & L→V→A (main) & +1.17 & +0.15 & +2.52 \\
+    bpartial\_a & L→V(+cov²)→A & +1.17 & +0.30 & +2.50 \\
+    bpartial\_a & A→V→L (reversed) & +0.87 & +0.21 & +2.76 \\
+    bpartial\_a & A→V(+cov²)→L & +0.90 & +0.31 & +2.76 \\
+    bpartial\_a & lower half of coverage & +2.00 & +3.64 & +2.89 \\
+    bpartial\_a & upper half of coverage & +0.55 & +0.19 & +2.26 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Robustness of the explanatory-power ordering on the 1765 usable (query, stage) samples. Each cell is the marginal $\Delta$pseudo-$R^2$ of that block in the order given (so the reversed rows show how much of a block's contribution is shared with the others). The visibility block is the smallest under every specification; splitting at the median measured coverage reverses the ranking between visibility and ambiguity, which is the regression-side counterpart of the saturation in Fig.~\ref{fig:continuous}.}
+\end{table*}
+
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Region choice versus spatial layout: three controls at an identical budget.}
+  \label{tab:regionvar}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrrrrrr}
+    \toprule
+    Stage & $n$ scenes & trajectory & contiguous & scattered & contig $-$ scat & stage $-$ scat & stage $-$ contig \\
+    \midrule
+    20\% & 150 & 4.67 & 2.72 $\pm$ 0.55 & 9.45 $\pm$ 0.61 & -6.73 [-8.60, -4.73]$^{\dagger}$ & -4.79 [-6.72, -2.72]$^{\dagger}$ & +1.95 [+0.18, +3.66]$^{\dagger}$ \\
+    40\% & 150 & 5.40 & 3.03 $\pm$ 0.46 & 9.40 $\pm$ 0.58 & -6.37 [-8.18, -4.45]$^{\dagger}$ & -4.00 [-6.17, -1.86]$^{\dagger}$ & +2.37 [+0.27, +4.23]$^{\dagger}$ \\
+    60\% & 150 & 7.47 & 2.67 $\pm$ 0.68 & 10.16 $\pm$ 1.37 & -7.49 [-9.42, -5.35]$^{\dagger}$ & -2.69 [-5.22, -0.22]$^{\dagger}$ & +4.80 [+2.26, +7.22]$^{\dagger}$ \\
+    80\% & 131 & 5.88 & 2.96 $\pm$ 0.66 & 10.70 $\pm$ 1.07 & -7.74 [-9.87, -5.56]$^{\dagger}$ & -4.82 [-7.49, -1.95]$^{\dagger}$ & +2.92 [+0.94, +4.77]$^{\dagger}$ \\
+    end & 150 & 6.47 & 2.49 $\pm$ 1.12 & 9.59 $\pm$ 0.55 & -7.09 [-8.91, -5.11]$^{\dagger}$ & -3.12 [-5.65, -0.95]$^{\dagger}$ & +3.97 [+1.53, +6.11]$^{\dagger}$ \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize R@1 (\%) for the same 2048-point, noise-free budget under three ways of choosing the observed region: the trajectory's own region, a random \emph{contiguous} region grown to the same voxel count, and a random \emph{scattered} subset of the same size. Contiguous values are means over five random regions per scene, with the standard deviation over draws; contrasts are paired scene-cluster bootstrap intervals (B=2000, $^{\dagger}$ marks an interval excluding zero). A contiguous observation is the hardest condition and a scattered one the easiest, near the full-scene level (10.7\%): what costs retrieval is that the observed points form one local patch rather than being spread over the scene, not which particular patch was seen.}
+\end{table*}
+
 \end{document}

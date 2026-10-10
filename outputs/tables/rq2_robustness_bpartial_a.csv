@@ -1,0 +1,13 @@
+model,variant,block,delta_pseudo_r2_pct,ci95_pct
+bpartial_a,L→V→A（主文）,L,+1.171,"[+0.051,+5.656]"
+bpartial_a,L→V→A（主文）,V,+0.147,"[+0.009,+1.961]"
+bpartial_a,L→V→A（主文）,A,+2.518,"[+0.482,+7.604]"
+bpartial_a,L→V(+cov²)→A,L,+1.171,"[+0.042,+7.724]"
+bpartial_a,L→V(+cov²)→A,V(+cov²),+0.295,"[+0.141,+2.785]"
+bpartial_a,L→V(+cov²)→A,A,+2.499,"[+0.477,+7.885]"
+bpartial_a,A→V→L（倒序）,A,+2.757,"[+0.581,+8.116]"
+bpartial_a,A→V→L（倒序）,V,+0.209,"[+0.017,+2.109]"
+bpartial_a,A→V→L（倒序）,L,+0.870,"[+0.090,+4.574]"
+bpartial_a,A→V(+cov²)→L,A,+2.757,"[+0.543,+8.870]"
+bpartial_a,A→V(+cov²)→L,V(+cov²),+0.310,"[+0.096,+2.984]"
+bpartial_a,A→V(+cov²)→L,L,+0.898,"[+0.023,+4.671]"

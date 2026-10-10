@@ -604,6 +604,89 @@ def table9() -> None:
     write("table9_query_evidence", tex, rows, header)
 
 
+# --------------------------------------------------------------------------- #
+# Table 10  RQ2 robustness（Batch-1 1.5）
+# --------------------------------------------------------------------------- #
+def table10() -> None:
+    paths = {t: TAB / f"rq2_robustness_{t}.json" for t in ("v3b", "bpartial_a")}
+    if not all(p.exists() for p in paths.values()):
+        print("  [跳过 table10] 缺少 rq2_robustness_*.json，请先跑 scripts/rq2_robustness.py")
+        return
+    data = {t: read_json(p) for t, p in paths.items()}
+    rows = []
+    for tag, name in (("v3b", "bp\\_v3b"), ("bpartial_a", "bpartial\\_a")):
+        d = data[tag]
+        for v in d["variants"]:
+            cells = {b["block"]: 100 * b["delta_pseudo_r2"] for b in v["blocks"]}
+            rows.append([name,
+                         v["variant"].replace("（主文）", " (main)").replace("（倒序）", " (reversed)"),
+                         f"{cells.get('L', float('nan')):+.2f}",
+                         f"{cells.get('V', cells.get('V(+cov²)', float('nan'))):+.2f}",
+                         f"{cells.get('A', float('nan')):+.2f}"])
+        for half, lab in (("low_coverage", "lower half of coverage"),
+                          ("high_coverage", "upper half of coverage")):
+            h = d["halves"][half]
+            rows.append([name, lab, f"{100 * h['delta_L']:+.2f}", f"{100 * h['delta_V']:+.2f}",
+                         f"{100 * h['delta_A']:+.2f}"])
+    header = ["Model", "Setting", "$\\Delta R^2_{\\rm p}$: L", "$\\Delta R^2_{\\rm p}$: V",
+              "$\\Delta R^2_{\\rm p}$: A"]
+    notes = ("Robustness of the explanatory-power ordering on the 1765 usable "
+             "(query, stage) samples. Each cell is the marginal $\\Delta$pseudo-$R^2$ of "
+             "that block in the order given (so the reversed rows show how much of a "
+             "block's contribution is shared with the others). The visibility block is "
+             "the smallest under every specification; splitting at the median measured "
+             "coverage reverses the ranking between visibility and ambiguity, which is "
+             "the regression-side counterpart of the saturation in Fig.~\\ref{fig:continuous}.")
+    tex = booktabs("RQ2 robustness: block order, quadratic coverage, and a coverage split.",
+                   "tab:rq2robust", header, rows, "llrrr", notes, font="\\footnotesize",
+                   full_width=True)
+    write("table10_rq2_robustness", tex, rows, header)
+
+
+# --------------------------------------------------------------------------- #
+# Table 11  region variants（Batch-1 1.1）
+# --------------------------------------------------------------------------- #
+def table11() -> None:
+    path = TAB / "region_variants_v3b.json"
+    if not path.exists():
+        print("  [跳过 table11] 缺少 region_variants_v3b.json，请先跑 "
+              "scripts/eval_region_variants.py 与 scripts/analyze_region_variants.py")
+        return
+    d = read_json(path)
+    stages = [("20", "20\\%"), ("40", "40\\%"), ("60", "60\\%"), ("80", "80\\%"),
+              ("final", "end")]
+    rows = []
+    for tag, lab in stages:
+        s = d["stages"].get(tag)
+        if s is None:
+            continue
+        def cell(k: str) -> str:
+            v = s["contrasts"][k]
+            mark = "$^{\\dagger}$" if (v["ci95"][0] > 0 or v["ci95"][1] < 0) else ""
+            return f"{v['value']:+.2f} {ci(v['ci95'])}{mark}"
+        rows.append([lab, str(s["n_scenes"]), f"{s['r1']['stage']:.2f}",
+                     f"{s['r1']['contig']:.2f} $\\pm$ {s['draw_sd']['contig']:.2f}",
+                     f"{s['r1']['scat']:.2f} $\\pm$ {s['draw_sd']['scat']:.2f}",
+                     cell("contig - scat"), cell("stage - scat"), cell("stage - contig")])
+    header = ["Stage", "$n$ scenes", "trajectory", "contiguous", "scattered",
+              "contig $-$ scat", "stage $-$ scat", "stage $-$ contig"]
+    notes = ("R@1 (\\%) for the same 2048-point, noise-free budget under three ways of "
+             "choosing the observed region: the trajectory's own region, a random "
+             "\\emph{contiguous} region grown to the same voxel count, and a random "
+             "\\emph{scattered} subset of the same size. Contiguous values are means over "
+             "five random regions per scene, with the standard deviation over draws; "
+             "contrasts are paired scene-cluster bootstrap intervals (B=2000, "
+             "$^{\\dagger}$ marks an interval excluding zero). A contiguous observation is "
+             "the hardest condition and a scattered one the easiest, near the full-scene "
+             "level (10.7\\%): what costs retrieval is that the observed points form one "
+             "local patch rather than being spread over the scene, not which particular "
+             "patch was seen.")
+    tex = booktabs("Region choice versus spatial layout: three controls at an identical "
+                   "budget.", "tab:regionvar", header, rows, "lrrrrrrr", notes,
+                   font="\\footnotesize", full_width=True)
+    write("table11_region_variants", tex, rows, header)
+
+
 def main() -> None:
     print("生成主表：")
     table1()
@@ -615,6 +698,8 @@ def main() -> None:
     table7()
     table8()
     table9()
+    table10()
+    table11()
     write_combined_check()
     print(f"\n全部写入 {OUT}")
 

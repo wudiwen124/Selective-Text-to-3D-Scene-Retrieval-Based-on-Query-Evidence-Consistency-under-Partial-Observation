@@ -47,13 +47,12 @@ trajectory-derived partial-observation protocol for scene-level T3SR on ScanNet
 and ask whether failures come from \emph{seeing less} or from \emph{seeing the
 wrong part}. The protocol fixes 150 scenes and 1500 audited queries, cuts each
 into five coverage stages along its real trajectory, and compares four
-conditions at a fixed 2048-point budget: full scene, trajectory cloud, same
-region cleaned, and coverage-matched scattered control. Random dropout is nearly
-free, region loss is not: halving the budget changes R@1 by under a point,
-restricting the \emph{same} budget to a random half-space costs 2.7--4.1 points,
-and the trajectory cloud loses 3.9 points to a coverage-matched scattered control at
-20\% coverage ($-3.87\,[-6.60,-0.80]$; uncorrected interval, multiplicity
-reported separately). Recall saturates by 40\% coverage. Failures are
+conditions at an identical 2048-point budget. Random dropout is nearly
+free, spatial layout is not: halving the budget changes R@1 by under a point, yet
+making the \emph{same} 2048 points one contiguous patch costs 6.4--7.7 points
+against a scattered subset of identical size and coverage, and the trajectory
+cloud loses 2.7--4.8 points to that scattered control while still beating a random
+patch by 1.9--4.8 points. Recall saturates by 40\% coverage. Failures are
 severe and confident: 74--80\% of previously correct queries become wrong,
 selective risk at 50\% coverage rises from 86.5\% to 95.3\%, and confidence
 closes at most 29\% of the random-to-ideal gap. Residual errors come mostly from
@@ -83,6 +82,8 @@ selective prediction, ScanNet.
 \input{tables/table7_multiplicity}
 \input{tables/table8_reliability}
 \input{tables/table9_query_evidence}
+\input{tables/table10_rq2_robustness}
+\input{tables/table11_region_variants}
 
 \section*{Data and code availability}
 The protocol code, configuration, audit tables and analysis scripts are
@@ -92,11 +93,17 @@ them are published. Once a reader obtains ScanNet access, the whole protocol can
 be rebuilt from the released scripts: the geometry export, the causal
 checkpoints and every evaluation and analysis in this paper are deterministic
 and bit-reproducible for a fixed scene (the same exported file has an identical
-SHA-256 across runs, and the bootstrap regenerates identical intervals). The two
-student encoders are the exception: their data-order RNG is seeded but the
-training script does not set a framework-level seed, so their checkpoints are not
-bit-reproducible, and we therefore report the checkpoints we used. Third-party
-code without a licence is excluded from the public snapshot.
+SHA-256 across runs, and the bootstrap regenerates identical intervals). The
+student encoders are the exception in two ways, and we state both. Their training
+script seeds the data-order RNG but never calls a framework-level seed, so the
+checkpoints themselves are not reproducible and we report the ones we used.
+Independently, the OpenShape backbone samples points at inference time (random
+start for farthest-point sampling), so an evaluation is reproducible only once
+that seed is fixed: unseeded, the same full-scene evaluation moved between 10.07
+and 11.20 points of R@1 across runs, whereas with a fixed encoder seed two runs
+agree bit for bit. We fix the seed per condition, which also makes the sampling
+noise common across conditions when they are compared. Third-party code without a
+licence is excluded from the public snapshot.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

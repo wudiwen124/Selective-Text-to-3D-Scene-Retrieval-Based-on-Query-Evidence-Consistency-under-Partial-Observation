@@ -82,6 +82,8 @@
 | 双向错误转移 | 退化 74.4–83.6%，**恢复仅 3.9–4.6%** | `outputs/tables/error_transition_*.json` |
 | 查询证据覆盖率 $V_q$ | **假设否证**：同覆盖率下证据越可见越差 | `outputs/tables/query_evidence_coverage.json`、`paper/tables/table9_query_evidence.tex` |
 | 80% 共同子集复核 | 通过（partial−full −4.05~−6.11） | 本文件同目录 `revision_plan_external_review.md` §8 |
+| **区域 vs 空间形态（Batch-1 主结果）** | 同点数同覆盖率：连续 2.5–3.0% vs 散点 9.4–10.7%（**差 6.4–7.7 点，全档显著**）；轨迹比随机连续区域**好** 1.9–4.8 点 | `outputs/tables/region_variants_v3b.json`、`paper/tables/table11_region_variants.tex` |
+| RQ2 稳健性（顺序/二次项/分段） | 可见性块始终最小；**低覆盖半区 V>A、高覆盖半区 A>V**（两模型一致） | `outputs/tables/rq2_robustness_*.json`、`paper/tables/table10_rq2_robustness.tex` |
 
 ## 3. 写作前 checklist（本文件完成即视为就绪）
 

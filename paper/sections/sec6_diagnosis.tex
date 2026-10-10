@@ -47,6 +47,37 @@ the budget untouched, costs 2.7--4.1 points. Region restriction is thus at least
 as expensive as quartering the point budget and far more expensive than halving
 it.
 
+\subsection{What Actually Costs: Spatial Layout, Not the Choice of Region}
+The controls used so far are not matched in spatial layout. The trajectory cloud
+is one contiguous patch, whereas the random control is a scattered subset spread
+over the whole scene: at 20\% coverage their median distance from the scene
+centroid differs by a factor of about two. To separate the two we built a second
+pair of controls at the same 2048-point budget, both noise-free: a
+\emph{contiguous} region grown by flood fill from random seeds to exactly the
+voxel count the trajectory observed, and a \emph{scattered} subset of the same
+size. Each is drawn five times per scene, so the sampling variability is visible
+as well (Table~\ref{tab:regionvar}).
+
+The result is unambiguous, and it changes the interpretation of the previous
+subsection. A contiguous observation is by far the hardest condition: R@1 is
+2.49--3.03\% across coverage stages against 9.40--10.70\% for the scattered
+control of identical size and coverage, a gap of 6.4--7.7 points whose interval
+excludes zero at every stage. The trajectory cloud sits between the two
+(4.67--7.47\%), and it is significantly \emph{better} than a random contiguous
+region, by 1.9 to 4.8 points at every stage. Standard deviations over the five
+draws are 0.5--1.4 points, so a single random draw could have moved a conclusion
+by about a point; this is why we average five.
+
+Taken with the dose--response above, the picture is that the cost of partial
+observation is neither the number of points nor which particular part of the room
+the trajectory covered, but the fact that the observation is \emph{spatially
+local}. Replacing a full scene by 2048 spatially spread points costs almost
+nothing; making those same 2048 points one contiguous patch costs 6.4--7.7
+points, which is more than quartering the budget (1.1--3.3 points) and more than
+the trajectory's own penalty against a scattered control (2.7--4.8 points). The
+trajectory cloud is penalised because it is contiguous, and its own choice of
+region is, if anything, a good one.
+
 \textbf{Finding 1.} Partial observation degrades retrieval reliably: the
 partial-versus-full contrast is significant for both students and survives
 multiplicity correction. A \emph{clean} partial cloud of the same region shows
@@ -58,11 +89,11 @@ slightly different scene set. Recomputing every condition on that common subset
 leaves the picture unchanged: partial minus full ranges from $-4.05$ to $-6.11$
 points across stages, and clean minus full is $-1.53$ points at 60\% coverage.
 
-\textbf{Finding 2.} Which part of the scene is observed matters at a fixed
-budget: the trajectory cloud is worse than a coverage-matched scattered control in
-every contrast we measured (uncorrected intervals significant at 20\% and 40\%
-coverage), with per-model significance that depends on the width of the test
-family declared in \S\ref{sec:protocol}.
+\textbf{Finding 2.} Spatial layout, not the choice of region, is what costs. At a
+fixed budget and coverage, the trajectory cloud is worse than a scattered control
+and yet \emph{better} than a random contiguous patch of the same size; the
+contiguous-versus-scattered gap is 6.4--7.7 points and excludes zero at every
+stage, whereas the trajectory-versus-random-patch gap is positive (1.9--4.8).
 
 \subsection{Decomposing the Cost: Noise versus Region}
 Fig.~\ref{fig:decomp} decomposes the gap between the trajectory cloud and the

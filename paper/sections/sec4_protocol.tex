@@ -45,7 +45,9 @@ check do not advance the stage. The result is a set of prefixes of the real
 trajectory, \emph{not} uniformly subsampled clouds.
 
 \subsection{Four Conditions at a Fixed Budget}
-Every condition yields exactly 2048 points in a shared normalisation frame:
+Every condition yields 2048 points in a shared normalisation frame (six of the
+731 stage clouds contain fewer, 1406--2033 points, where the observed region did
+not supply 2048 distinct samples; every control is generated at exactly 2048):
 \begin{itemize}
 \item \textbf{full:} the complete scene, uniformly sampled from the full mesh;
 \item \textbf{trajectory partial:} sampled from the voxel accumulation of the

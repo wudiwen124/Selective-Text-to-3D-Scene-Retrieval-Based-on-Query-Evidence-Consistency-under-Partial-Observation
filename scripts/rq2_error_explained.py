@@ -52,25 +52,13 @@ def pseudo_r2(y: np.ndarray, p: np.ndarray) -> float:
     return 1.0 - loglik(y, p) / loglik(y, base)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dump", required=True)
-    ap.add_argument("--tag", default="v3b")
-    ap.add_argument("--audit", default=str(ROOT / "outputs" / "tables" / "query_mapping_audit.csv"))
-    ap.add_argument("--partial-json-dir", default=str(ROOT / "outputs" / "partial" / "main"))
-    ap.add_argument("--gallery", default=str(ROOT / "configs" / "prototype_scenes.txt"))
-    ap.add_argument("--bootstrap", type=int, default=300)
-    ap.add_argument("--alpha", type=float, default=0.05,
-                    help="区间置信水平；做多重比较校正时传 0.05/对照数（如 0.05/6）")
-    ap.add_argument("--suffix", default="", help="输出文件名后缀，例如 _bonf")
-    ap.add_argument("--seed", type=int, default=20261010)
-    ap.add_argument("--out-dir", default=str(ROOT / "outputs" / "tables"))
-    args = ap.parse_args()
-
-    d = np.load(args.dump, allow_pickle=True)
+def load_samples(dump_path: Path, audit_path: Path, partial_json_dir: Path,
+                 gallery_path: Path) -> list[dict]:
+    """构造 (query, stage) 样本。被 `rq2_robustness.py` 复用，保证两者同口径。"""
+    d = np.load(dump_path, allow_pickle=True)
     gallery = [str(s) for s in d["gallery_scenes"]]
     audit = {(r["scene_id"], r["description"][:80]): r
-             for r in csv.DictReader(Path(args.audit).open(encoding="utf-8"))}
+             for r in csv.DictReader(audit_path.open(encoding="utf-8"))}
     caps_by_scene: dict[str, list[str]] = {}
     for split in ("train", "val"):
         data = json.loads((ROOT / "data" / "scenedepict" /
@@ -81,7 +69,7 @@ def main() -> None:
     # 每个场景在每个 stage 的真实覆盖率
     coverage: dict[tuple[str, str], float] = {}
     for scene in gallery:
-        p = Path(args.partial_json_dir) / f"{scene}.json"
+        p = partial_json_dir / f"{scene}.json"
         if not p.exists():
             continue
         data = json.loads(p.read_text(encoding="utf-8"))
@@ -112,6 +100,26 @@ def main() -> None:
                          "c_ann": float(a["candidate_count_20"]),
                          "d_pct": float(a["D_pct_train"]) if a["D_pct_train"] not in ("", None) else 0.0,
                          "usable": int(a["all_mapped_units_present_in_gt"])})
+    return rows
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dump", required=True)
+    ap.add_argument("--tag", default="v3b")
+    ap.add_argument("--audit", default=str(ROOT / "outputs" / "tables" / "query_mapping_audit.csv"))
+    ap.add_argument("--partial-json-dir", default=str(ROOT / "outputs" / "partial" / "main"))
+    ap.add_argument("--gallery", default=str(ROOT / "configs" / "prototype_scenes.txt"))
+    ap.add_argument("--bootstrap", type=int, default=300)
+    ap.add_argument("--alpha", type=float, default=0.05,
+                    help="区间置信水平；做多重比较校正时传 0.05/对照数（如 0.05/6）")
+    ap.add_argument("--suffix", default="", help="输出文件名后缀，例如 _bonf")
+    ap.add_argument("--seed", type=int, default=20261010)
+    ap.add_argument("--out-dir", default=str(ROOT / "outputs" / "tables"))
+    args = ap.parse_args()
+
+    rows = load_samples(Path(args.dump), Path(args.audit), Path(args.partial_json_dir),
+                        Path(args.gallery))
     print(f"样本 {len(rows)}（{len({r['scene'] for r in rows})} 场景 × {len(STAGES)} stage）", flush=True)
 
     blocks = {

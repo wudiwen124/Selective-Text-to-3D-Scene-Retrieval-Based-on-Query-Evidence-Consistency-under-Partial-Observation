@@ -72,6 +72,19 @@ for both students (lower bounds of the intervals $+0.04$ and $+0.12$ for bp-v3b,
 $+0.05$ and $+0.06$ for bpartial-a), whereas the coverage coefficient is
 non-significant at every window we tried.
 
+It is also not an artefact of how the model is specified. Adding the blocks in
+the reverse order, and adding a quadratic coverage term to the visibility block,
+leaves the visibility block the smallest in every variant: 0.15--0.34\% against
+0.9--7.3\% for the other two blocks (Table~\ref{tab:rq2robust}). The ordering
+\emph{does} depend on the coverage range, however, and the aggregate hides it.
+Split at the median measured coverage, the lower half gives visibility more
+explanatory power than ambiguity (bp-v3b 2.03\% against 1.26\%, bpartial-a 3.64\%
+against 2.89\%), whereas in the upper half visibility collapses and ambiguity
+dominates (0.30\% and 0.19\% against 3.23\% and 2.26\%). This is the
+regression-side counterpart of the saturation in Fig.~\ref{fig:continuous}: early
+in a trajectory, how much has been observed still carries information; later it
+does not, and what remains is how ambiguous the query is in the gallery.
+
 Pseudo-$R^2$ values of this size should be read as a ranking of explanatory
 power, not as magnitudes: with a base error rate near 94\%, no small set of
 query features can explain most of the variance, and the ranking itself is the

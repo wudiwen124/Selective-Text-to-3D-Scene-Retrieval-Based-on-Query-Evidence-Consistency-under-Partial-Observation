@@ -80,20 +80,19 @@ real RGB-D trajectory, a causal checkpoint clock, and four evaluation
 conditions at a fixed 2048-point budget (Fig.~\ref{fig:protocol}). The protocol
 exposes the following results.
 
-Recall saturates early. Below the saturation point, \emph{which part} of the
-scene is observed matters: recall grows from 2.5\% at 9\% coverage to 5.4\% at
-35\% and then plateaus at 5.9--6.9\% for the rest of the trajectory, while the
-trajectory cloud loses 3.9 points of R@1 to a scattered control with the same
-coverage and the same point budget ($-3.87\,[-6.60,-0.80]$ at 20\% coverage;
-intervals are uncorrected, see \S\ref{sec:protocol}). Sensor noise, by contrast,
-is the dominant cost only at high coverage
-($-5.73\,[-9.70,-1.60]$ at 80\%). A clean partial cloud is statistically
-indistinguishable from the full scene in the sense that no deficit is detected
-($-1.93\,[-4.60,0.60]$), and random dropout is nearly free: halving the point
-budget moves R@1 by less than a point, while restricting the \emph{same} budget
-to half the scene costs 2.7--4.1 points. The number of points is therefore not
-the binding constraint, which is why we evaluate partial observation \emph{beyond
-random dropout}.
+Recall saturates early: 2.5\% at 9\% coverage, 5.4\% at 35\%, and 5.9--6.9\% for
+the rest of the trajectory. What costs retrieval is not the amount of the scene
+that is observed but the \emph{spatial layout} of what is observed. At an
+identical 2048-point budget and identical coverage, a contiguous patch scores
+2.5--3.0\% R@1 against 9.4--10.7\% for a scattered subset of the same size, a gap
+of 6.4--7.7 points that excludes zero at every stage, and the trajectory cloud
+sits between the two: worse than the scattered control by 2.7--4.8 points, but
+significantly \emph{better} than a random contiguous patch, by 1.9--4.8 points.
+Sensor noise is a further cost that dominates only at high coverage
+($-5.73\,[-9.70,-1.60]$ at 80\%). Random dropout, which is spatially spread by
+construction, is nearly free: halving the budget moves R@1 by less than a point.
+Neither the number of points nor the choice of region is the binding constraint,
+which is why we evaluate partial observation \emph{beyond random dropout}.
 
 Partial observation does not merely lower the mean: it breaks decisions the
 model had already made correctly. Among queries answered correctly on the full
@@ -130,14 +129,14 @@ report as a negative finding together with three confound checks.
   point budget, all rebuilt deterministically from released scripts
   (\S\ref{sec:protocol}, Table~\ref{tab:data}).
 \item \textbf{A measurement of where the cost of partial observation comes
-  from}: coverage saturates early; the observed region matters more than the
-  number of points, which we establish with a dose--response in which random
-  dropout is nearly free while region restriction is not; sensor noise dominates
-  the high-coverage regime. We report the decomposition both with uncorrected
-  intervals and under a multiplicity correction, and state which part of it
-  survives (\S\ref{sec:diagnosis1},
-  Figs.~\ref{fig:curve}--\ref{fig:continuous}, Tables~\ref{tab:sig}
-  and~\ref{tab:multiplicity}).
+  from}: coverage saturates early, the number of points is not the limit, and the
+  binding factor is that a trajectory observation is spatially local. We isolate
+  this with three controls at an identical budget (trajectory, random contiguous
+  patch, random scattered subset, five draws each) and a point-budget
+  dose--response, and we report both uncorrected intervals and a multiplicity
+  correction (\S\ref{sec:diagnosis1},
+  Figs.~\ref{fig:curve}--\ref{fig:continuous}, Tables~\ref{tab:sig},
+  \ref{tab:multiplicity} and~\ref{tab:regionvar}).
 \item \textbf{An error decomposition that relocates the problem}: the dominant
   error source is an annotation gap, and after controlling query length the
   explanatory power sits with gallery ambiguity rather than with visibility; a

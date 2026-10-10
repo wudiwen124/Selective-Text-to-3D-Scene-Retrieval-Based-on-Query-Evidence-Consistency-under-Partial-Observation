@@ -183,6 +183,20 @@ RELIAB = {t: read_json(TAB / f"reliability_references_{t}.json")
 TRANS = {t: read_json(TAB / f"error_transition_{t}.json")
          for t in ("v3b", "bpartial_a")}
 QEV = read_json(TAB / "query_evidence_coverage.json")
+RV = read_json(TAB / "region_variants_v3b.json") if (TAB / "region_variants_v3b.json").exists() else {}
+
+
+def rv_range(key: str, field: str = "value") -> tuple[float, float]:
+    vals = [RV["stages"][st]["contrasts"][key][field] for st in RV["stages"]]
+    if field == "ci95":
+        return float(min(v[0] for v in vals)), float(max(v[1] for v in vals))
+    flat = [x for v in vals for x in (v if isinstance(v, list) else [v])]
+    return float(min(flat)), float(max(flat))
+
+
+def rv_r1(kind: str) -> tuple[float, float]:
+    vals = [RV["stages"][st]["r1"][kind] for st in RV["stages"]]
+    return float(min(vals)), float(max(vals))
 
 
 def reliab_range(key: str) -> tuple[float, float]:
@@ -318,6 +332,23 @@ CHECKS: list[tuple[str, str, float, int]] = [
      100 * QEV["v3b_regression"]["blocks"][2]["delta_pseudo_r2"], 1),
     ("V_q 分层 stage80 Δ 下界", "-8.0",
      QEV["v3b_stratified"]["stage80"]["delta_r1"], 1),
+    # --- Batch 1（1.5 RQ2 稳健性；1.1 区域变体）---
+    ("RQ2 低覆盖半区 可见性 ΔR²（%）", "2.03",
+     100 * read_json(TAB / "rq2_robustness_v3b.json")["halves"]["low_coverage"]["delta_V"], 2),
+    ("RQ2 低覆盖半区 歧义 ΔR²（%）", "1.26",
+     100 * read_json(TAB / "rq2_robustness_v3b.json")["halves"]["low_coverage"]["delta_A"], 2),
+    ("RQ2 高覆盖半区 可见性 ΔR²（%）", "0.30",
+     100 * read_json(TAB / "rq2_robustness_v3b.json")["halves"]["high_coverage"]["delta_V"], 2),
+    ("RQ2 高覆盖半区 歧义 ΔR²（%）", "3.23",
+     100 * read_json(TAB / "rq2_robustness_v3b.json")["halves"]["high_coverage"]["delta_A"], 2),
+    ("连续区域 R@1 下界（%）", "2.5", rv_r1("contig")[0], 1),
+    ("连续区域 R@1 上界（%）", "3.0", rv_r1("contig")[1], 1),
+    ("散点对照 R@1 下界（%）", "9.4", rv_r1("scat")[0], 1),
+    ("散点对照 R@1 上界（%）", "10.7", rv_r1("scat")[1], 1),
+    ("连续−散点 代价上界（写作正量）", "7.7", -rv_range("contig - scat")[0], 1),
+    ("连续−散点 代价下界（写作正量）", "6.4", -rv_range("contig - scat")[1], 1),
+    ("轨迹−连续 下界", "+1.9", rv_range("stage - contig")[0], 1),
+    ("轨迹−连续 上界", "+4.8", rv_range("stage - contig")[1], 1),
 ]
 
 # 以"代价区间"形式写在正文里的两处：检查区间字符串与其两端点
