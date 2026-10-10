@@ -6,13 +6,14 @@ distinguish three roles: an upstream reference, the student encoders used for
 the partial-observation analysis, and deliberately weak or upper-bound controls
 that bound the interpretation of the absolute numbers.
 
-\textbf{Upstream reference (RoMa).} We reproduced the Bi-GRU variant of
-\cite{feng2025roma} and verified it against the published numbers on the
+\textbf{Upstream reference (RoMa).} We reproduced the Bi-GRU variant of~\cite{feng2025roma} and verified it against the published numbers on the
 official val split: text-to-point-cloud R@1 $30.8\pm1.3$ over three seeds against
 29.3 reported, and point-cloud-to-text 44.0 against 42.0, i.e. within 1.5 points
 on every metric. Retrained on the leak-free 444-scene subset and evaluated under
-our 150-scene gallery, it reaches R@1 23.4\%, which we use as the reference level
-a scene-level system can attain on this protocol.
+our 150-scene gallery, it reaches R@1 23.1\% with the full retrieval pipeline
+(22.6\% averaged over three seeds) and 23.4\% when scored through the teacher's
+grid features, which is the pathway the student encoders are compared against;
+we use 23.4\% as the reference level a scene-level system can attain here.
 
 \textbf{Student encoders.} The partial-observation analysis requires a model we
 can also analyse internally (embeddings per stage, per checkpoint). We therefore

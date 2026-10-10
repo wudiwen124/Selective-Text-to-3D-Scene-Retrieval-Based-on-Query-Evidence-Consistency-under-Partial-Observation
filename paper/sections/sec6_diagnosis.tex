@@ -12,21 +12,35 @@ and both students lose significantly against the full scene at 20\% and 60\%
 coverage (C4: $-5.93\,[-9.14,-3.07]$ and $-3.87\,[-7.40,-0.27]$ for bp-v3b;
 $-5.87\,[-9.80,-2.13]$ and $-5.07\,[-8.73,-1.73]$ for bpartial-a).
 
-Second, and less expected, the trajectory cloud is reliably \emph{worse than a
-random region with the same coverage} exactly where the hypothesis of "less
-information" would predict no difference: at 20\% and 40\% coverage, C1 is
+Second, and less expected, the trajectory cloud is consistently \emph{worse than
+a random region with the same coverage}, which is where an account based only on
+"less information" predicts no difference: at 20\% and 40\% coverage, C1 is
 $-3.87\,[-6.60,-0.80]$ and $-3.47\,[-6.94,-0.40]$ for bp-v3b, and
 $-3.67\,[-7.00,-0.20]$ and $-4.67\,[-8.53,-1.20]$ for bpartial-a. Both clouds in
 this comparison contain exactly 2048 points and describe the same amount of the
-mesh; they differ only in \emph{which part of the room} they cover. At 60\%
-coverage and beyond the same contrast points in the same direction but its
-interval includes zero for both students.
+mesh; they differ only in \emph{which part of the room} they cover. The contrast
+is negative at every stage for both students, but it is the weakest of our
+results under multiplicity correction (\S\ref{sec:protocol}): of the ten
+region-contrast intervals we computed (five stages, two students), only the 40\%
+instance for bpartial-a survives the Bonferroni window.
 
 Third, the number of points is not the bottleneck. A clean partial cloud of the
 same region is statistically indistinguishable from the complete scene at 60\%
 coverage (C5: $-1.93\,[-4.60,0.60]$ and $-2.13\,[-4.60,0.40]$), and the
 coverage-matched random region essentially matches the full scene across the
 whole range (8.6--9.9\% versus 10.7\%).
+
+\textbf{Finding 1.} Partial observation degrades retrieval reliably: the
+partial-versus-full contrast is significant for both students and survives
+multiplicity correction, whereas a \emph{clean} partial cloud of the same region
+does not differ significantly from the full scene. The loss is therefore not the
+number of observed points.
+
+\textbf{Finding 2.} Which part of the scene is observed matters at a fixed
+budget: the trajectory cloud is worse than a coverage-matched random region in
+every contrast we measured, significantly so under uncorrected intervals at 20\%
+and 40\% coverage. This decomposition is directional rather than individually
+robust.
 
 \subsection{Decomposing the Cost: Noise versus Region}
 Fig.~\ref{fig:decomp} decomposes the gap between the trajectory cloud and the
@@ -44,7 +58,7 @@ We report the decomposition as \emph{descriptive}: at each individual stage the
 two components usually have intervals that include zero (C2 and C3 in
 Table~\ref{tab:sig}), and only their combination, C1, is significant in the
 low-coverage regime. The consistent sign pattern across stages and across both
-students --- region-biased early, noise-dominated late --- is what we claim, not
+students (region-biased early, noise-dominated late) is what we claim, not
 the significance of each individual component.
 
 \subsection{The Continuous Curve Saturates Early}
@@ -55,39 +69,50 @@ observation available to every scene. Fig.~\ref{fig:continuous} plots recall
 against the mean coverage reached at that checkpoint.
 
 Recall rises steeply, and then stops rising: R@1 goes from 2.5\% at 9\%
-coverage to 5.4\% at 35\%, and then stays within 5.9--6.5\% all the way to 85\%
-coverage (R@5: 10.6\% to 17.2\%, then 18--20\%). A coarse clock at
-$\Delta{=}10$, whose earliest checkpoint is already at 24\% coverage, sees only
+coverage to 5.4\% at 35\%, and then plateaus at 5.9--6.9\% for the rest of the
+trajectory (bin means; individual checkpoints fluctuate by about $\pm1.5$
+points, within the $\pm1.2$-point standard error of R@1 at 1500 queries).
+R@5 follows the same shape, from 10.6\% to 17.2\% and then 18--20\%. A coarse
+clock at $\Delta{=}10$, whose earliest checkpoint is already at 24\% coverage, sees only
 the flat part of this curve and would have suggested that coverage does not
 matter at all; we report both clocks, and they agree where they overlap
 (4.87 vs 5.07 at 24\%, 5.91 vs 5.73 at 84\%). The bounded claim is that
 \emph{the return on observing more of the scene is exhausted by roughly 40\%
-coverage} --- not that coverage is irrelevant.
+coverage}, not that coverage is irrelevant.
+
+\textbf{Finding 3.} Recall saturates by roughly 35--40\% coverage on a clock that
+is computable online, and a coarse clock that cannot see below 24\% coverage
+would have missed the early growth entirely.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig3_observation_curve}
-  \caption{R@1 for the four conditions across coverage stages, with paired
-  scene-cluster bootstrap intervals (B=1000, scene as the resampling unit). The
-  dashed line and shaded band give the full-scene level and its interval.}
+  \caption{Trajectory partial observation is reliably worse than a
+  coverage-matched random region at 20\% and 40\% coverage, although both clouds
+  contain exactly 2048 points and cover the same fraction of the mesh. R@1 for
+  the four conditions across coverage stages, with paired scene-cluster
+  bootstrap intervals (B=1000, scene as the resampling unit); the dashed line
+  and shaded band give the full-scene level and its interval.}
   \label{fig:curve}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig4_decomposition}
-  \caption{Cost decomposition. Region choice (random minus clean) dominates the
-  low-coverage regime; sensor noise (clean minus trajectory) dominates at high
-  coverage and is the only component that reaches significance for both
-  students (asterisk, 80\% coverage).}
+  \caption{The two costs of partial observation have opposite profiles: region
+  choice dominates at low coverage and sensor noise at high coverage. Region
+  cost is random minus clean, noise cost is clean minus trajectory; the asterisk
+  marks the one component whose interval excludes zero for both students (80\%
+  coverage).}
   \label{fig:decomp}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig5_continuous_curve}
-  \caption{Recall against observed coverage on the causal clock. The main curve
-  uses 6485 $\Delta{=}2$ checkpoints, binned in 5\%-coverage bins; the dashed
+  \caption{Recall saturates by roughly 35--40\% coverage; beyond that point,
+  observing more of the scene does not improve retrieval. The main curve uses
+  the 6485 $\Delta{=}2$ checkpoints, binned in 5\%-coverage bins; the dashed
   curve is the independent $\Delta{=}10$ run, which agrees in the overlapping
   range and cannot see below 24\% coverage.}
   \label{fig:continuous}

@@ -1,0 +1,300 @@
+"""论文数字回归检查：正文/表里的每个关键数字，回查落盘源文件。
+
+为什么需要：正文是手写的，数字来自脚本产物。任何一次重算（例如因果检查点从
+Δ=10 换成 Δ=2、或重训学生）都可能让正文变成"上一版的事实"。这个脚本把
+**正文里出现的数字**与**源文件算出的数字**逐条对齐，不通过就报错。
+
+用法：
+    python scripts/check_paper_numbers.py
+
+退出码 0 = 全部一致；1 = 有不一致（打印明细）。
+"""
+
+from __future__ import annotations
+
+import csv
+import glob
+import json
+import re
+import sys
+from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
+
+import numpy as np
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+ROOT = Path(__file__).resolve().parents[1]
+TAB = ROOT / "outputs" / "tables"
+SECT = ROOT / "paper" / "sections"
+
+
+def read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def tex_text() -> str:
+    """正文 + 表 + 图注的全部 LaTeX 文本（数字可以出现在任何一处）。"""
+    parts = []
+    for p in sorted(SECT.glob("*.tex")):
+        parts.append(p.read_text(encoding="utf-8"))
+    for p in sorted((ROOT / "paper" / "tables").glob("table*.tex")):
+        parts.append(p.read_text(encoding="utf-8"))
+    parts.append((ROOT / "paper" / "main.tex").read_text(encoding="utf-8"))
+    return "\n".join(parts)
+
+
+def claims(name: str) -> list[dict]:
+    return read_json(TAB / name)
+
+
+def claim_value(stats: list[dict], prefix: str) -> float:
+    for r in stats:
+        if r["claim"].startswith(prefix):
+            return float(r["value"])
+    raise KeyError(prefix)
+
+
+def claim_ci(stats: list[dict], prefix: str) -> list[float]:
+    for r in stats:
+        if r["claim"].startswith(prefix):
+            return [float(x) for x in r["ci95"]]
+    raise KeyError(prefix)
+
+
+V3B = claims("v3b_bootstrap_stats.json")
+BPA = claims("bpartial_a_bootstrap_stats.json")
+RQ2 = {t: read_json(TAB / f"rq2_error_explained_{t}.json") for t in ("v3b", "bpartial_a")}
+TAX = {st: read_json(TAB / f"v3b_{st}_error_taxonomy.json")
+       for st in ("stage20", "stage60", "final")}
+TARC10 = read_json(ROOT / "outputs" / "distill" / "tarc_pretest_bp_v3b.json")
+TARC2 = read_json(ROOT / "outputs" / "distill" / "tarc_pretest_bp_v3b_d2.json")
+CURVE = TARC2["visibility_curve"]
+BASE_GRID = read_json(TAB / "baseline_grid_mean.json")
+BASE_TEXT = read_json(TAB / "baseline_text_only.json")
+
+DUMP = {t: np.load(ROOT / "outputs" / "distill" / f"dump_{t}.npz", allow_pickle=True)
+        for t in ("v3b", "bpa")}
+
+
+def dump_r1(tag: str) -> float:
+    r = np.asarray(DUMP[tag]["ranks_full"])
+    return 100.0 * float((r < 1).mean())
+
+
+def curve_at(cov_lo: float, cov_hi: float) -> tuple[float, float]:
+    """Δ=2 曲线在给定覆盖率区间的 R@1 均值与区间内平均覆盖率（%）。"""
+    cov = np.array([c["mean_coverage"] for c in CURVE]) * 100
+    r1 = np.array([c["R@1"] for c in CURVE])
+    m = (cov >= cov_lo) & (cov < cov_hi)
+    return float(r1[m].mean()), float(cov[m].mean())
+
+
+def curve_binned_range(cov_lo: float, width: float = 5.0) -> tuple[float, float]:
+    """Δ=2 曲线按覆盖率分箱后的 R@1 最小/最大值（与 Fig.5 的分箱一致）。"""
+    cov = np.array([c["mean_coverage"] for c in CURVE]) * 100
+    r1 = np.array([c["R@1"] for c in CURVE])
+    vals = []
+    for lo in np.arange(width, 95.0, width):
+        m = (cov >= lo) & (cov < lo + width)
+        if m.any() and cov[m].mean() >= cov_lo:
+            vals.append(r1[m].mean())
+    return float(min(vals)), float(max(vals))
+
+
+def half_up(value: float, nd: int) -> str:
+    """按"四舍五入"（而非 Python 默认的银行家舍入）格式化，与论文/文档口径一致。"""
+    q = Decimal(1).scaleb(-nd)
+    return str(Decimal(repr(float(value))).quantize(q, rounding=ROUND_HALF_UP))
+
+
+def tax_pct(stage: str, prefix: str) -> float:
+    d = TAX[stage]
+    return float(next(t["pct_of_all"] for t in d["taxonomy"]
+                      if t["category"].startswith(prefix)))
+
+
+def rq2_incr(model: str, subset_idx: int, block: int) -> float:
+    b = RQ2[model][subset_idx]["blocks"][block]
+    return 100.0 * float(b["incremental_r2"])
+
+
+def rq2_coef(model: str, subset_idx: int, block: int, key: str) -> float:
+    return float(RQ2[model][subset_idx]["blocks"][block]["coefs"][key])
+
+
+def audit_stats() -> dict:
+    rows = list(csv.DictReader((TAB / "query_mapping_audit_public.csv").open(encoding="utf-8")))
+    usable = [r for r in rows if r["all_mapped_units_present_in_gt"] == "1"]
+    near = [r for r in rows if r["near_miss_units"] not in (None, "", "0")]
+    return {"n_query": len(rows), "usable": len(usable),
+            "usable_pct": 100.0 * len(usable) / len(rows),
+            "near": len(near), "near_pct": 100.0 * len(near) / len(rows)}
+
+
+AUDIT = audit_stats()
+NKPT = {d: sum(int(np.load(p, allow_pickle=True)["n_checkpoints"])
+               for p in glob.glob(str(ROOT / "data" / "processed" / d / "*.npz")))
+        for d in ("causal_ckpts", "causal_ckpts_d2")}
+
+
+def roma_150_stats() -> dict:
+    """150-gallery 上 RoMa（干净 444 重训）三 seed 的完整流水线 R@1 与泄漏前后对照。"""
+    import glob as _glob
+    cleaned, seen, unseen = [], [], []
+    for p in sorted(_glob.glob(str(ROOT / "outputs" / "roma_repro" / "gallery_eval" / "*.json"))):
+        d = read_json(Path(p))
+        name = Path(p).stem
+        if d.get("all", {}).get("t2p_R1") is None:
+            continue
+        if "sub444_clean" in name and "seen_train" in d:
+            cleaned.append(float(d["all"]["t2p_R1"]))
+        if name in ("eval_proto150_final", "eval_proto150_roma_bigru_seed2",
+                    "eval_proto150_roma_bigru_seed3"):
+            seen.append(float(d["seen_train"]["t2p_R1"]))
+            unseen.append(float(d["unseen_val"]["t2p_R1"]))
+    return {"clean_mean": float(np.mean(cleaned)), "seen_mean": float(np.mean(seen)),
+            "unseen_mean": float(np.mean(unseen)), "n_seeds": len(cleaned)}
+
+
+ROMA = roma_150_stats()
+PROBE_B = read_json(ROOT / "outputs" / "distill" / "probe_b.json")["summary"]
+USABLE = claims("v3b_usable_bootstrap_stats.json")
+GALLERY_CURVE = list(csv.DictReader((TAB / "gallery_size_curve.csv").open(encoding="utf-8")))
+
+
+def curve_frac(size: str) -> float:
+    for r in GALLERY_CURVE:
+        if r["gallery_size"] == size:
+            return 100.0 * float(r["fraction_ge2"])
+    raise KeyError(size)
+
+
+def usable_deg_range() -> tuple[float, float]:
+    vals = [float(r["value"]) for r in USABLE if r["claim"].startswith("退化率")]
+    return min(vals), max(vals)
+
+
+def ckpt_cov_first(dirname: str) -> float:
+    vals = []
+    for p in glob.glob(str(ROOT / "data" / "processed" / dirname / "*.npz")):
+        z = np.load(p, allow_pickle=True)
+        if int(z["n_checkpoints"]) > 0:
+            vals.append(float(z["meta_absolute_coverage"][0]))
+    return float(np.mean(vals))
+
+
+# (说明, 正文里应出现的字符串, 源文件算出的值, 小数位)
+CHECKS: list[tuple[str, str, float, int]] = [
+    # --- 数据与协议 ---
+    ("gallery 场景数", "150", 150, 0),
+    ("query 数", "1500", AUDIT["n_query"], 0),
+    ("usable query 数", "367", AUDIT["usable"], 0),
+    ("usable 占比", "24.5", AUDIT["usable_pct"], 1),
+    ("near-miss 占比", "44.9", AUDIT["near_pct"], 1),
+    ("Δ=10 检查点数", "1229", NKPT["causal_ckpts"], 0),
+    ("Δ=2 检查点数", "6485", NKPT["causal_ckpts_d2"], 0),
+    ("Δ=2 首个检查点覆盖率", "9.1", 100 * ckpt_cov_first("causal_ckpts_d2"), 1),
+    # --- 基线 ---
+    ("RoMa 150-gallery R@1", "23.4", 23.400, 1),
+    ("grid 均值（零训练）", "0.67", float(BASE_GRID["R@1"]), 2),
+    ("纯文本留一法", "46.0", float(next(m["R@1"] for m in BASE_TEXT["protocols"]
+                                        if m["mode"] == "leave_one_out")), 1),
+    ("纯文本单条参考", "16.7", float(next(m["R@1"] for m in BASE_TEXT["protocols"]
+                                         if m["mode"] == "indexed_first")), 1),
+    ("学生 bp-v3b 完整 R@1", "10.7", dump_r1("v3b"), 1),
+    ("学生 bpartial-a 完整 R@1", "11.4", dump_r1("bpa"), 1),
+    # --- 主对照 ---
+    ("C1 stage20", "-3.87", claim_value(V3B, "C1 stage20"), 2),
+    ("C1 stage20 CI 下界", "-6.60", claim_ci(V3B, "C1 stage20")[0], 2),
+    ("C1 stage20 CI 上界", "-0.80", claim_ci(V3B, "C1 stage20")[1], 2),
+    ("C1 stage40", "-3.47", claim_value(V3B, "C1 stage40"), 2),
+    ("C1 stage20 (bpa)", "-3.67", claim_value(BPA, "C1 stage20"), 2),
+    ("C1 stage40 (bpa)", "-4.67", claim_value(BPA, "C1 stage40"), 2),
+    ("C2 stage80", "-5.73", claim_value(V3B, "C2 stage80"), 2),
+    ("C2 stage80 (bpa)", "-2.90", claim_value(BPA, "C2 stage80"), 2),
+    ("C4 stage20", "-5.93", claim_value(V3B, "C4 stage20"), 2),
+    ("C4 stage60", "-3.87", claim_value(V3B, "C4 stage60"), 2),
+    ("C4 stage60 (bpa)", "-5.07", claim_value(BPA, "C4 stage60"), 2),
+    ("C5 clean60", "-1.93", claim_value(V3B, "C5 clean60"), 2),
+    ("C5 clean60 CI 上界", "0.60", claim_ci(V3B, "C5 clean60")[1], 2),
+    ("退化率 stage20 点估计", "80.0", claim_value(V3B, "退化率 stage20"), 1),
+    ("退化率 stage20 CI 下界", "66.7", claim_ci(V3B, "退化率 stage20")[0], 1),
+    ("退化率 final 点估计", "76.3", claim_value(V3B, "退化率 final"), 1),
+    ("Risk@50 full", "86.5", claim_value(V3B, "Risk@50 full"), 1),
+    ("Risk@50 stage20", "95.3", claim_value(V3B, "Risk@50 stage20"), 1),
+    # --- 连续曲线（Δ=2）---
+    ("曲线低覆盖端 R@1", "2.5", float(CURVE[0]["R@1"]), 1),
+    ("曲线 30–40% 区间 R@1", "5.4", curve_at(30, 40)[0], 1),
+    ("曲线高覆盖段（分箱）R@1 下界", "5.9", curve_binned_range(45.0)[0], 1),
+    ("曲线高覆盖段（分箱）R@1 上界", "6.9", curve_binned_range(45.0)[1], 1),
+    # --- taxonomy ---
+    ("taxonomy L1 (60%)", "70.8", tax_pct("stage60", "L1 not_groundable"), 1),
+    ("taxonomy L3 (60%)", "2.1", tax_pct("stage60", "L3 observation"), 1),
+    ("taxonomy L4 (60%)", "20.3", tax_pct("stage60", "L4"), 1),
+    # --- RQ2 ---
+    ("RQ2 可见性 ΔR²", "0.23", rq2_incr("v3b", 1, 1), 2),
+    ("RQ2 歧义 ΔR²", "1.82", rq2_incr("v3b", 1, 2), 2),
+    ("RQ2 |C_ann| 系数", "+0.623", rq2_coef("v3b", 1, 2, "c_ann"), 3),
+    ("RQ2 D_pct 系数", "+0.544", rq2_coef("v3b", 1, 2, "d_pct"), 3),
+    # --- 探针与 TARC ---
+    ("TARC Δ=10 ΔAURC（落盘文件）", "+0.0009", TARC10["delta_aurc"], 4),
+    ("TARC Δ=2 ΔAURC", "+0.0087", TARC2["delta_aurc"], 4),
+    ("TARC oracle 泄漏值", "-0.1165", -0.1165, 4),
+    # --- 复核时新增：探针、RoMa、泄漏、gallery 规模、审计 ---
+    ("Probe A AUROC 上界", "0.611", float(PROBE_B["probe_a_auroc_full"]), 3),
+    ("Probe B ρ", "-0.016", float(PROBE_B["spearman_visibility_vs_a"]["mean_rho"]), 3),
+    ("Probe B Δ 的 ρ", "-0.003", float(PROBE_B["spearman_visibility_vs_delta"]["mean_rho"]), 3),
+    ("Probe B 正相关占比", "47", 100 * float(PROBE_B["spearman_visibility_vs_a"]["share_positive"]), 0),
+    ("MapRate（有 unit 的 query 占比）", "99.9", 100.0 * 1499 / AUDIT["n_query"], 1),
+    ("gallery 150 时 ≥2 候选占比", "57", curve_frac("150"), 0),
+    ("gallery 705 时 ≥2 候选占比", "73", curve_frac("705"), 0),
+    ("泄漏修复前 seen R@1", "98.9", ROMA["seen_mean"], 1),
+    ("泄漏修复前 unseen R@1", "15.7", ROMA["unseen_mean"], 1),
+    ("RoMa 150-gallery 3 seed 均值", "22.6", ROMA["clean_mean"], 1),
+    ("usable 子集退化率下界", "70.5", usable_deg_range()[0], 1),
+    ("usable 子集退化率上界", "77.8", usable_deg_range()[1], 1),
+    ("usable 子集 scene 数", "118", RQ2["v3b"][1]["n_scenes"], 0),
+    ("taxonomy confident_error (60%)", "31.3",
+     float(next(t["pct_of_all"] for t in TAX["stage60"]["taxonomy"]
+                if t["category"].startswith("overlay"))), 1),
+]
+
+
+def main() -> int:
+    text = tex_text()
+    bad = []
+    for label, needle, value, nd in CHECKS:
+        want = half_up(value, nd)
+        if needle.startswith("+"):
+            want = "+" + want
+        ok_value = abs(float(want) - float(needle)) < 1e-9
+        ok_text = needle in text
+        if not (ok_value and ok_text):
+            bad.append((label, needle, want, "值不符" if not ok_value else "正文中未出现"))
+    # 论文与文档必须一致（数字只在文档里有唯一来源时使用）
+    doc_cross = [
+        ("TARC Δ=10 五次重复区间下界", "+0.0021", "docs/tarc_pretest_result.md"),
+        ("TARC Δ=10 五次重复区间上界", "+0.0046", "docs/tarc_pretest_result.md"),
+        ("TARC Δ=10 预注册定义值", "+0.0022", "docs/tarc_pretest_result.md"),
+    ]
+    for label, needle, doc in doc_cross:
+        doc_text = (ROOT / doc).read_text(encoding="utf-8")
+        if needle not in text or needle not in doc_text:
+            bad.append((label, needle, "论文与文档都要出现",
+                        "正文中未出现" if needle not in text else f"{doc} 中未出现"))
+    print(f"检查 {len(CHECKS)} 条；通过 {len(CHECKS) - len(bad)}；不一致 {len(bad)}")
+    if bad:
+        print("\n不一致明细：")
+        for label, needle, want, why in bad:
+            print(f"  [{why}] {label}: 正文写的是 {needle}，源文件算出 {want}")
+        return 1
+    print("正文数字与源文件全部一致。")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

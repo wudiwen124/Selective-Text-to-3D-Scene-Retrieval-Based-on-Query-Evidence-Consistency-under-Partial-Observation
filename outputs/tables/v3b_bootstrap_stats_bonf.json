@@ -1,0 +1,252 @@
+[
+ {
+  "claim": "C1 stage20 vs rand20 (R@1 差)",
+  "n_scenes": 150,
+  "value": -3.8666666666666663,
+  "ci95": [
+   -8.591009466666668,
+   0.1910094666666748
+  ],
+  "significant": false
+ },
+ {
+  "claim": "C1 stage40 vs rand40",
+  "n_scenes": 150,
+  "value": -3.466666666666667,
+  "ci95": [
+   -9.014419033333334,
+   1.3586093666666872
+  ],
+  "significant": false
+ },
+ {
+  "claim": "C1 stage60 vs rand60",
+  "n_scenes": 150,
+  "value": -2.8666666666666654,
+  "ci95": [
+   -8.6162855,
+   1.4432571000000052
+  ],
+  "significant": false
+ },
+ {
+  "claim": "C1 stage80 vs rand80",
+  "n_scenes": 131,
+  "value": -3.8167938931297716,
+  "ci95": [
+   -8.549618320610687,
+   1.7454306870229095
+  ],
+  "significant": false
+ },
+ {
+  "claim": "C1 final vs randfinal",
+  "n_scenes": 150,
+  "value": -2.8,
+  "ci95": [
+   -7.272095166666667,
+   2.481085700000002
+  ],
+  "significant": false
+ },
+ {
+  "claim": "C2 stage20 vs clean20（噪声代价）",
+  "n_scenes": 150,
+  "value": -1.0666666666666673,
+  "ci95": [
+   -5.191009466666667,
+   2.8288380666666697
+  ],
+  "significant": false
+ },
+ {
+  "claim": "C2 stage60 vs clean60",
+  "n_scenes": 150,
+  "value": -1.9333333333333318,
+  "ci95": [
+   -7.257676133333335,
+   3.776590433333339
+  ],
+  "significant": false
+ },
+ {
+  "claim": "C2 stage80 vs clean80",
+  "n_scenes": 131,
+  "value": -5.7251908396946565,
+  "ci95": [
+   -11.532933396946563,
+   -0.1361614122137381
+  ],
+  "significant": true
+ },
+ {
+  "claim": "C3 clean20 vs rand20（区域偏置）",
+  "n_scenes": 150,
+  "value": -2.799999999999999,
+  "ci95": [
+   -7.576590433333331,
+   2.0576761333333398
+  ],
+  "significant": false
+ },
+ {
+  "claim": "C3 clean60 vs rand60",
+  "n_scenes": 150,
+  "value": -0.9333333333333336,
+  "ci95": [
+   -5.187447433333333,
+   2.681085700000001
+  ],
+  "significant": false
+ },
+ {
+  "claim": "C3 clean80 vs rand80",
+  "n_scenes": 131,
+  "value": 1.908396946564885,
+  "ci95": [
+   -2.9770992366412217,
+   6.843424160305349
+  ],
+  "significant": false
+ },
+ {
+  "claim": "C4 stage20 vs full",
+  "n_scenes": 150,
+  "value": -5.9333333333333345,
+  "ci95": [
+   -10.138761833333334,
+   -1.9224763333333152
+  ],
+  "significant": true
+ },
+ {
+  "claim": "C4 stage60 vs full",
+  "n_scenes": 150,
+  "value": -3.866666666666667,
+  "ci95": [
+   -10.1621714,
+   1.1333333333333329
+  ],
+  "significant": false
+ },
+ {
+  "claim": "C5 clean60 vs full",
+  "n_scenes": 150,
+  "value": -1.9333333333333353,
+  "ci95": [
+   -5.857676133333334,
+   2.2486856000000137
+  ],
+  "significant": false
+ },
+ {
+  "claim": "退化率 stage20（full 正确→此时错）",
+  "n_scenes": 150,
+  "value": 80.0,
+  "ci95": [
+   60.295741320754715,
+   97.47016262028869
+  ],
+  "significant": true
+ },
+ {
+  "claim": "退化率 stage40（full 正确→此时错）",
+  "n_scenes": 150,
+  "value": 76.875,
+  "ci95": [
+   53.909498017012226,
+   95.03003965277779
+  ],
+  "significant": true
+ },
+ {
+  "claim": "退化率 stage60（full 正确→此时错）",
+  "n_scenes": 150,
+  "value": 74.375,
+  "ci95": [
+   50.89992214968425,
+   91.68156236225896
+  ],
+  "significant": true
+ },
+ {
+  "claim": "退化率 stage80（full 正确→此时错）",
+  "n_scenes": 131,
+  "value": 78.94736842105263,
+  "ci95": [
+   58.052963240740745,
+   96.65653275933325
+  ],
+  "significant": true
+ },
+ {
+  "claim": "退化率 final（full 正确→此时错）",
+  "n_scenes": 150,
+  "value": 76.25,
+  "ci95": [
+   55.12181467065868,
+   92.20059868580427
+  ],
+  "significant": true
+ },
+ {
+  "claim": "Risk@50 full",
+  "n_scenes": 150,
+  "value": 86.53333333333333,
+  "ci95": [
+   79.17116193333334,
+   92.35318086666668
+  ],
+  "significant": false
+ },
+ {
+  "claim": "Risk@50 stage20",
+  "n_scenes": 150,
+  "value": 95.33333333333334,
+  "ci95": [
+   89.70449526666667,
+   98.82883806666666
+  ],
+  "significant": false
+ },
+ {
+  "claim": "Risk@50 stage60",
+  "n_scenes": 150,
+  "value": 90.0,
+  "ci95": [
+   83.0378286,
+   96.05767613333333
+  ],
+  "significant": false
+ },
+ {
+  "claim": "Risk@50 stage80",
+  "n_scenes": 131,
+  "value": 92.36641221374046,
+  "ci95": [
+   85.24444938931298,
+   97.62329328244276
+  ],
+  "significant": false
+ },
+ {
+  "claim": "Risk@50 clean60",
+  "n_scenes": 150,
+  "value": 87.33333333333333,
+  "ci95": [
+   78.5513144,
+   93.86666666666666
+  ],
+  "significant": false
+ },
+ {
+  "claim": "Risk@50 rand20",
+  "n_scenes": 150,
+  "value": 88.0,
+  "ci95": [
+   81.67565719999999,
+   94.30636173333336
+  ],
+  "significant": false
+ }
+]

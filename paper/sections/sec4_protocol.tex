@@ -6,14 +6,14 @@ resulting statistics. Every step is scripted and deterministic.
 
 \subsection{Sources and Gallery}
 The geometry comes from ScanNet v2 RGB-D scans and the query language from
-SceneDepict-3D2T \cite{dai2017scannet,feng2025roma}. From the 705 scenes with
-descriptions we select 150 (120 train / 30 val) by a fixed rule --- scan depth
+SceneDepict-3D2T~\cite{dai2017scannet,feng2025roma}. From the 705 scenes with
+descriptions we select 150 (120 train / 30 val) by a fixed rule (scan depth
 between 300 and 1200 MB, at least 12 annotated instance categories, sampled at
-equal intervals over the scene id --- rather than by convenience. The rule keeps
+equal intervals over the scene id) rather than by convenience. The rule keeps
 the trajectory parseable and the annotation rich, and we verified that the
 gallery is large enough for the retrieval task to be non-trivial: growing the
 gallery from 150 to 705 scenes raises the share of queries with at least two
-annotated candidates only from 57\% to 74\%, so the discriminability of the
+annotated candidates only from 57\% to 73\%, so the discriminability of the
 benchmark saturates well before the full corpus.
 
 \subsection{Query Audit}
@@ -42,7 +42,7 @@ pixel stride, accumulate a 5~cm voxel grid, and stop at the first frame whose
 accumulated cloud reaches the target. A new observation is admitted only if its
 camera pose is valid and its depth image is non-empty; frames failing either
 check do not advance the stage. The result is a set of prefixes of the real
-trajectory --- \emph{not} uniformly subsampled clouds.
+trajectory, \emph{not} uniformly subsampled clouds.
 
 \subsection{Four Conditions at a Fixed Budget}
 Every condition yields exactly 2048 points in a shared normalisation frame:
@@ -79,7 +79,7 @@ The gallery doubles as the evaluation set, so it must be excluded from training.
 An earlier version of this pipeline used the official SceneDepict splits
 unchanged and thereby overlapped the gallery with the training set; the effect
 was severe: R@1 on gallery scenes seen during training reached 98.9\% against
-15.6\% on unseen ones, which would have inflated every number in this paper.
+15.7\% on unseen ones, which would have inflated every number in this paper.
 We removed the overlap at the protocol level: all models in this paper are
 trained on 444 scenes, and the 150 gallery scenes are unseen by construction.
 We report this episode because it is the single largest threat to validity we
@@ -90,9 +90,25 @@ Because ten descriptions share one scene representation, all comparisons are
 evaluated with a paired bootstrap that resamples \emph{scenes} with replacement
 (B=1000) and recomputes the statistic on the full query set of each sampled
 scene. We report 95\% percentile intervals and mark a contrast as significant
-when the interval excludes zero. Degradation rate --- the share of queries the
-same model answers correctly on the full scene but incorrectly under partial
-observation --- is computed on the same paired basis.
+when the interval excludes zero. Degradation rate, the share of queries the same
+model answers correctly on the full scene but incorrectly under partial
+observation, is computed on the same paired basis.
+
+\textbf{Unit of analysis and multiplicity.} The independent unit is the scene:
+150 scenes carry 1500 queries, and the usable subset has 118 scenes and 367
+queries, so intervals are wider there by construction. The fourteen C1--C5
+contrasts are pre-specified and reported with uncorrected 95\% intervals; because
+they reuse the same gallery and queries, a correction over them is conservative,
+and we report one anyway. Table~\ref{tab:multiplicity} repeats every interval
+with a Bonferroni-corrected 99.6\% window ($\alpha=0.05/14$) computed from the
+same bootstrap. Under correction, partial-versus-full (C4) stays significant for
+both students at 20\% coverage, the region contrast (C1) survives only for
+bpartial-a at 40\%, the noise contrast (C2) only for bp-v3b at 80\%, and the
+point-count null (C5) is unaffected. We therefore treat the C4/C5 pair as primary
+evidence and the region-versus-noise decomposition as directional evidence that
+is consistent in sign across students and stages but not individually robust to
+correction. All analyses are implemented in NumPy from the released retrieval
+dumps; the bootstrap is seeded and regenerates the same intervals bit for bit.
 
 \begin{figure*}[t]
   \centering

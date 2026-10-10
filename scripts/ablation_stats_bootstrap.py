@@ -58,6 +58,9 @@ def main() -> None:
     ap.add_argument("--dump", required=True)
     ap.add_argument("--tag", default="model")
     ap.add_argument("--bootstrap", type=int, default=1000)
+    ap.add_argument("--alpha", type=float, default=0.05,
+                    help="区间置信水平；做多重比较校正时传 0.05/对照数（如 0.05/14）")
+    ap.add_argument("--suffix", default="", help="输出文件名后缀，例如 _bonf")
     ap.add_argument("--seed", type=int, default=20261010)
     ap.add_argument("--out-dir", default=str(ROOT / "outputs" / "tables"))
     ap.add_argument("--only-usable", action="store_true",
@@ -134,7 +137,8 @@ def main() -> None:
             va = np.concatenate([ra[per_scene_a[s]] for s in pick])
             vb = np.concatenate([rb[per_scene_b[s]] for s in pick])
             boot[i] = stat(va, vb)
-        lo, hi = np.percentile(boot, [2.5, 97.5])
+        q = 100 * np.array([args.alpha / 2, 1 - args.alpha / 2])
+        lo, hi = np.percentile(boot, q)
         return {"claim": label, "n_scenes": n, "value": point, "ci95": [float(lo), float(hi)],
                 "significant": bool(lo > 0 or hi < 0)}
 
@@ -189,7 +193,8 @@ def main() -> None:
         point = degrade(scenes_all)
         boot = np.array([degrade([scenes_all[j] for j in rng.integers(0, len(scenes_all), len(scenes_all))])
                          for _ in range(args.bootstrap)])
-        lo, hi = np.percentile(boot, [2.5, 97.5])
+        q = 100 * np.array([args.alpha / 2, 1 - args.alpha / 2])
+        lo, hi = np.percentile(boot, q)
         results.append({"claim": f"退化率 {st}（full 正确→此时错）", "n_scenes": len(scenes_all),
                         "value": point, "ci95": [float(lo), float(hi)],
                         "significant": bool(lo > 0)})
@@ -206,12 +211,13 @@ def main() -> None:
         point = stat_risk(scenes_all)
         boot = np.array([stat_risk([scenes_all[j] for j in rng.integers(0, len(scenes_all), len(scenes_all))])
                          for _ in range(args.bootstrap)])
-        lo, hi = np.percentile(boot, [2.5, 97.5])
+        q = 100 * np.array([args.alpha / 2, 1 - args.alpha / 2])
+        lo, hi = np.percentile(boot, q)
         results.append({"claim": f"Risk@50 {cond}", "n_scenes": len(scenes_all),
                         "value": 100 * point, "ci95": [100 * float(lo), 100 * float(hi)],
                         "significant": False})
 
-    out = Path(args.out_dir) / f"{args.tag}_bootstrap_stats.json"
+    out = Path(args.out_dir) / f"{args.tag}_bootstrap_stats{args.suffix}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{'主张':38s} {'值':>8s} {'95% CI':>20s} {'显著':>5s}")

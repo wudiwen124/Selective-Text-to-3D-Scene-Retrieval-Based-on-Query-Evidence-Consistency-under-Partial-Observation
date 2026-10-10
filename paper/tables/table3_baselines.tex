@@ -5,7 +5,7 @@
   \label{tab:base}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{rlrrrrc}
+  \begin{tabular}{rlrrrrp{3.3cm}}
     \toprule
     \# & Method & R@1 & R@5 & R@10 & Med.\ rank & Protocol note \\
     \midrule
@@ -18,7 +18,7 @@
     7 & Student \texttt{bp\_v2a} & 11.93 & 33.07 & 49.87 & 11 &  \\
     8 & Ridge probe on frozen OpenShape & 11.47 & 35.13 & 51.07 & 10 &  \\
     9 & Text-only CLIP (single reference caption) & 16.67 & 35.26 & 46.52 & 12 & n=1350 \\
-    10 & \textbf{RoMa reproduction (grid + DAP + BiGRU)} & 23.40 & 55.87 & 74.93 & 5 & upstream reference \\
+    10 & \textbf{RoMa reproduction (grid + DAP + BiGRU)} & 23.40 & 55.87 & 74.93 & 5 & upstream reference; teacher grid features ($22.6\pm0.5$ full pipeline) \\
     11 & Text-only CLIP (leave-one-out, 9 references) & 46.00 & 71.93 & 83.27 & 2 & text upper bound \\
     \bottomrule
   \end{tabular}

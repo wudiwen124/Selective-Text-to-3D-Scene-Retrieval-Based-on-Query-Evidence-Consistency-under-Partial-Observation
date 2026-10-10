@@ -39,36 +39,30 @@ numbers trace to the frozen sources listed in the header of \texttt{main.tex}.}}
 \maketitle
 
 \begin{abstract}
-Text-to-3D scene retrieval (T3SR) is almost always evaluated on \emph{complete}
-scenes, whereas an embodied agent observes a scene progressively along a sensor
-trajectory. We introduce a trajectory-derived partial-observation protocol for
-scene-level T3SR on ScanNet and use it to ask whether retrieval failures under
-partial observation come from \emph{seeing less} or from \emph{seeing the wrong
-part}. The protocol fixes one gallery of 150 scenes and 1500 audited natural
-language queries, cuts each scene into five coverage stages along its real
-RGB-D trajectory, and evaluates four conditions that share an identical point
-budget: the full scene, the trajectory-derived partial cloud, the same region
-re-rendered cleanly, and a coverage-matched random region.
-We find that recall saturates early and that region choice, not coverage,
-governs the low-coverage regime: recall rises from 2.5\% at 9\% coverage to
-5.4\% at 35\% and then holds within 5.9--6.5\% up to 85\%, while the
-trajectory-derived cloud loses 3.9 points of R@1 against a random region at the
-same 20\% coverage ($-3.87\,[-6.60,-0.80]$, paired scene-cluster bootstrap).
-Sensor noise dominates only at high coverage ($-5.73\,[-9.70,-1.60]$ at 80\%),
-and a clean partial cloud is statistically indistinguishable from the full
-scene ($-1.93\,[-4.60,0.60]$). Failures are severe and confident: of the queries
-the same model answered correctly on the full scene, 74--80\% become wrong under
-partial observation, and selective risk at 50\% coverage rises from 86.5\% to
-95.3\%. The residual errors are dominated by an annotation gap rather than by
-the observation process (70.8\% of queries mention objects absent from the
-ground-truth annotation, versus 2.1\% observation-induced errors); after
-controlling for query length, gallery ambiguity explains about 1.8\% of the
-pseudo-$R^2$ whereas visibility explains 0.23\% with non-significant
-coefficients. Finally, two families of reliability signals that appear
-promising do not survive scrutiny: object-level evidence probes are at chance,
-and trajectory features add no selective-prediction value at two causal
-granularities. We release the protocol, the audit tables and all analysis code;
-ScanNet-derived geometry is not redistributed.
+Text-to-3D scene retrieval (T3SR) is evaluated on complete scenes, whereas an
+embodied agent observes a scene progressively along a sensor trajectory. We
+introduce a trajectory-derived partial-observation protocol for scene-level T3SR
+on ScanNet and ask whether failures come from \emph{seeing less} or
+from \emph{seeing the wrong part}. The protocol fixes 150 scenes and 1500
+audited queries, cuts each scene into five coverage stages along its real RGB-D
+trajectory, and compares four conditions at an identical 2048-point budget.
+Recall saturates early, and region choice governs low coverage: recall
+rises from 2.5\% at 9\% coverage to 5.4\% at 35\% and then plateaus at
+5.9--6.9\%, while the trajectory cloud loses 3.9 points of R@1 to a random
+region at the same 20\% coverage ($-3.87\,[-6.60,-0.80]$, uncorrected 95\%
+interval; see \S\ref{sec:protocol} for the multiplicity check). Sensor noise
+dominates at high coverage
+($-5.73\,[-9.70,-1.60]$ at 80\%), and a clean partial cloud matches the full
+scene ($-1.93\,[-4.60,0.60]$). Failures are severe and confident: 74--80\% of
+previously correct queries become wrong, and selective risk at 50\% coverage
+rises from 86.5\% to 95.3\%. Residual errors come mostly from an annotation gap
+rather than from the observation: 70.8\% of queries mention objects absent from
+the annotation versus 2.1\% observation-induced. After
+controlling query length, gallery ambiguity explains 1.8\% of the pseudo-$R^2$
+versus 0.23\% for visibility, whose coefficients are non-significant. Two
+reliability approaches failed, and we report the oracle-leakage artefact behind
+one spurious gain. Code, audit tables and scripts are released; ScanNet geometry
+is not.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -86,6 +80,8 @@ selective prediction, ScanNet.
 \input{sections/sec8_reliability}
 \input{sections/sec9_discussion}
 \input{sections/sec10_conclusion}
+
+\input{tables/table7_multiplicity}
 
 \section*{Data and code availability}
 The protocol code, configuration, audit tables and analysis scripts are

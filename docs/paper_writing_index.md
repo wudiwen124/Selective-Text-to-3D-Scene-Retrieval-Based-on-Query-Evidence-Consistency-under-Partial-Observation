@@ -74,6 +74,8 @@
 | RQ2 Δpseudo-$R^2$（良构子集） | 长度 6.7% / 可见性 **0.23%**（ΔR² CI 下界 >0，但**覆盖率系数不显著**）/ 歧义 **1.82%**（系数显著） | `outputs/tables/rq2_error_explained_*.json` |
 | Probe A / B / C | 0.607–0.611 / ρ≈0 / 0.486–0.541（随机） | `docs/qes_no_go_decision.md` |
 | TARC ΔAURC | **+0.0022 ~ +0.0046（CI 跨 0）** | `docs/tarc_pretest_result.md` §3 |
+| 多重比较（Bonferroni 99.6%） | C4 两模型仍显著；C1 仅 bpartial-a@40% | `outputs/tables/*_bootstrap_stats_bonf.json`、`paper/tables/table7_multiplicity.tex` |
+| 正文数字回归检查 | 60 条全部通过 | `scripts/check_paper_numbers.py` |
 
 ## 3. 写作前 checklist（本文件完成即视为就绪）
 
@@ -90,7 +92,13 @@
       `paper/tables/_combined_check.tex` 通过 pdflatex 语法自检，无 overfull）
 - [x] **正文初稿**：`paper/main.tex` + `sections/sec1..sec10`（IEEEtran journal 模板，
       `pdflatex + bibtex` 编译通过：12 页、0 warning、0 overfull、引用全部解析）
-- [ ] 待补：摘要/正文的最终压缩到目标页数、投稿模板替换、附录（完整结果表、审计指南）
+- [x] **整体核验与优化（第 1 轮）**：`docs/paper_review_round1.md`
+      （CRITICAL 0；MAJOR 7 全修；MINOR 3 全修；评分 8/10）。
+      主要修正：Probe C 统计量名称、多重比较（新增 Table 7）、两处数字错误
+      （74%→73%、15.6%→15.7%）、TARC 报五次区间、摘要 324→247 词、
+      em-dash 19→0、引用 `~` 32 处、Fig.5 分箱与正文一致。
+      核验后：13 页、0 error、0 warning、0 overfull、数字回归 60/60。
+- [ ] 待补：正文压缩到目标页数、投稿模板替换、附录（完整结果表、审计指南）
 
 ## 4. 仍缺的实验（可选，不阻塞写作）
 

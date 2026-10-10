@@ -62,7 +62,7 @@
   \label{tab:base}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{rlrrrrc}
+  \begin{tabular}{rlrrrrp{3.3cm}}
     \toprule
     \# & Method & R@1 & R@5 & R@10 & Med.\ rank & Protocol note \\
     \midrule
@@ -75,7 +75,7 @@
     7 & Student \texttt{bp\_v2a} & 11.93 & 33.07 & 49.87 & 11 &  \\
     8 & Ridge probe on frozen OpenShape & 11.47 & 35.13 & 51.07 & 10 &  \\
     9 & Text-only CLIP (single reference caption) & 16.67 & 35.26 & 46.52 & 12 & n=1350 \\
-    10 & \textbf{RoMa reproduction (grid + DAP + BiGRU)} & 23.40 & 55.87 & 74.93 & 5 & upstream reference \\
+    10 & \textbf{RoMa reproduction (grid + DAP + BiGRU)} & 23.40 & 55.87 & 74.93 & 5 & upstream reference; teacher grid features ($22.6\pm0.5$ full pipeline) \\
     11 & Text-only CLIP (leave-one-out, 9 references) & 46.00 & 71.93 & 83.27 & 2 & text upper bound \\
     \bottomrule
   \end{tabular}
@@ -161,7 +161,7 @@
     \midrule
     Probe A: object prompt carries ``object present'' semantics & AUROC on full scenes & 0.607--0.611 & weak signal (random 0.51) \\
     Probe B: unit response tracks the object's visibility & $\rho$(visibility, score) & $-0.016$ / $-0.003$ & \textbf{fail} ($\approx 0$) \\
-    Probe C: unit structure on annotation-matched candidates & AUROC & 0.486--0.541 & \textbf{fail} (chance) \\
+    Probe C: unit structure on annotation-matched candidates & pair accuracy & 0.486--0.541 & \textbf{fail} (oracle 0.683, chance 0.514) \\
     TARC pretest, repeat 1 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0021 & [-0.0047, +0.0084] \\
     TARC pretest, repeat 2 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0027 & [-0.0046, +0.0107] \\
     TARC pretest, repeat 3 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0043 & [-0.0019, +0.0109] \\
@@ -175,6 +175,36 @@
     \bottomrule
   \end{tabular}
   \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Probe A/B/C follow the pre-registered criteria in the research plan; the TARC pretest uses the causal checkpoints ($\Delta$=10 usable frames) as the online clock. $\Delta$AURC is the change in area under the risk--coverage curve when trajectory features are added to static features. No setting shows a gain: the coarse clock's CI crosses 0, the fine clock's CI is significantly positive (adding trajectory features hurts), and the best single feature remains a \emph{static} one (entropy). An earlier run that looked like a large gain ($\Delta$AURC $=-0.1165$) used an oracle-only feature and is documented as a leakage case study.}
+\end{table*}
+
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Multiplicity check: Bonferroni-corrected intervals for the pre-specified contrasts.}
+  \label{tab:multiplicity}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llrrrr}
+    \toprule
+    Contrast & Stage & v3b $\Delta$R@1 [95\% CI] & v3b [99.6\% CI] & bpart.\_a $\Delta$R@1 [95\% CI] & bpart.\_a [99.6\% CI] \\
+    \midrule
+    trajectory vs. random region & 20\% & -3.87 [-6.60, -0.80] & [-8.59, +0.19] & -3.67 [-7.00, -0.20] & [-8.64, +1.81] \\
+    trajectory vs. random region & 40\% & -3.47 [-6.94, -0.40] & [-9.01, +1.36] & -4.67 [-8.53, -1.20] & [-10.75, -0.21]$^{\dagger}$ \\
+    trajectory vs. random region & 60\% & -2.87 [-6.20, +0.33] & [-8.62, +1.44] & -1.60 [-4.80, +1.07] & [-5.92, +1.97] \\
+    trajectory vs. random region & 80\% & -3.82 [-7.02, +0.00] & [-8.55, +1.75] & -2.90 [-6.57, +0.61] & [-7.80, +2.14] \\
+    trajectory vs. random region & end & -2.80 [-5.87, +0.53] & [-7.27, +2.48] & -3.80 [-7.00, -0.67] & [-8.33, +1.19] \\
+    trajectory vs. clean points & 20\% & -1.07 [-4.13, +1.73] & [-5.19, +2.83] & -1.47 [-5.20, +2.07] & [-6.81, +3.85] \\
+    trajectory vs. clean points & 60\% & -1.93 [-5.60, +2.07] & [-7.26, +3.78] & -2.93 [-5.87, +0.20] & [-7.34, +1.35] \\
+    trajectory vs. clean points & 80\% & -5.73 [-9.70, -1.60] & [-11.53, -0.14]$^{\dagger}$ & -2.90 [-5.96, -0.15] & [-7.18, +1.39] \\
+    clean vs. random region & 20\% & -2.80 [-5.87, +0.67] & [-7.58, +2.06] & -2.20 [-6.07, +1.67] & [-7.42, +2.73] \\
+    clean vs. random region & 60\% & -0.93 [-3.40, +1.40] & [-5.19, +2.68] & +1.33 [-0.80, +3.73] & [-1.36, +5.01] \\
+    clean vs. random region & 80\% & +1.91 [-1.22, +4.96] & [-2.98, +6.84] & +0.00 [-3.05, +2.60] & [-3.93, +3.85] \\
+    partial vs. full scene & 20\% & -5.93 [-9.14, -3.07] & [-10.14, -1.92]$^{\dagger}$ & -5.87 [-9.80, -2.13] & [-11.64, -0.42]$^{\dagger}$ \\
+    partial vs. full scene & 60\% & -3.87 [-7.40, -0.27] & [-10.16, +1.13] & -5.07 [-8.73, -1.73] & [-10.97, -0.82]$^{\dagger}$ \\
+    clean points vs. full scene & 60\% & -1.93 [-4.60, +0.60] & [-5.86, +2.25] & -2.13 [-4.60, +0.40] & [-5.74, +1.38] \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Multiplicity check for the 14 pre-specified C1--C5 contrasts: the second interval for each model is a Bonferroni-corrected 99.6\% interval ($\alpha=0.05/14$), obtained by the same paired scene-cluster bootstrap (B=1000) with the percentile window widened. $^{\dagger}$ marks a corrected interval that excludes zero. Under correction, partial-vs-full (C4) remains significant for both students at 20\% coverage, the region contrast (C1) survives only for bpartial\_a at 40\%, and the point-count null (C5) is unchanged; the main text reports uncorrected intervals and states this explicitly.}
 \end{table*}
 
 \end{document}

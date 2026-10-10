@@ -25,11 +25,11 @@ actually describe scenes, and treating retrieval as a decision that should know
 how ambiguous the query is.
 
 \subsection{Why Reliability Recovery Fails Here}
-Both reliability families we tried were designed around the right intuition ---
-an object that is visible should raise the score of a scene that contains it,
-and a decision that has been stable for several checkpoints should be more
-trustworthy than one that keeps flipping --- and both failed for a reason that
-the protocol can localise. The object prompt does not track visibility ($\rho
+Both reliability families we tried were designed around the right intuition: an
+object that is visible should raise the score of a scene that contains it, and a
+decision that has been stable for several checkpoints should be more trustworthy
+than one that keeps flipping. Both failed for a reason that the protocol can
+localise. The object prompt does not track visibility ($\rho
 \approx 0$), so the evidence the method needs does not reach the encoder; and
 the best trajectory feature is dominated by a static one, so the history carries
 no information that the current confidence does not already carry. The leakage
@@ -70,6 +70,17 @@ full scene.
 and are meaningful for comparison rather than as state-of-the-art numbers. The
 finest causal clock starts at 9.1\% average coverage, so we cannot describe the
 behaviour in the very first moments of a trajectory.
+
+\textbf{Statistical power and multiplicity.} The degradation and
+partial-versus-full contrasts are strong enough to survive a conservative
+Bonferroni correction, but the region-versus-noise decomposition is not: with
+150 scenes, a 3--4 point R@1 difference has an interval that only sometimes
+excludes zero, and after correcting for the fourteen pre-specified contrasts
+most of the decomposition intervals widen across zero. The decomposition is
+therefore presented as directional evidence that is consistent in sign across
+two independent students and across stages, not as a set of individually
+confirmed effects. More scenes, or more seeds per student, would be needed to
+settle it.
 
 \textbf{Scope of the negative results.} Our reliability findings show that these
 particular probes and features do not work on these encoders. They do not

@@ -30,8 +30,8 @@ The dominant bucket is not the model's: 70.8\% of queries at 60\% coverage
 (70.4\% on the second student, 70.9--72.3\% at other stages) mention an object
 that the annotation does not contain, and 41.7\% of all queries contain a
 near-miss word. Genuine retrieval failures account for 20.3--20.9\%, and
-observation-induced errors --- the phenomenon this paper is about --- account
-for only 2.1--2.9\% of queries. That asymmetry has a direct consequence: a
+observation-induced errors, the phenomenon this paper is about, account for
+only 2.1--2.9\% of queries. That asymmetry has a direct consequence: a
 protocol that only reports aggregate retrieval error would attribute roughly
 70\% of its measured failures to a phenomenon the protocol cannot fix.
 
@@ -51,8 +51,8 @@ scene-cluster bootstrap intervals. On the 1765 samples of the usable subset, the
 length block explains 6.74\% of the pseudo-$R^2$, the visibility block adds only
 0.23\%, and the ambiguity block adds 1.82\%. The distinction between "adds
 little" and "does not matter" is important here: visibility's incremental
-interval excludes zero, but its \emph{coefficients} --- designed coverage and
-measured coverage --- include zero for both students, whereas the ambiguity
+interval excludes zero, but its \emph{coefficients} (designed coverage and
+measured coverage) include zero for both students, whereas the ambiguity
 coefficients are significantly positive for both ($|C_{\mathrm{ann}}|$
 $+0.623\,[+0.109,+2.065]$ and $D_{\mathrm{pct}}$ $+0.544\,[+0.152,+1.328]$ for
 bp-v3b). On the full query set, which has a 94\% base error rate, no block is
@@ -62,7 +62,7 @@ variables, drives the raw error count.
 Pseudo-$R^2$ values of this size should be read as a ranking of explanatory
 power, not as magnitudes: with a base error rate near 94\%, no small set of
 query features can explain most of the variance, and the ranking itself is the
-result. The same three-way comparison is consistent with the earlier evidence ---
+result. The same three-way comparison is consistent with the earlier evidence:
 coverage saturates early (Section~\ref{sec:diagnosis1}), a clean partial cloud is
 indistinguishable from the full scene, and what remains correlated with failure
 is how ambiguous the query is within the gallery.
@@ -70,10 +70,22 @@ is how ambiguous the query is within the gallery.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{fig6_taxonomy}
-  \caption{Error composition at three stages. Annotation gaps dominate; errors
-  that the observation process itself causes are a small share of queries but a
-  large share of the queries the model previously answered correctly.}
+  \caption{Annotation gaps, not the observation process, dominate the raw error
+  count. Composition of all 1500 queries at three stages; errors that the
+  observation itself causes are a small share of queries but a large share of
+  the queries the model previously answered correctly.}
   \label{fig:taxonomy}
 \end{figure}
 
 \input{tables/table5_rq2}
+
+\textbf{Finding 4.} Partial observation breaks decisions that were already
+correct (74--80\% of previously correct queries become wrong, and they are held
+with above-median confidence), yet the largest block of failures is an
+annotation gap rather than the observation: 70.8\% of queries are not fully
+groundable and only 2.1--2.9\% of queries fail because of the observation.
+
+\textbf{Finding 5.} Once query length is controlled, gallery ambiguity explains
+roughly eight times more pseudo-$R^2$ than visibility (1.82\% versus 0.23\%), and
+its coefficients are significant for both students while the coverage
+coefficients are not.

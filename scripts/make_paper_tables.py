@@ -251,7 +251,8 @@ def table3() -> None:
     t = v3b_eval["teacher_grid_feature"]
     rows.append(["10", "\\textbf{RoMa reproduction (grid + DAP + BiGRU)}", fmt(t["R@1"]),
                  fmt(t["R@5"]), fmt(t["R@10"]), fmt(t["median_rank"], 0),
-                 "upstream reference"])
+                 "upstream reference; teacher grid features "
+                 "($22.6\\pm0.5$ full pipeline)"])
     loo = next(m for m in text["protocols"] if m["mode"] == "leave_one_out")
     rows.append(["11", "Text-only CLIP (leave-one-out, 9 references)", fmt(loo["R@1"]),
                  fmt(loo["R@5"]), fmt(loo["R@10"]), fmt(loo["median_rank"], 0),
@@ -264,7 +265,8 @@ def table3() -> None:
              "show that the caption side of SceneDepict-3D2T is unusually strong, so 3D "
              "numbers must be read against row 9, not row 11.")
     tex = booktabs("Baselines on the 150-scene gallery (full-scene observation).", "tab:base",
-                   header, rows, "rlrrrrc", notes, font="\\footnotesize", full_width=True)
+                   header, rows, "rlrrrrp{3.3cm}", notes, font="\\footnotesize",
+                   full_width=True)
     write("table3_baselines", tex, rows, header)
 
 
@@ -419,7 +421,8 @@ def table6() -> None:
         ["Probe B: unit response tracks the object's visibility",
          "$\\rho$(visibility, score)", "$-0.016$ / $-0.003$", "\\textbf{fail} ($\\approx 0$)"],
         ["Probe C: unit structure on annotation-matched candidates",
-         "AUROC", "0.486--0.541", "\\textbf{fail} (chance)"],
+         "pair accuracy", "0.486--0.541",
+         "\\textbf{fail} (oracle 0.683, chance 0.514)"],
     ]
     for rep, d, c in repeats:
         rows.append([f"TARC pretest, repeat {rep}", "$\\Delta$AURC (static$\\rightarrow$static+traj)",
@@ -457,6 +460,52 @@ def table6() -> None:
     write("table6_probes_tarc", tex, rows, header)
 
 
+# --------------------------------------------------------------------------- #
+# Table 7  multiplicity check（附录）
+# --------------------------------------------------------------------------- #
+def table7() -> None:
+    """同一批对照在 Bonferroni 校正（α=0.05/14）下的区间，作为附录。"""
+    models = [("bp\\_v3b", "v3b"), ("bpartial\\_a", "bpartial_a")]
+    data = {}
+    for label, tag in models:
+        plain = {r["claim"]: r for r in read_json(TAB / f"{tag}_bootstrap_stats.json")}
+        bonf_path = TAB / f"{tag}_bootstrap_stats_bonf.json"
+        if not bonf_path.exists():
+            print("  [跳过 table7] 缺少多重比较校正结果，请先运行 ablation_stats_bootstrap.py "
+                  "--alpha 0.05/14 --suffix _bonf")
+            return
+        data[label] = ({k: v for k, v in plain.items() if k.startswith("C")},
+                       {r["claim"]: r for r in read_json(bonf_path)})
+
+    keys = list(data[models[0][0]][0].keys())
+    rows = []
+    for key in keys:
+        short, stage = parse_claim(key)
+        cells = [short.split(":")[1].strip() if ":" in short else short, stage]
+        for label, _ in models:
+            plain, bonf = data[label]
+            p, b = plain[key], bonf[key]
+            cells.append(f"{p['value']:+.2f} {ci(p['ci95'])}")
+            cells.append(f"{ci(b['ci95'])}" + ("$^{\\dagger}$" if b["significant"] else ""))
+        rows.append(cells)
+    header = ["Contrast", "Stage", "v3b $\\Delta$R@1 [95\\% CI]",
+              "v3b [99.6\\% CI]", "bpart.\\_a $\\Delta$R@1 [95\\% CI]",
+              "bpart.\\_a [99.6\\% CI]"]
+    notes = ("Multiplicity check for the 14 pre-specified C1--C5 contrasts: the second "
+             "interval for each model is a Bonferroni-corrected 99.6\\% interval "
+             "($\\alpha=0.05/14$), obtained by the same paired scene-cluster bootstrap "
+             "(B=1000) with the percentile window widened. $^{\\dagger}$ marks a corrected "
+             "interval that excludes zero. Under correction, partial-vs-full (C4) remains "
+             "significant for both students at 20\\% coverage, the region contrast (C1) "
+             "survives only for bpartial\\_a at 40\\%, and the point-count null (C5) is "
+             "unchanged; the main text reports uncorrected intervals and states this "
+             "explicitly.")
+    tex = booktabs("Multiplicity check: Bonferroni-corrected intervals for the "
+                   "pre-specified contrasts.", "tab:multiplicity", header, rows, "llrrrr",
+                   notes, font="\\footnotesize", full_width=True)
+    write("table7_multiplicity", tex, rows, header)
+
+
 def main() -> None:
     print("生成主表：")
     table1()
@@ -465,6 +514,7 @@ def main() -> None:
     table4()
     table5()
     table6()
+    table7()
     write_combined_check()
     print(f"\n全部写入 {OUT}")
 
