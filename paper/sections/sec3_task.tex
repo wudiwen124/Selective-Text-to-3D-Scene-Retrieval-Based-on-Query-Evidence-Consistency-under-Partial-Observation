@@ -17,9 +17,10 @@ exclusion, for scoring, and for the partial/random comparison.
 \textbf{G1 Auditable answerability.} Each query carries automatically derived
 labels (how many objects can be mapped to the annotation, how many
 gallery scenes contain all of them, and how discriminative that leaves the
-query), adjudicated by an AI-assisted audit and re-checked by a human on a
-held-out sample (\S\ref{sec:protocol}); we never describe the audit as fully
-manual. We report separately how often the model's top-1 falls inside that
+query), adjudicated by an AI-assisted audit over a stratified 200-query sample
+of the gallery; we never describe this audit as fully manual, and the lexicon it
+corrected was frozen before the analyses below. We report separately how often
+the model's top-1 falls inside that
 annotation-supported candidate set (\S\ref{sec:explain}, category L2), but the
 primary metric stays strict scene-identity R@1, so an ambiguous query never
 silently becomes a success.

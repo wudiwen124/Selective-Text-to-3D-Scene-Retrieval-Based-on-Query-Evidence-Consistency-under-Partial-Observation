@@ -313,6 +313,9 @@ CHECKS: list[tuple[str, str, float, int]] = [
     ("C4 stage60 (bpa)", "-5.40", claim_value(BPA, "C4 stage60"), 2),
     ("C5 clean60", "-1.40", claim_value(V3B, "C5 clean60"), 2),
     ("C5 clean60 CI 上界", "1.07", claim_ci(V3B, "C5 clean60")[1], 2),
+    # CI 的两端必须分别写成"最多差多少"与"最多好多少"；只写一个 deficit bound 是错的
+    ("C5 允许的最大劣势（v3b）", "4.0", -claim_ci(V3B, "C5 clean60")[0], 1),
+    ("C5 允许的最大优势（v3b）", "1.1", claim_ci(V3B, "C5 clean60")[1], 1),
     ("退化率 stage20 点估计", "80.7", claim_value(V3B, "退化率 stage20"), 1),
     ("退化率 stage20 CI 下界", "67.1", claim_ci(V3B, "退化率 stage20")[0], 1),
     ("退化率 final 点估计", "76.4", claim_value(V3B, "退化率 final"), 1),
@@ -477,6 +480,14 @@ FORBIDDEN: list[tuple[str, str, str]] = [
     (r"beats a random contiguous patch", "同上", "**/*.tex"),
     (r"sensor noise dominates", "被匹配采样流程推翻的说法", "**/*.tex"),
     (r"deficit at 4\.6 points", "B0 之前的 C5 上界（现值 1.07）", "**/*.tex"),
+    (r"bounds any deficit at", "把 CI 的某一端当成统一 deficit 上界是错的：必须同时给"
+                              "“最多差多少”和“最多好多少”（round4 修正 #1）", "**/*.tex"),
+    (r"bounding any deficit at", "同上", "**/*.tex"),
+    (r"rules out any advantage for clean", "C5 的区间上界为正，不能写“排除了任何优势”", "**/*.tex"),
+    (r"re-checked by a human", "R1 的人审尚未完成，不能预先写成已复核（round4 修正 #2）", "**/*.tex"),
+    # 注意：只禁"肯定式"的人审表述；"不是人审签字"这种否定式是我们想要的诚实写法
+    (r"human-signed (audit|adjudication)|adjudicated by a human|checked by a human annotator",
+     "同上", "**/*.tex"),
 ]
 
 # 允许保留的历史/对照写法：文件相对路径（posix）→ 允许的正则列表

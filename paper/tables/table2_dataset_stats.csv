@@ -7,6 +7,6 @@ usable queries with $|C_{\mathrm{ann}}|\ge 2$,211,ambiguity stratum
 queries with near-miss wording,673,44.9\%
 offline coverage stages,5,20 / 40 / 60 / 80\% of mesh + trajectory end
 causal checkpoints ($\Delta$=10 usable frames),1229,2--28 per scene
-"adjudicated queries (AI-assisted, stratified)",200,human re-check of a held-out sample is reported separately
+"adjudicated queries (AI-assisted, stratified)",200,the audit is not human-signed; see the Limitations paragraph
 evaluation conditions,4,full $|$ trajectory partial $|$ same-region clean $|$ same-coverage scattered subset
 training scenes (gallery removed),444,leak-free split (see Datasheet)

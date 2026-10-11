@@ -201,7 +201,7 @@ def table2() -> None:
         ["causal checkpoints ($\\Delta$=10 usable frames)", str(ckpt_total),
          f"{min(ckpt_per)}--{max(ckpt_per)} per scene"],
         ["adjudicated queries (AI-assisted, stratified)", "200",
-         "human re-check of a held-out sample is reported separately"],
+         "the audit is not human-signed; see the Limitations paragraph"],
         ["evaluation conditions", "4",
          "full $|$ trajectory partial $|$ same-region clean $|$ same-coverage scattered subset"],
         ["training scenes (gallery removed)", "444", "leak-free split (see Datasheet)"],

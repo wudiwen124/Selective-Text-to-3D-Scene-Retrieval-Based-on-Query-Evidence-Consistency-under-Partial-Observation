@@ -60,9 +60,10 @@ the observation trajectory itself?
 \subsection{Design Considerations}
 A protocol that can answer these questions must satisfy four requirements.
 \textbf{G1 Auditable:} every query must carry machine-generated labels about
-whether it is answerable given the annotation---adjudicated by an AI-assisted
-audit and re-checked by a human on a held-out sample---so that "the model failed"
-can be separated from "the annotation does not support this query".
+whether it is answerable given the annotation, adjudicated by an AI-assisted
+audit over a stratified sample---so that "the model failed" can be separated
+from "the annotation does not support this query". What this audit does and does
+not certify is stated in \S\ref{sec:discussion} (Limitations).
 \textbf{G2 Isolation:} the partial cloud, the clean cloud of the same region and
 the random cloud of the same coverage must share one extraction and one
 normalisation pipeline, so that differences cannot come from preprocessing.
