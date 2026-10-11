@@ -94,7 +94,7 @@
 | Probe A / B / C | 0.607–0.611 / ρ≈0 / 0.486–0.541（随机） | `docs/qes_no_go_decision.md` |
 | TARC ΔAURC | **+0.0022 ~ +0.0046（CI 跨 0）** | `docs/tarc_pretest_result.md` §3 |
 | 多重比较（Bonferroni 99.6%） | C4@20% 两模型都存活；此外 v3b：C1@20/40/80、C2@80；bpa：C1@40/60/end、C4@60（表注由脚本从区间自动生成） | `outputs/tables/*_bootstrap_stats_bonf.json`、`paper/tables/table7_multiplicity.tex` |
-| 正文数字回归检查 | **126 条全部通过** | `scripts/check_paper_numbers.py` |
+| 正文数字回归检查 | **145 条全部通过**（126 条 needle + 19 条禁词规则，禁词同时扫源码与编译后的 PDF） | `scripts/check_paper_numbers.py` |
 | **区域对照核查（B1.4）** | 覆盖率与轨迹**逐位相等**（最大偏差 0）；连续区域 96–99% 单连通（均 1.01–1.05 分量）；跨度（到自身质心中位距离，场景半径=1）traj/contig/scat = 0.34/0.28/0.57（20%）→ 0.59/0.54/0.57（end）；触及实例 16/10/32（20%，场景中位 32）→ 32/29/32（end） | `outputs/tables/region_control_stats.json`、Table 14、Fig. 8 |
 | **对照的混杂（必须写进 limitation）** | contig−scat 的损失与"跨度差"相关 r=−0.99，但与"触及实例数差"同样相关 r=−0.99，两个协变量彼此 r=1.00（都随覆盖率收缩）→ 只能说"局部观测输给铺开观测"，不能分离"铺开"与"碰到的物体更多" | 同上 + `docs/paper_writing_index.md` 本节 |
 | 可靠性参照（随机/理想） | gap closed **2.0–33%**；AUROC 0.54–0.75 | `outputs/tables/reliability_references_*.json`、`paper/tables/table8_reliability.tex` |

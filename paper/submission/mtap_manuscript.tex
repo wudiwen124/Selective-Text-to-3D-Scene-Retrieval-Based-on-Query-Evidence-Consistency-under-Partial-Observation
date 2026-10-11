@@ -140,9 +140,10 @@ the observation trajectory itself?
 
 \subsection{Design Considerations}
 A protocol that can answer these questions must satisfy four requirements.
-\textbf{G1 Auditable:} every query must carry machine-generated, human-checked
-labels about whether it is answerable given the annotation, so that "the model
-failed" can be separated from "the query was never groundable".
+\textbf{G1 Auditable:} every query must carry machine-generated labels about
+whether it is answerable given the annotation---adjudicated by an AI-assisted
+audit and re-checked by a human on a held-out sample---so that "the model failed"
+can be separated from "the annotation does not support this query".
 \textbf{G2 Isolation:} the partial cloud, the clean cloud of the same region and
 the random cloud of the same coverage must share one extraction and one
 normalisation pipeline, so that differences cannot come from preprocessing.
@@ -355,10 +356,12 @@ k-fold} gallery-relative protocol: the gallery is the same object for training
 exclusion, for scoring, and for the partial/random comparison.
 
 \subsection{Design Goals}
-\textbf{G1 Auditable answerability.} Each query carries automatically derived,
-human-checked labels (how many objects can be mapped to the annotation, how many
+\textbf{G1 Auditable answerability.} Each query carries automatically derived
+labels (how many objects can be mapped to the annotation, how many
 gallery scenes contain all of them, and how discriminative that leaves the
-query). We report separately how often the model's top-1 falls inside that
+query), adjudicated by an AI-assisted audit and re-checked by a human on a
+held-out sample (\S\ref{sec:protocol}); we never describe the audit as fully
+manual. We report separately how often the model's top-1 falls inside that
 annotation-supported candidate set (\S\ref{sec:explain}, category L2), but the
 primary metric stays strict scene-identity R@1, so an ambiguous query never
 silently becomes a success.
@@ -561,7 +564,7 @@ significant difference.
     queries with near-miss wording & 673 & 44.9\% \\
     offline coverage stages & 5 & 20 / 40 / 60 / 80\% of mesh + trajectory end \\
     causal checkpoints ($\Delta$=10 usable frames) & 1229 & 2--28 per scene \\
-    manually adjudicated queries & 200 & stratified by $M$ \\
+    adjudicated queries (AI-assisted, stratified) & 200 & human re-check of a held-out sample is reported separately \\
     evaluation conditions & 4 & full $|$ trajectory partial $|$ same-region clean $|$ same-coverage scattered subset \\
     training scenes (gallery removed) & 444 & leak-free split (see Datasheet) \\
     \bottomrule
@@ -1238,16 +1241,22 @@ happens to discriminate this query from the rest of the gallery. R@1 saturates
 by roughly 40\% coverage, a coverage-matched scattered control performs nearly as
 well as the complete scene, and a noise-free cloud of the trajectory's own
 region shows no detected deficit against the complete scene, with the interval
-bounding any deficit at 4.6 points. What does
-move performance is the \emph{spatial form} of the observation rather than its
-amount or its location: at the same point budget and the same coverage, a
-contiguous patch is worth 6.4--7.7 points less than a scattered subset of the
-same size, while the trajectory's own region is \emph{better} than a random
-contiguous patch by 1.9--4.8 points. The cost of sensor noise then grows with
-coverage in the unmatched comparison, but it does not survive matching the
-sampling procedure: re-rendering the mesh along the same rays changes R@1 by less
-than 2.3 points at every stage, with no interval excluding zero. Sensor noise is
-therefore a small and model-dependent term, not a first-order cost.
+bounding any deficit at 1.1 points. What does move performance is the
+\emph{spatial form} of the observation rather than its amount: at the same point
+budget and the same coverage, a spatially localised observation is worth 1.2--5.6
+points less than a scattered subset of the same size (10 of 10 cells, both
+students), and how large that gap is tracks how much more spread the scattered
+subset is (Table~\ref{tab:regionstats}). The trajectory's own choice of region is
+not what identifies it: at 20--60\% coverage it is statistically
+indistinguishable from a random contiguous patch of the same size and coverage
+(the intervals include zero, and their width is the limit of what this sample
+can resolve), and it is significantly \emph{worse} only at 80\% coverage and at
+the end of the trajectory. The cost of sensor noise grows with coverage in the
+unmatched comparison, but it does not survive matching the sampling procedure:
+re-rendering the mesh along the same rays changes R@1 by at most 2.3 points
+(0.6 in the other direction) at every stage, with no interval excluding zero.
+Sensor noise is therefore a small and model-dependent term, not a first-order
+cost.
 
 That reframing changes the practical reading. The intuitive remedies, collecting
 longer trajectories or denser clouds, address the components we find to be nearly
@@ -1271,9 +1280,12 @@ geometry or a better sensor last.
 The error decomposition then relocates the problem. Most queries (70.5\% at 60\%
 coverage) are not fully supported by the available closed-set annotation, so the
 raw error count is not a clean measure of the model; only 1.9--2.9\% of queries
-fail for a reason traceable to the observation process, and we therefore treat
-annotation coverage as a property of the query rather than as a cause of model
-failure. Among the factors we can measure, gallery
+fail in a way that can be traced to the observation process under our matched controls.
+We therefore treat annotation coverage as a property of the query rather than as
+a cause of model failure, and we note that the two are not mutually exclusive:
+the observation-induced share above is computed \emph{within} the queries that
+the annotation does support, so a query that is not fully supported can still
+degrade under partial observation. Among the factors we can measure, gallery
 ambiguity explains more of the residual error than visibility, with
 length-controlled ambiguity coefficients that are significant for both students
 and coverage coefficients that are not. For practitioners this argues against
@@ -1363,7 +1375,7 @@ would need.
 
 \textbf{No equivalence claims.} Where a contrast is not significant we report the
 interval rather than the absence of an effect. For the clean partial cloud the
-interval bounds any deficit at 4.6 points, so the claim that point count is not
+interval bounds any deficit at 1.1 points, so the claim that point count is not
 the binding constraint rests on the dose--response (halving the budget is nearly
 free) rather than on that null. The same discipline applies to the
 query-evidence test of \S\ref{sec:explain}: its point estimate is negative and

@@ -449,6 +449,72 @@ PHRASES: list[tuple[str, str, float, float, int]] = [
      abs(budget_delta("v2a", "student_halfspace")), 1),
 ]
 
+# --------------------------------------------------------------------------- #
+# 禁词层：126 条 needle 只保证"该出现的数字在"，发现不了"废弃的数字还在"
+# （第四轮外审就是这么抓到 §9 残留的 B0 之前数字的）。这里用**带上下文的正则**
+# 列黑名单，同时扫描 LaTeX 源码与编译后的 PDF 文本——裸数字会误伤
+# （例如 "+86.53" 里含 "86.5"，V_q 中位数就是 0.23），所以每条都带上语境。
+# 旧值若要作为历史对照保留，把该处写进 ALLOW（文件 → 豁免的正则）。
+# --------------------------------------------------------------------------- #
+FORBIDDEN: list[tuple[str, str, str]] = [
+    # (正则, 说明, 适用文件 glob)
+    (r"contiguous patch is worth 6\.4--7\.7", "区域对照重做前的 contig−scat 代价（现值 1.2--5.6）", "**/*.tex"),
+    (r"worth 6\.4--7\.7 points", "同上", "**/*.tex"),
+    (r"better than a random\s+contiguous patch by 1\.9--4\.8", "已被推翻的 轨迹>连续 结论", "**/*.tex"),
+    (r"1\.9--4\.8 points", "同上", "**/*.tex"),
+    (r"8\.6--9\.9\\?%", "B0 之前的散点对照范围（现值 9.9--11.3）", "**/*.tex"),
+    (r"74--80\\?% of", "B0 之前的退化率（现值 76--84）", "**/*.tex"),
+    (r"70\.5--77\.8", "B0 之前的 usable 退化率（现值 67.4--83.3）", "**/*.tex"),
+    (r"by only 1\.5--29", "B0 之前的 gap closed（现值 2.0--33）", "**/*.tex"),
+    (r"is 0\.53--0\.72", "B0 之前的 AUROC 范围（现值 0.54--0.75）", "**/*.tex"),
+    (r"risk of the accepted set is 86\.5", "B0 之前的 Risk@50 full（现值 86.0）", "**/*.tex"),
+    (r"leaves 95\.3", "B0 之前的 Risk@50 stage20（现值 94.5）", "**/*.tex"),
+    (r"rising from 86\.5", "同上", "**/*.tex"),
+    (r"C1 is \$?-3\.87", "B0 之前的 C1@20%（现值 -5.55）", "**/*.tex"),
+    (r"human-checked", "200 条审计为 AI 判读，不能写成人审（round4 R0.1）", "**/*.tex"),
+    (r"manually adjudicated", "同上", "**/*.tex"),
+    (r"nine of ten", "区域对照重做前的说法", "**/*.tex"),
+    (r"beats a random contiguous patch", "同上", "**/*.tex"),
+    (r"sensor noise dominates", "被匹配采样流程推翻的说法", "**/*.tex"),
+    (r"deficit at 4\.6 points", "B0 之前的 C5 上界（现值 1.07）", "**/*.tex"),
+]
+
+# 允许保留的历史/对照写法：文件相对路径（posix）→ 允许的正则列表
+ALLOW: dict[str, list[str]] = {
+    # 附录 A 就是"旧分解会误导"的案例，允许出现旧口径的数值
+    "paper/sections/appendix_a.tex": [r".*"],
+}
+
+
+def forbidden_hits(pdf_text: str | None = None) -> list[tuple[str, str, str]]:
+    """扫描 LaTeX 源码（与可选 PDF 文本），返回 (位置, 命中片段, 说明)。"""
+    bad: list[tuple[str, str, str]] = []
+    files = sorted((ROOT / "paper" / "tables").glob("table*.tex")) + \
+        sorted(SECT.glob("*.tex")) + [ROOT / "paper" / "main.tex"]
+    for p in files:
+        rel = p.relative_to(ROOT).as_posix()
+        body = p.read_text(encoding="utf-8")
+        for pat, why, _ in FORBIDDEN:
+            m = re.search(pat, body)
+            if not m:
+                continue
+            if any(re.search(a, body) for a in ALLOW.get(rel, [])):
+                continue
+            bad.append((rel, m.group(0)[:60], why))
+    if pdf_text:
+        flat = " ".join(pdf_text.split())
+        for pat, why, _ in FORBIDDEN:
+            # PDF 里是渲染后的文本：连字符、-- 与空格都变了，做宽松匹配
+            loose = pat.replace("--", "\u2013").replace("\\?", "").replace("\\%", "%")
+            loose = loose.replace("\\$?", "$").replace(r"\.", ".")
+            try:
+                m = re.search(loose, flat)
+            except re.error:
+                continue
+            if m:
+                bad.append(("paper/main.pdf", m.group(0)[:60], why))
+    return bad
+
 
 def main() -> int:
     text = tex_text()
@@ -478,8 +544,23 @@ def main() -> int:
         if not ok:
             bad.append((label, phrase, f"{half_up(lo, nd)}--{half_up(hi, nd)}",
                         "正文中未出现" if phrase not in text else "端点不符"))
-    total = len(CHECKS) + len(doc_cross) + len(PHRASES)
-    print(f"检查 {total} 条；通过 {total - len(bad)}；不一致 {len(bad)}")
+    # 禁词层：源码 + 编译后的 PDF 文本（PDF 不存在时只扫源码）
+    pdf_text = None
+    pdf = ROOT / "paper" / "main.pdf"
+    if pdf.exists():
+        import subprocess
+        try:
+            raw = subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True,
+                                 timeout=120).stdout
+            pdf_text = raw.decode("utf-8", errors="replace")
+        except Exception:                       # noqa: BLE001 — 没有 pdftotext 就跳过 PDF 扫描
+            pdf_text = None
+    fbad = forbidden_hits(pdf_text)
+    for where, hit, why in fbad:
+        bad.append((f"禁词命中 [{where}] {hit}", "-", "不应出现", why))
+    total = len(CHECKS) + len(doc_cross) + len(PHRASES) + len(FORBIDDEN)
+    print(f"检查 {total} 条（含 {len(FORBIDDEN)} 条禁词规则，PDF 扫描{'开' if pdf_text else '关'}）；"
+          f"通过 {total - len(bad)}；不一致 {len(bad)}")
     if bad:
         print("\n不一致明细：")
         for label, needle, want, why in bad:
