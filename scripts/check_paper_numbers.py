@@ -527,6 +527,42 @@ def forbidden_hits(pdf_text: str | None = None) -> list[tuple[str, str, str]]:
     return bad
 
 
+# --------------------------------------------------------------------------- #
+# 陈旧性检查（D4）：数字对得上，不代表"文字是用最新数据写的"。
+# 若某个源产物比依赖它的表/图/正文更新，说明数据换了而文字没跟上——直接报错。
+# 依赖关系只声明"某个产物被哪些文件消费"，不追求完备；新增产物时在这里补一行。
+# --------------------------------------------------------------------------- #
+STALE_DEPS: list[tuple[str, str]] = [
+    # (源产物, 消费它的文件 glob)
+    ("outputs/distill/dump_unified_v3b.npz", "paper/tables/*.tex"),
+    ("outputs/distill/dump_unified_bpartial_a.npz", "paper/tables/*.tex"),
+    ("outputs/tables/region_variants_v3b.json", "paper/tables/table11_*.tex"),
+    ("outputs/tables/region_control_stats.json", "paper/tables/table14_*.tex"),
+    ("outputs/tables/label_upper_bound.json", "paper/tables/table13_*.tex"),
+    ("outputs/tables/query_evidence_coverage.json", "paper/tables/table9_*.tex"),
+    ("outputs/tables/rq2_error_explained_v3b.json", "paper/tables/table5_*.tex"),
+    ("outputs/tables/v3b_bootstrap_stats.json", "paper/tables/table4_*.tex"),
+    ("outputs/tables/v3b_bootstrap_stats_bonf.json", "paper/tables/table7_*.tex"),
+    ("outputs/tables/reliability_references_v3b.json", "paper/tables/table8_*.tex"),
+    ("outputs/tables/rq2_robustness_v3b.json", "paper/tables/table10_*.tex"),
+]
+
+
+def stale_hits() -> list[tuple[str, str, str]]:
+    """返回 (源产物, 下游文件, 说明)。容忍 2 秒的文件系统时间戳抖动。"""
+    bad: list[tuple[str, str, str]] = []
+    for src_glob, dst_glob in STALE_DEPS:
+        for src in sorted(ROOT.glob(src_glob)):
+            if not src.exists():
+                continue
+            for dst in sorted(ROOT.glob(dst_glob)):
+                if dst.stat().st_mtime + 2.0 < src.stat().st_mtime:
+                    bad.append((src.relative_to(ROOT).as_posix(),
+                                dst.relative_to(ROOT).as_posix(),
+                                "源产物比下游表更新 → 表可能是旧数据生成的，请重跑 make_paper_tables.py"))
+    return bad
+
+
 def main() -> int:
     text = tex_text()
     bad = []
@@ -569,8 +605,13 @@ def main() -> int:
     fbad = forbidden_hits(pdf_text)
     for where, hit, why in fbad:
         bad.append((f"禁词命中 [{where}] {hit}", "-", "不应出现", why))
-    total = len(CHECKS) + len(doc_cross) + len(PHRASES) + len(FORBIDDEN)
-    print(f"检查 {total} 条（含 {len(FORBIDDEN)} 条禁词规则，PDF 扫描{'开' if pdf_text else '关'}）；"
+    # 陈旧性检查（D4）：源产物比下游表更新 → 表可能是旧数据生成的
+    sbad = stale_hits()
+    for src, dst, why in sbad:
+        bad.append((f"陈旧 [{src} → {dst}]", "-", "应先重跑生成脚本", why))
+    total = len(CHECKS) + len(doc_cross) + len(PHRASES) + len(FORBIDDEN) + len(STALE_DEPS)
+    print(f"检查 {total} 条（含 {len(FORBIDDEN)} 条禁词、{len(STALE_DEPS)} 条陈旧性；"
+          f"PDF 扫描{'开' if pdf_text else '关'}）；"
           f"通过 {total - len(bad)}；不一致 {len(bad)}")
     if bad:
         print("\n不一致明细：")

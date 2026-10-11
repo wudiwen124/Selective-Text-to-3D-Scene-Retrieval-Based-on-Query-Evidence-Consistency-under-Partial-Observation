@@ -1,0 +1,111 @@
+{
+ "tag": "v3b",
+ "fold_protocol": "scene-grouped 5-fold",
+ "note": "TRIAL RUN (revision plan D4): not for the paper",
+ "subsets": [
+  {
+   "subset": "all queries",
+   "n_samples": 7310,
+   "n_scenes": 150,
+   "blocks": [
+    {
+     "block": "L",
+     "out_of_sample_delta_r2": -0.21136997283912304,
+     "fold_values_pct": [
+      0.148,
+      -1.005,
+      0.016,
+      -0.061,
+      -0.145
+     ],
+     "fold_sd_pct": 0.458,
+     "fold_min_pct": -1.005,
+     "fold_max_pct": 0.148,
+     "share_folds_positive": 0.4
+    },
+    {
+     "block": "V",
+     "out_of_sample_delta_r2": -0.10005102969669298,
+     "fold_values_pct": [
+      0.36,
+      0.004,
+      -0.599,
+      0.204,
+      -0.462
+     ],
+     "fold_sd_pct": 0.417,
+     "fold_min_pct": -0.599,
+     "fold_max_pct": 0.36,
+     "share_folds_positive": 0.6
+    },
+    {
+     "block": "A",
+     "out_of_sample_delta_r2": -0.3346746751049287,
+     "fold_values_pct": [
+      -0.165,
+      -0.295,
+      -0.416,
+      -0.393,
+      -0.404
+     ],
+     "fold_sd_pct": 0.107,
+     "fold_min_pct": -0.416,
+     "fold_max_pct": -0.165,
+     "share_folds_positive": 0.0
+    }
+   ]
+  },
+  {
+   "subset": "object-groundable subset",
+   "n_samples": 1765,
+   "n_scenes": 118,
+   "blocks": [
+    {
+     "block": "L",
+     "out_of_sample_delta_r2": 2.754161368893045,
+     "fold_values_pct": [
+      6.063,
+      7.268,
+      10.481,
+      -11.571,
+      1.568
+     ],
+     "fold_sd_pct": 8.626,
+     "fold_min_pct": -11.571,
+     "fold_max_pct": 10.481,
+     "share_folds_positive": 0.8
+    },
+    {
+     "block": "V",
+     "out_of_sample_delta_r2": -1.5552779186136685,
+     "fold_values_pct": [
+      -4.404,
+      -1.933,
+      -0.396,
+      1.287,
+      -1.422
+     ],
+     "fold_sd_pct": 2.094,
+     "fold_min_pct": -4.404,
+     "fold_max_pct": 1.287,
+     "share_folds_positive": 0.2
+    },
+    {
+     "block": "A",
+     "out_of_sample_delta_r2": 0.3514108753293528,
+     "fold_values_pct": [
+      2.429,
+      -4.517,
+      4.99,
+      -2.376,
+      1.449
+     ],
+     "fold_sd_pct": 3.813,
+     "fold_min_pct": -4.517,
+     "fold_max_pct": 4.99,
+     "share_folds_positive": 0.6
+    }
+   ]
+  }
+ ]
+}

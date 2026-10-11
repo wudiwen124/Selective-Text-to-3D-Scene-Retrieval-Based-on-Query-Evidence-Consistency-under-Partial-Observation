@@ -1,0 +1,111 @@
+{
+ "tag": "bpartial_a",
+ "fold_protocol": "scene-grouped 5-fold",
+ "note": "TRIAL RUN (revision plan D4): not for the paper",
+ "subsets": [
+  {
+   "subset": "all queries",
+   "n_samples": 7310,
+   "n_scenes": 150,
+   "blocks": [
+    {
+     "block": "L",
+     "out_of_sample_delta_r2": -0.4522679388816371,
+     "fold_values_pct": [
+      -0.025,
+      -1.059,
+      0.049,
+      -1.422,
+      0.19
+     ],
+     "fold_sd_pct": 0.734,
+     "fold_min_pct": -1.422,
+     "fold_max_pct": 0.19,
+     "share_folds_positive": 0.4
+    },
+    {
+     "block": "V",
+     "out_of_sample_delta_r2": -0.24105422326339063,
+     "fold_values_pct": [
+      -0.228,
+      -0.183,
+      -0.165,
+      -0.046,
+      -0.587
+     ],
+     "fold_sd_pct": 0.204,
+     "fold_min_pct": -0.587,
+     "fold_max_pct": -0.046,
+     "share_folds_positive": 0.0
+    },
+    {
+     "block": "A",
+     "out_of_sample_delta_r2": -0.4110349992162672,
+     "fold_values_pct": [
+      0.244,
+      0.185,
+      -0.119,
+      -2.418,
+      0.016
+     ],
+     "fold_sd_pct": 1.127,
+     "fold_min_pct": -2.418,
+     "fold_max_pct": 0.244,
+     "share_folds_positive": 0.6
+    }
+   ]
+  },
+  {
+   "subset": "object-groundable subset",
+   "n_samples": 1765,
+   "n_scenes": 118,
+   "blocks": [
+    {
+     "block": "L",
+     "out_of_sample_delta_r2": -1.426465571297025,
+     "fold_values_pct": [
+      1.797,
+      -2.453,
+      2.644,
+      -6.75,
+      -2.914
+     ],
+     "fold_sd_pct": 3.824,
+     "fold_min_pct": -6.75,
+     "fold_max_pct": 2.644,
+     "share_folds_positive": 0.4
+    },
+    {
+     "block": "V",
+     "out_of_sample_delta_r2": -0.0032690460702234085,
+     "fold_values_pct": [
+      0.613,
+      -2.491,
+      -0.615,
+      0.523,
+      2.026
+     ],
+     "fold_sd_pct": 1.684,
+     "fold_min_pct": -2.491,
+     "fold_max_pct": 2.026,
+     "share_folds_positive": 0.6
+    },
+    {
+     "block": "A",
+     "out_of_sample_delta_r2": 1.5544260379369474,
+     "fold_values_pct": [
+      3.661,
+      -3.986,
+      6.084,
+      1.617,
+      0.167
+     ],
+     "fold_sd_pct": 3.794,
+     "fold_min_pct": -3.986,
+     "fold_max_pct": 6.084,
+     "share_folds_positive": 0.8
+    }
+   ]
+  }
+ ]
+}
