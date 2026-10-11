@@ -25,8 +25,10 @@ noise.
 
 The matched controls of this paper overturn that reading on two counts. First,
 holding the sampling procedure fixed and re-rendering the mesh along the identical
-camera rays removes the depth-source effect entirely (Table~\ref{tab:depthsource},
-0 of 10 cells significant), so most of the 5.7-point ``noise'' peak is a
+camera rays---with a triangle-accurate renderer, and comparing the two depth
+sources on the rays that are valid for both---shrinks the depth-source effect to
+$-1.8$ to $+0.5$ points, significant in 1 of 10 cells
+(Table~\ref{tab:depthsource}), so most of the 5.7-point ``noise'' peak is a
 re-sampling artefact. Second, matching the coverage turns the ``random region''
 component into a scattered control that matches the full scene at every stage
 (Table~\ref{tab:regionvar}), so the layout component was never about the

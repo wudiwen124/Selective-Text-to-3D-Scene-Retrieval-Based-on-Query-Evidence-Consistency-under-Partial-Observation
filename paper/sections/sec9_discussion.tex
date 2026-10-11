@@ -20,11 +20,11 @@ indistinguishable from a random contiguous patch of the same size and coverage
 (the intervals include zero, and their width is the limit of what this sample
 can resolve), and it is significantly \emph{worse} only at 80\% coverage and at
 the end of the trajectory. The cost of sensor noise grows with coverage in the
-unmatched comparison, but it does not survive matching the sampling procedure:
-re-rendering the mesh along the same rays changes R@1 by at most 2.3 points
-(0.6 in the other direction) at every stage, with no interval excluding zero.
-Sensor noise is therefore a small and model-dependent term, not a first-order
-cost.
+unmatched comparison, but it does not survive matching the sampling procedure: on
+rays valid for both depth sources, with one construction and one sampling rule,
+changing only the depth value moves R@1 by at most 1.8 points, and that interval
+excludes zero in one of the ten (stage, student) cells. Sensor noise is therefore
+a small and model-dependent term, not a first-order cost.
 
 That reframing changes the practical reading. The intuitive remedies, collecting
 longer trajectories or denser clouds, address the components we find to be nearly

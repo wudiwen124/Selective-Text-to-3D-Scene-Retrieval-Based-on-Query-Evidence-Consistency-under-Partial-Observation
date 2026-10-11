@@ -235,6 +235,28 @@ def rv_mdepth_sig(key: str, tag: str = "v3b") -> int:
     return n
 
 
+def rv_sig_both(key: str) -> int:
+    """两个模型上区间排除零的 (stage, model) 格数。"""
+    n = 0
+    for src in (RV, RV_BPA):
+        for st in src.get("stages", {}):
+            c = src["stages"][st]["contrasts"].get(key)
+            if c and (c["ci95"][0] > 0 or c["ci95"][1] < 0):
+                n += 1
+    return n
+
+
+def rv_abs_min(key: str) -> float:
+    """两个模型上 |效应量| 的最小值（用于"至少也有多少"的写法）。"""
+    vals = []
+    for src in (RV, RV_BPA):
+        for st in src.get("stages", {}):
+            c = src["stages"][st]["contrasts"].get(key)
+            if c:
+                vals.append(abs(c["value"]))
+    return min(vals) if vals else float("nan")
+
+
 def rv_range(key: str, field: str = "value") -> tuple[float, float]:
     vals = [RV["stages"][st]["contrasts"][key][field] for st in RV["stages"]]
     if field == "ci95":
@@ -405,16 +427,16 @@ CHECKS: list[tuple[str, str, float, int]] = [
     ("bpa 连续−散点 代价下界（正量）", "1.2", -rv_bpa_range("contig - scat")[1], 1),
     ("bpa 轨迹−连续 下界", "-3.3", rv_bpa_range("stage - contig")[0], 1),
     ("bpa 轨迹−连续 上界", "+1.4", rv_bpa_range("stage - contig")[1], 1),
-    # --- 1.2 深度来源（匹配采样流程）---
-    ("深度来源效应 上界（v3b）", "+2.3", rv_mdepth("mdepth - stage")[1], 1),
-    ("深度来源效应 下界（v3b）", "-0.6", rv_mdepth("mdepth - stage")[0], 1),
-    ("深度来源效应 显著格数（v3b，应为 0）", "0", rv_mdepth_sig("mdepth - stage"), 0),
-    ("noise-free 布局差距 上界（v3b 代价）", "4.9",
-     -rv_mdepth("mdepth - scat")[0], 1),
-    ("noise-free 布局差距 下界（bpa 代价）", "2.4",
-     -rv_mdepth("mdepth - scat", "bpartial_a")[1], 1),
-    ("noise-free 布局显著格数（bpa，应为 5）", "5",
-     rv_mdepth_sig("mdepth - scat", "bpartial_a"), 0),
+    # --- R2 深度来源：干净对照 = 共同射线上只换深度值（mcommon − scommon）---
+    ("深度来源（干净对照）下界（v3b）", "-1.3", rv_range("mcommon - scommon")[0], 1),
+    ("深度来源（干净对照）上界（v3b）", "+0.5", rv_range("mcommon - scommon")[1], 1),
+    ("深度来源（干净对照）显著格数（两模型）", "1", rv_sig_both("mcommon - scommon"), 0),
+    ("朴素对照 vs 轨迹 下界（v3b）", "-4.3", rv_range("mdepth - stage")[0], 1),
+    ("朴素对照 vs 轨迹 上界（bpa）", "-1.9", rv_bpa_range("mdepth - stage")[1], 1),
+    ("表示差异 下界（两模型代价）", "0.5", rv_abs_min("scommon - stage"), 1),
+    ("表示差异 上界（v3b 代价）", "3.9", -rv_range("scommon - stage")[0], 1),
+    ("mesh-depth vs 散点 上界（v3b 代价）", "7.7", -rv_mdepth("mdepth - scat")[0], 1),
+    ("mesh-depth vs 散点 下界（bpa 代价）", "6.4", -rv_mdepth("mdepth - scat", "bpartial_a")[1], 1),
     # --- 1.4 标签上界 ---
     ("标签上界 stage20（全体）", "20.1", lub("stage20"), 1),
     ("标签上界 stage20 二值", "28.1",

@@ -843,20 +843,43 @@ def table12() -> None:
                     return "--"
                 mark = "$^{\\dagger}$" if (v["ci95"][0] > 0 or v["ci95"][1] < 0) else ""
                 return f"{v['value']:+.2f} {ci(v['ci95'])}{mark}"
-            rows.append([lab, name, f"{s['r1']['stage']:.2f}", f"{s['r1']['mdepth']:.2f}",
-                         f"{s['r1']['scat']:.2f}", cell("mdepth - stage"), cell("mdepth - scat")])
-    header = ["Stage", "Model", "trajectory", "mesh depth", "scattered",
-              "mesh $-$ traj.", "mesh $-$ scat."]
-    notes = ("Same 2048-point budget throughout. \\emph{mesh depth} re-renders the mesh "
-             "along the \\emph{identical} camera rays (same poses, pixel grid and stride, "
-             "depth range, voxel accumulation and sampling), so \\emph{mesh $-$ traj.} "
-             "isolates the depth source: it is small and never significant, meaning the "
-             "earlier clean-control gap mostly reflected the sampling procedure rather than "
-             "sensor noise. \\emph{mesh $-$ scat.} remains clearly negative, so the layout "
-             "effect is not a noise artefact. Intervals are paired scene-cluster bootstrap "
-             "(B=2000); $^{\\dagger}$ marks an interval excluding zero.")
-    tex = booktabs("Depth source versus spatial layout, with the sampling procedure held fixed.",
-                   "tab:depthsource", header, rows, "llrrrrr", notes, font="\\footnotesize",
+            rows.append([lab, name, f"{s['r1']['stage']:.2f}",
+                         f"{s['r1'].get('scommon', float('nan')):.2f}",
+                         f"{s['r1'].get('mcommon', float('nan')):.2f}",
+                         cell("mcommon - scommon"), cell("scommon - stage")])
+    header = ["Stage", "Model", "traj.", "sensor$_{\\rm cmn}$", "mesh$_{\\rm cmn}$",
+              "mesh $-$ sensor", "sensor $-$ traj."]
+    # 表注里的范围也从结果算，别写死
+    def rng(key: str) -> tuple[float, float, int, int]:
+        vals, sig = [], 0
+        for t in data:
+            for tag in data[t]["stages"]:
+                c = data[t]["stages"][tag]["contrasts"].get(key)
+                if c is None:
+                    continue
+                vals.append(c["value"])
+                sig += int(c["ci95"][0] > 0 or c["ci95"][1] < 0)
+        return min(vals), max(vals), sig, len(vals)
+
+    a_lo, a_hi, a_sig, a_n = rng("mcommon - scommon")
+    b_lo, b_hi, b_sig, b_n = rng("scommon - stage")
+    c_lo, c_hi, _, _ = rng("mdepth - stage")
+    notes = ("Same 2048-point budget throughout. The two \\emph{common} columns restrict both "
+             "depth sources to the pixels that are valid in \\emph{both} (the mesh render "
+             "covers $0.64$--$1.10\\times$ the sensor's valid pixels), with one construction, "
+             "one colouring rule and one sampling seed, so the third contrast column differs "
+             "\\emph{only} in the depth value: that is our depth-source result, and it is small "
+             f"({a_lo:+.1f} to {a_hi:+.1f} points) and excludes zero in {a_sig} of {a_n} "
+             "cells, which is our depth-source result. The naive comparison against the "
+             f"trajectory cloud ({c_lo:+.1f} to {c_hi:+.1f} points) is \\emph{{not}} a "
+             "depth-source effect: our re-derived clouds are surface points whereas the "
+             "trajectory condition is the pipeline's accumulated voxel-centre cloud, and "
+             f"keeping the sensor depth on the common rays already loses {b_lo:+.1f} to "
+             f"{b_hi:+.1f} points ({b_sig} of {b_n} cells significant). Intervals are paired "
+             "scene-cluster bootstrap (B=2000); $^{\\dagger}$ marks an interval excluding zero.")
+    tex = booktabs("Depth source: a naive control and a matched one, with the sampling "
+                   "procedure and the valid-pixel set held fixed.",
+                   "tab:depthsource", header, rows, "llrrrrrrr", notes, font="\\footnotesize",
                    full_width=True)
     write("table12_depth_source", tex, rows, header)
 

@@ -74,6 +74,10 @@ def main() -> None:
             names["mdepth"] = f"mdepth{tag}"          # 同位姿同射线、只换深度来源
         if f"ranks_clean{tag}" in d:
             names["clean"] = f"clean{tag}"            # 体素匹配+mesh 采样的旧对照（采样流程不同）
+        # R2 新增：共同有效射线上的配对对照（同一段代码、同一批像素、只换深度值）
+        if f"ranks_scommon{tag}" in d and f"ranks_mcommon{tag}" in d:
+            names["scommon"] = f"scommon{tag}"
+            names["mcommon"] = f"mcommon{tag}"
         flat = [n for v in names.values() for n in (v if isinstance(v, list) else [v])]
         if any(f"ranks_{n}" not in d for n in flat):
             print(f"  [跳过 stage {tag}] 条件不全")
@@ -95,6 +99,9 @@ def main() -> None:
         r1 = {k: mean_of(k) for k in ("stage", "contig", "scat")}
         if "mdepth" in names:
             r1["mdepth"] = mean_of("mdepth")
+        for extra in ("scommon", "mcommon"):
+            if extra in names:
+                r1[extra] = mean_of(extra)
         draw_sd = {"contig": float(np.std([r1_of(d, n, qids) for n in names["contig"]], ddof=1)),
                    "scat": float(np.std([r1_of(d, n, qids) for n in names["scat"]], ddof=1))}
 
@@ -122,6 +129,11 @@ def main() -> None:
         if "clean" in names:
             pairs += [("clean - stage", "clean", "stage"),
                       ("clean - scat", "clean", "scat")]
+        if "scommon" in names:
+            # mcommon − scommon 是**唯一干净**的深度来源对照（其余配对都跨了表示/覆盖率）
+            pairs += [("mcommon - scommon", "mcommon", "scommon"),
+                      ("scommon - stage", "scommon", "stage"),
+                      ("mcommon - stage", "mcommon", "stage")]
         contrasts = {label: delta(names[a], names[b]) for label, a, b in pairs}
         out["stages"][tag] = {"n_scenes": len(scenes), "n_query": len(qids), "r1": r1,
                               "draw_sd": draw_sd,

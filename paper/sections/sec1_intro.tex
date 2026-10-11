@@ -93,10 +93,11 @@ not what separates it: at 20--60\% coverage the trajectory cloud is
 indistinguishable from a random contiguous patch covering the same fraction of the
 mesh.
 Sensor noise turns out not to be a separate cost once the comparison is matched:
-re-rendering the mesh along the \emph{same} camera rays changes R@1 by $-0.6$ to
-$+2.3$ points across all five stages, with no interval excluding zero, so an
-earlier 5.7-point noise estimate at high coverage reflected the sampling
-procedure rather than the sensor. Random dropout, which is spatially spread by
+with a triangle-accurate renderer and a control that shares the trajectory's
+rays, construction and sampling rule, changing \emph{only} the depth source moves
+R@1 by $-1.8$ to $+0.5$ points across the ten (stage, student) cells, with one
+interval excluding zero, so an earlier 5.7-point noise estimate at high coverage
+reflected an unmatched control rather than the sensor. Random dropout, which is spatially spread by
 construction, is nearly free: halving the budget costs at most 1.5 points.
 Neither the number of points, the choice of region, nor sensor noise is the
 binding constraint, which is why we evaluate partial observation \emph{beyond

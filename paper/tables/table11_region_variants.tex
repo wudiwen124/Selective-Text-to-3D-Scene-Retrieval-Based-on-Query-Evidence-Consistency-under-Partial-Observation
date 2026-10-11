@@ -11,14 +11,14 @@
     \midrule
     20\% & bp\_v3b & 4.67 & 4.81$\pm$0.87 & 10.21$\pm$0.94 & -5.40 [-7.26, -3.39]$^{\dagger}$ & -0.15 [-1.80, +1.46] \\
     20\% & bpartial\_a & 5.67 & 4.24$\pm$1.12 & 9.85$\pm$0.38 & -5.61 [-7.66, -3.35]$^{\dagger}$ & +1.43 [-0.45, +3.22] \\
-    40\% & bp\_v3b & 5.40 & 5.95$\pm$0.88 & 10.21$\pm$0.96 & -4.27 [-5.85, -2.53]$^{\dagger}$ & -0.55 [-2.56, +1.26] \\
-    40\% & bpartial\_a & 5.53 & 6.16$\pm$0.94 & 10.32$\pm$0.95 & -4.16 [-5.94, -2.12]$^{\dagger}$ & -0.63 [-2.79, +1.33] \\
-    60\% & bp\_v3b & 7.47 & 7.61$\pm$0.93 & 10.33$\pm$0.58 & -2.72 [-4.24, -1.05]$^{\dagger}$ & -0.15 [-2.82, +2.36] \\
-    60\% & bpartial\_a & 6.00 & 7.60$\pm$0.80 & 10.35$\pm$0.70 & -2.75 [-4.53, -0.96]$^{\dagger}$ & -1.60 [-3.59, +0.30] \\
-    80\% & bp\_v3b & 5.88 & 9.80$\pm$0.85 & 11.33$\pm$0.80 & -1.53 [-2.68, -0.37]$^{\dagger}$ & -3.92 [-6.33, -1.52]$^{\dagger}$ \\
-    80\% & bpartial\_a & 5.27 & 8.60$\pm$1.11 & 9.77$\pm$0.62 & -1.18 [-2.24, -0.07]$^{\dagger}$ & -3.33 [-5.61, -1.04]$^{\dagger}$ \\
-    end & bp\_v3b & 6.47 & 9.24$\pm$0.49 & 10.41$\pm$0.53 & -1.17 [-2.21, -0.04]$^{\dagger}$ & -2.77 [-5.48, -0.15]$^{\dagger}$ \\
-    end & bpartial\_a & 5.60 & 8.91$\pm$0.35 & 10.59$\pm$0.56 & -1.68 [-2.77, -0.62]$^{\dagger}$ & -3.31 [-5.78, -0.91]$^{\dagger}$ \\
+    40\% & bp\_v3b & 5.40 & 5.95$\pm$0.88 & 10.21$\pm$0.96 & -4.27 [-5.94, -2.59]$^{\dagger}$ & -0.55 [-2.60, +1.36] \\
+    40\% & bpartial\_a & 5.53 & 6.16$\pm$0.94 & 10.32$\pm$0.95 & -4.16 [-6.00, -2.11]$^{\dagger}$ & -0.63 [-2.77, +1.36] \\
+    60\% & bp\_v3b & 7.47 & 7.61$\pm$0.93 & 10.33$\pm$0.58 & -2.72 [-4.39, -1.05]$^{\dagger}$ & -0.15 [-2.85, +2.44] \\
+    60\% & bpartial\_a & 6.00 & 7.60$\pm$0.80 & 10.35$\pm$0.70 & -2.75 [-4.62, -0.83]$^{\dagger}$ & -1.60 [-3.42, +0.25] \\
+    80\% & bp\_v3b & 5.88 & 9.80$\pm$0.85 & 11.33$\pm$0.80 & -1.53 [-2.65, -0.34]$^{\dagger}$ & -3.92 [-6.36, -1.46]$^{\dagger}$ \\
+    80\% & bpartial\_a & 5.27 & 8.60$\pm$1.11 & 9.77$\pm$0.62 & -1.18 [-2.31, -0.02]$^{\dagger}$ & -3.33 [-5.70, -0.91]$^{\dagger}$ \\
+    end & bp\_v3b & 6.47 & 9.24$\pm$0.49 & 10.41$\pm$0.53 & -1.17 [-2.23, -0.11]$^{\dagger}$ & -2.77 [-5.34, -0.21]$^{\dagger}$ \\
+    end & bpartial\_a & 5.60 & 8.91$\pm$0.35 & 10.59$\pm$0.56 & -1.68 [-2.71, -0.67]$^{\dagger}$ & -3.31 [-5.73, -0.79]$^{\dagger}$ \\
     \bottomrule
   \end{tabular}
   \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize R@1 (\%) for the same 2048-point, noise-free budget under three ways of choosing the observed region: the trajectory's own region, a random \emph{contiguous} region grown to the same voxel count, and a random \emph{scattered} subset of the same size. Contiguous values are means over five random regions per scene, with the standard deviation over draws; contrasts are paired scene-cluster bootstrap intervals (B=2000, $^{\dagger}$ marks an interval excluding zero). A contiguous observation is the hardest condition and a scattered one the easiest, near the full-scene level (10.7--11.4\%), and the trajectory sits with the contiguous control, not with the scattered one. The contiguous-versus-scattered gap is 1.2--5.6 points and excludes zero in all ten (stage, student) cells, so a localised sample is reliably worse at the same budget and the same coverage. Against a coverage-matched \emph{contiguous} patch the trajectory is indistinguishable in 6 of the 10 cells and significantly worse in 4 (80\% and end, both students), so the region the trajectory happens to cover is not what identifies it at low and mid coverage. Table~\ref{tab:regionstats} reports what the two controls actually are: the same coverage to the fourth decimal, 96--99\% of contiguous regions in a single connected component, and the caveat that the scattered subset is both more spread out and touches more distinct instances.}

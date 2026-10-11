@@ -174,10 +174,11 @@ not what separates it: at 20--60\% coverage the trajectory cloud is
 indistinguishable from a random contiguous patch covering the same fraction of the
 mesh.
 Sensor noise turns out not to be a separate cost once the comparison is matched:
-re-rendering the mesh along the \emph{same} camera rays changes R@1 by $-0.6$ to
-$+2.3$ points across all five stages, with no interval excluding zero, so an
-earlier 5.7-point noise estimate at high coverage reflected the sampling
-procedure rather than the sensor. Random dropout, which is spatially spread by
+with a triangle-accurate renderer and a control that shares the trajectory's
+rays, construction and sampling rule, changing \emph{only} the depth source moves
+R@1 by $-1.8$ to $+0.5$ points across the ten (stage, student) cells, with one
+interval excluding zero, so an earlier 5.7-point noise estimate at high coverage
+reflected an unmatched control rather than the sensor. Random dropout, which is spatially spread by
 construction, is nearly free: halving the budget costs at most 1.5 points.
 Neither the number of points, the choice of region, nor sensor noise is the
 binding constraint, which is why we evaluate partial observation \emph{beyond
@@ -782,28 +783,48 @@ The clean control used earlier matches the trajectory's observed \emph{region} (
 voxel intersection with the mesh) but not its \emph{sampling procedure}: it
 re-samples mesh vertices inside those voxels, whereas the trajectory cloud is a
 per-ray back-projection of depth. The gap attributed to sensor noise above may
-therefore contain a sampling difference. To isolate the depth source we re-render
-the mesh depth along the \emph{identical} camera rays: same poses, same pixel
-grid and stride, same depth range, same voxel accumulation and the same sampling
-rule, with only the depth value taken from the mesh instead of the sensor
-(z-buffering the mesh vertices into each frame's depth image).
+therefore contain a sampling difference. We therefore re-render the mesh depth
+along the \emph{identical} camera rays---same poses, same pixel grid and stride,
+same depth range, same accumulation and sampling rule, with only the depth value
+taken from the mesh instead of the sensor---and we do it with a
+triangle-accurate renderer: faces are projected, coverage is decided by
+barycentric coordinates, depth is interpolated perspective-correctly
+(linear in $1/z$) and z-buffered. We validated the renderer on synthetic
+geometry before using it (an exactly frontal plane, occlusion between two
+parallel planes, and a tilted plane whose depth has a closed form), because the
+obvious shortcut---z-buffering mesh \emph{vertices} into the pixel grid---misses
+every surface patch that has no vertex in the pixel it covers. On real frames
+that shortcut loses $2.5$--$4.8\%$ of the surface pixels and invents as many
+more; on the pixels both methods do hit, the two depth images differ by a median
+of $1.1$--$1.5$~cm (95th percentile $10$--$28$~cm).
 
-With everything else held fixed, the depth-source effect is small and never
-significant: $+0.67$, $+1.53$, $-0.60$, $+2.29$ and $+1.33$ points across the five
-stages, every interval including zero, and the second student replicates this
-($+0.53$, $-0.20$, $+0.80$, $+2.14$, $+0.87$; no interval excludes zero)
-(Table~\ref{tab:depthsource}). Most of the
-5.7-point gap between the trajectory cloud and the earlier clean control is
-therefore attributable to how the points were sampled rather than to sensor or
-reconstruction error, and the high-coverage noise claim of the previous
-subsection should be read as an upper bound that does not survive matching the
-sampling procedure.
+Holding even more fixed than that: because the valid-pixel sets of the two
+depth sources still differ (the rendered mesh covers $0.64$--$1.10\times$ the
+pixels the sensor returns), we evaluate on the rays that are valid in
+\emph{both}, with one construction, one colouring rule and one sampling seed, so
+that only the depth value can differ. Changing only the depth source moves R@1
+by $-1.8$ to $+0.5$ points across the ten (stage, student) cells, and the
+interval excludes zero in one of them (bpartial-a at 80\% coverage)
+(Table~\ref{tab:depthsource}). The depth-source effect is therefore small, and
+which individual cell reaches significance should not be over-read.
 
-What does survive is the layout effect: the mesh-depth cloud, which is noise-free
-and covers exactly the trajectory's rays, is still 2.6--4.9 points worse than the
-scattered control at the same budget (2.4--5.0 points for the second student),
-with every interval excluding zero in all ten (stage, student) cells. Spatial
-layout is therefore not an artefact of sensor noise.
+The same control also shows what a naive comparison would have concluded. The
+re-rendered mesh cloud loses $1.9$--$4.3$ points to the trajectory cloud in the
+same protocol, but almost all of that is a \emph{representation} difference, not
+a depth-source difference: the control that keeps the \emph{sensor} depth on the
+common rays already loses $0.5$--$3.9$ points to the trajectory cloud, because
+our re-derived clouds are surface points while the trajectory condition is the
+pipeline's accumulated voxel-centre cloud. We report the decomposition rather
+than the raw gap: of a $1.9$--$4.3$-point gap, the depth source accounts for at
+most $1.8$ points and the representation for the rest.
+
+What survives is the layout effect, now with the same caveat attached: the
+noise-free mesh-depth cloud, which covers exactly the trajectory's rays, is
+$6.1$--$7.7$ points worse than the scattered control at the same budget
+($6.4$--$7.6$ for the second student), with every interval excluding zero. That
+comparison also changes the representation, so we rest the layout claim on the
+controls that share one construction (Table~\ref{tab:regionvar}); the
+mesh-depth result is consistent with it.
 
 \textbf{Finding 1.} Partial observation degrades retrieval reliably: the
 partial-versus-full contrast is significant for both students and survives
@@ -1256,11 +1277,11 @@ indistinguishable from a random contiguous patch of the same size and coverage
 (the intervals include zero, and their width is the limit of what this sample
 can resolve), and it is significantly \emph{worse} only at 80\% coverage and at
 the end of the trajectory. The cost of sensor noise grows with coverage in the
-unmatched comparison, but it does not survive matching the sampling procedure:
-re-rendering the mesh along the same rays changes R@1 by at most 2.3 points
-(0.6 in the other direction) at every stage, with no interval excluding zero.
-Sensor noise is therefore a small and model-dependent term, not a first-order
-cost.
+unmatched comparison, but it does not survive matching the sampling procedure: on
+rays valid for both depth sources, with one construction and one sampling rule,
+changing only the depth value moves R@1 by at most 1.8 points, and that interval
+excludes zero in one of the ten (stage, student) cells. Sensor noise is therefore
+a small and model-dependent term, not a first-order cost.
 
 That reframing changes the practical reading. The intuitive remedies, collecting
 longer trajectories or denser clouds, address the components we find to be nearly
@@ -1491,8 +1512,10 @@ noise.
 
 The matched controls of this paper overturn that reading on two counts. First,
 holding the sampling procedure fixed and re-rendering the mesh along the identical
-camera rays removes the depth-source effect entirely (Table~\ref{tab:depthsource},
-0 of 10 cells significant), so most of the 5.7-point ``noise'' peak is a
+camera rays---with a triangle-accurate renderer, and comparing the two depth
+sources on the rays that are valid for both---shrinks the depth-source effect to
+$-1.8$ to $+0.5$ points, significant in 1 of 10 cells
+(Table~\ref{tab:depthsource}), so most of the 5.7-point ``noise'' peak is a
 re-sampling artefact. Second, matching the coverage turns the ``random region''
 component into a scattered control that matches the full scene at every stage
 (Table~\ref{tab:regionvar}), so the layout component was never about the
@@ -1664,14 +1687,14 @@ controls.
     \midrule
     20\% & bp\_v3b & 4.67 & 4.81$\pm$0.87 & 10.21$\pm$0.94 & -5.40 [-7.26, -3.39]$^{\dagger}$ & -0.15 [-1.80, +1.46] \\
     20\% & bpartial\_a & 5.67 & 4.24$\pm$1.12 & 9.85$\pm$0.38 & -5.61 [-7.66, -3.35]$^{\dagger}$ & +1.43 [-0.45, +3.22] \\
-    40\% & bp\_v3b & 5.40 & 5.95$\pm$0.88 & 10.21$\pm$0.96 & -4.27 [-5.85, -2.53]$^{\dagger}$ & -0.55 [-2.56, +1.26] \\
-    40\% & bpartial\_a & 5.53 & 6.16$\pm$0.94 & 10.32$\pm$0.95 & -4.16 [-5.94, -2.12]$^{\dagger}$ & -0.63 [-2.79, +1.33] \\
-    60\% & bp\_v3b & 7.47 & 7.61$\pm$0.93 & 10.33$\pm$0.58 & -2.72 [-4.24, -1.05]$^{\dagger}$ & -0.15 [-2.82, +2.36] \\
-    60\% & bpartial\_a & 6.00 & 7.60$\pm$0.80 & 10.35$\pm$0.70 & -2.75 [-4.53, -0.96]$^{\dagger}$ & -1.60 [-3.59, +0.30] \\
-    80\% & bp\_v3b & 5.88 & 9.80$\pm$0.85 & 11.33$\pm$0.80 & -1.53 [-2.68, -0.37]$^{\dagger}$ & -3.92 [-6.33, -1.52]$^{\dagger}$ \\
-    80\% & bpartial\_a & 5.27 & 8.60$\pm$1.11 & 9.77$\pm$0.62 & -1.18 [-2.24, -0.07]$^{\dagger}$ & -3.33 [-5.61, -1.04]$^{\dagger}$ \\
-    end & bp\_v3b & 6.47 & 9.24$\pm$0.49 & 10.41$\pm$0.53 & -1.17 [-2.21, -0.04]$^{\dagger}$ & -2.77 [-5.48, -0.15]$^{\dagger}$ \\
-    end & bpartial\_a & 5.60 & 8.91$\pm$0.35 & 10.59$\pm$0.56 & -1.68 [-2.77, -0.62]$^{\dagger}$ & -3.31 [-5.78, -0.91]$^{\dagger}$ \\
+    40\% & bp\_v3b & 5.40 & 5.95$\pm$0.88 & 10.21$\pm$0.96 & -4.27 [-5.94, -2.59]$^{\dagger}$ & -0.55 [-2.60, +1.36] \\
+    40\% & bpartial\_a & 5.53 & 6.16$\pm$0.94 & 10.32$\pm$0.95 & -4.16 [-6.00, -2.11]$^{\dagger}$ & -0.63 [-2.77, +1.36] \\
+    60\% & bp\_v3b & 7.47 & 7.61$\pm$0.93 & 10.33$\pm$0.58 & -2.72 [-4.39, -1.05]$^{\dagger}$ & -0.15 [-2.85, +2.44] \\
+    60\% & bpartial\_a & 6.00 & 7.60$\pm$0.80 & 10.35$\pm$0.70 & -2.75 [-4.62, -0.83]$^{\dagger}$ & -1.60 [-3.42, +0.25] \\
+    80\% & bp\_v3b & 5.88 & 9.80$\pm$0.85 & 11.33$\pm$0.80 & -1.53 [-2.65, -0.34]$^{\dagger}$ & -3.92 [-6.36, -1.46]$^{\dagger}$ \\
+    80\% & bpartial\_a & 5.27 & 8.60$\pm$1.11 & 9.77$\pm$0.62 & -1.18 [-2.31, -0.02]$^{\dagger}$ & -3.33 [-5.70, -0.91]$^{\dagger}$ \\
+    end & bp\_v3b & 6.47 & 9.24$\pm$0.49 & 10.41$\pm$0.53 & -1.17 [-2.23, -0.11]$^{\dagger}$ & -2.77 [-5.34, -0.21]$^{\dagger}$ \\
+    end & bpartial\_a & 5.60 & 8.91$\pm$0.35 & 10.59$\pm$0.56 & -1.68 [-2.71, -0.67]$^{\dagger}$ & -3.31 [-5.73, -0.79]$^{\dagger}$ \\
     \bottomrule
   \end{tabular}
   \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize R@1 (\%) for the same 2048-point, noise-free budget under three ways of choosing the observed region: the trajectory's own region, a random \emph{contiguous} region grown to the same voxel count, and a random \emph{scattered} subset of the same size. Contiguous values are means over five random regions per scene, with the standard deviation over draws; contrasts are paired scene-cluster bootstrap intervals (B=2000, $^{\dagger}$ marks an interval excluding zero). A contiguous observation is the hardest condition and a scattered one the easiest, near the full-scene level (10.7--11.4\%), and the trajectory sits with the contiguous control, not with the scattered one. The contiguous-versus-scattered gap is 1.2--5.6 points and excludes zero in all ten (stage, student) cells, so a localised sample is reliably worse at the same budget and the same coverage. Against a coverage-matched \emph{contiguous} patch the trajectory is indistinguishable in 6 of the 10 cells and significantly worse in 4 (80\% and end, both students), so the region the trajectory happens to cover is not what identifies it at low and mid coverage. Table~\ref{tab:regionstats} reports what the two controls actually are: the same coverage to the fourth decimal, 96--99\% of contiguous regions in a single connected component, and the caveat that the scattered subset is both more spread out and touches more distinct instances.}
@@ -1726,27 +1749,27 @@ scenes, and Table~\ref{tab:regionstats} quantifies them; both are discussed in
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
 \begin{table}[t]
   \centering
-  \caption{Depth source versus spatial layout, with the sampling procedure held fixed.}
+  \caption{Depth source: a naive control and a matched one, with the sampling procedure and the valid-pixel set held fixed.}
   \label{tab:depthsource}
   \footnotesize
   \setlength{\tabcolsep}{2pt}
-  \begin{tabular}{llrrrrr}
+  \begin{tabular}{llrrrrrrr}
     \toprule
-    Stage & Model & trajectory & mesh depth & scattered & mesh $-$ traj. & mesh $-$ scat. \\
+    Stage & Model & traj. & sensor$_{\rm cmn}$ & mesh$_{\rm cmn}$ & mesh $-$ sensor & sensor $-$ traj. \\
     \midrule
-    20\% & bp\_v3b & 4.67 & 5.33 & 10.21 & +0.67 [-1.06, +2.53] & -4.88 [-6.89, -2.81]$^{\dagger}$ \\
-    20\% & bpartial\_a & 5.67 & 6.20 & 9.85 & +0.53 [-1.92, +2.81] & -3.65 [-6.16, -1.11]$^{\dagger}$ \\
-    40\% & bp\_v3b & 5.40 & 6.93 & 10.21 & +1.53 [-1.16, +4.08] & -3.28 [-5.64, -0.96]$^{\dagger}$ \\
-    40\% & bpartial\_a & 5.53 & 5.33 & 10.32 & -0.20 [-2.56, +2.13] & -4.99 [-7.28, -2.62]$^{\dagger}$ \\
-    60\% & bp\_v3b & 7.47 & 6.87 & 10.33 & -0.60 [-3.16, +2.12] & -3.47 [-5.44, -1.55]$^{\dagger}$ \\
-    60\% & bpartial\_a & 6.00 & 6.80 & 10.35 & +0.80 [-1.65, +3.37] & -3.55 [-5.63, -1.48]$^{\dagger}$ \\
-    80\% & bp\_v3b & 5.88 & 8.17 & 11.33 & +2.29 [-0.86, +5.26] & -3.16 [-5.52, -0.82]$^{\dagger}$ \\
-    80\% & bpartial\_a & 5.27 & 7.40 & 9.77 & +2.14 [-0.60, +4.89] & -2.37 [-4.51, -0.15]$^{\dagger}$ \\
-    end & bp\_v3b & 6.47 & 7.80 & 10.41 & +1.33 [-1.33, +3.85] & -2.61 [-4.55, -0.73]$^{\dagger}$ \\
-    end & bpartial\_a & 5.60 & 6.47 & 10.59 & +0.87 [-1.20, +2.99] & -4.12 [-5.79, -2.35]$^{\dagger}$ \\
+    20\% & bp\_v3b & 4.67 & 1.80 & 1.67 & -0.13 [-1.11, +0.96] & -2.87 [-4.67, -0.99]$^{\dagger}$ \\
+    20\% & bpartial\_a & 5.67 & 3.07 & 2.60 & -0.47 [-1.33, +0.40] & -2.60 [-4.79, -0.30]$^{\dagger}$ \\
+    40\% & bp\_v3b & 5.40 & 3.33 & 2.53 & -0.80 [-1.82, +0.21] & -2.07 [-4.32, +0.11] \\
+    40\% & bpartial\_a & 5.53 & 3.07 & 2.47 & -0.60 [-1.33, +0.22] & -2.47 [-4.79, -0.11]$^{\dagger}$ \\
+    60\% & bp\_v3b & 7.47 & 3.53 & 4.00 & +0.47 [-0.77, +1.65] & -3.93 [-6.36, -1.30]$^{\dagger}$ \\
+    60\% & bpartial\_a & 6.00 & 4.07 & 3.73 & -0.33 [-1.81, +1.09] & -1.93 [-4.12, +0.45] \\
+    80\% & bp\_v3b & 5.88 & 4.43 & 3.13 & -1.30 [-2.66, +0.12] & -1.45 [-3.92, +1.06] \\
+    80\% & bpartial\_a & 5.27 & 4.73 & 2.98 & -1.76 [-3.00, -0.37]$^{\dagger}$ & -0.53 [-3.13, +2.05] \\
+    end & bp\_v3b & 6.47 & 3.87 & 3.07 & -0.80 [-2.00, +0.43] & -2.60 [-4.90, -0.11]$^{\dagger}$ \\
+    end & bpartial\_a & 5.60 & 4.87 & 4.20 & -0.67 [-2.00, +0.69] & -0.73 [-3.15, +1.60] \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Same 2048-point budget throughout. \emph{mesh depth} re-renders the mesh along the \emph{identical} camera rays (same poses, pixel grid and stride, depth range, voxel accumulation and sampling), so \emph{mesh $-$ traj.} isolates the depth source: it is small and never significant, meaning the earlier clean-control gap mostly reflected the sampling procedure rather than sensor noise. \emph{mesh $-$ scat.} remains clearly negative, so the layout effect is not a noise artefact. Intervals are paired scene-cluster bootstrap (B=2000); $^{\dagger}$ marks an interval excluding zero.}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Same 2048-point budget throughout. The two \emph{common} columns restrict both depth sources to the pixels that are valid in \emph{both} (the mesh render covers $0.64$--$1.10\times$ the sensor's valid pixels), with one construction, one colouring rule and one sampling seed, so the third contrast column differs \emph{only} in the depth value: that is our depth-source result, and it is small (-1.8 to +0.5 points) and excludes zero in 1 of 10 cells, which is our depth-source result. The naive comparison against the trajectory cloud (-4.3 to -1.9 points) is \emph{not} a depth-source effect: our re-derived clouds are surface points whereas the trajectory condition is the pipeline's accumulated voxel-centre cloud, and keeping the sensor depth on the common rays already loses -3.9 to -0.5 points (5 of 10 cells significant). Intervals are paired scene-cluster bootstrap (B=2000); $^{\dagger}$ marks an interval excluding zero.}
 \end{table}
 
 %% <<< end tables/table12_depth_source

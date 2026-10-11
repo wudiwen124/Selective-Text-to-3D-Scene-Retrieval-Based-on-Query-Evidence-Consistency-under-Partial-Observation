@@ -121,28 +121,48 @@ The clean control used earlier matches the trajectory's observed \emph{region} (
 voxel intersection with the mesh) but not its \emph{sampling procedure}: it
 re-samples mesh vertices inside those voxels, whereas the trajectory cloud is a
 per-ray back-projection of depth. The gap attributed to sensor noise above may
-therefore contain a sampling difference. To isolate the depth source we re-render
-the mesh depth along the \emph{identical} camera rays: same poses, same pixel
-grid and stride, same depth range, same voxel accumulation and the same sampling
-rule, with only the depth value taken from the mesh instead of the sensor
-(z-buffering the mesh vertices into each frame's depth image).
+therefore contain a sampling difference. We therefore re-render the mesh depth
+along the \emph{identical} camera rays---same poses, same pixel grid and stride,
+same depth range, same accumulation and sampling rule, with only the depth value
+taken from the mesh instead of the sensor---and we do it with a
+triangle-accurate renderer: faces are projected, coverage is decided by
+barycentric coordinates, depth is interpolated perspective-correctly
+(linear in $1/z$) and z-buffered. We validated the renderer on synthetic
+geometry before using it (an exactly frontal plane, occlusion between two
+parallel planes, and a tilted plane whose depth has a closed form), because the
+obvious shortcut---z-buffering mesh \emph{vertices} into the pixel grid---misses
+every surface patch that has no vertex in the pixel it covers. On real frames
+that shortcut loses $2.5$--$4.8\%$ of the surface pixels and invents as many
+more; on the pixels both methods do hit, the two depth images differ by a median
+of $1.1$--$1.5$~cm (95th percentile $10$--$28$~cm).
 
-With everything else held fixed, the depth-source effect is small and never
-significant: $+0.67$, $+1.53$, $-0.60$, $+2.29$ and $+1.33$ points across the five
-stages, every interval including zero, and the second student replicates this
-($+0.53$, $-0.20$, $+0.80$, $+2.14$, $+0.87$; no interval excludes zero)
-(Table~\ref{tab:depthsource}). Most of the
-5.7-point gap between the trajectory cloud and the earlier clean control is
-therefore attributable to how the points were sampled rather than to sensor or
-reconstruction error, and the high-coverage noise claim of the previous
-subsection should be read as an upper bound that does not survive matching the
-sampling procedure.
+Holding even more fixed than that: because the valid-pixel sets of the two
+depth sources still differ (the rendered mesh covers $0.64$--$1.10\times$ the
+pixels the sensor returns), we evaluate on the rays that are valid in
+\emph{both}, with one construction, one colouring rule and one sampling seed, so
+that only the depth value can differ. Changing only the depth source moves R@1
+by $-1.8$ to $+0.5$ points across the ten (stage, student) cells, and the
+interval excludes zero in one of them (bpartial-a at 80\% coverage)
+(Table~\ref{tab:depthsource}). The depth-source effect is therefore small, and
+which individual cell reaches significance should not be over-read.
 
-What does survive is the layout effect: the mesh-depth cloud, which is noise-free
-and covers exactly the trajectory's rays, is still 2.6--4.9 points worse than the
-scattered control at the same budget (2.4--5.0 points for the second student),
-with every interval excluding zero in all ten (stage, student) cells. Spatial
-layout is therefore not an artefact of sensor noise.
+The same control also shows what a naive comparison would have concluded. The
+re-rendered mesh cloud loses $1.9$--$4.3$ points to the trajectory cloud in the
+same protocol, but almost all of that is a \emph{representation} difference, not
+a depth-source difference: the control that keeps the \emph{sensor} depth on the
+common rays already loses $0.5$--$3.9$ points to the trajectory cloud, because
+our re-derived clouds are surface points while the trajectory condition is the
+pipeline's accumulated voxel-centre cloud. We report the decomposition rather
+than the raw gap: of a $1.9$--$4.3$-point gap, the depth source accounts for at
+most $1.8$ points and the representation for the rest.
+
+What survives is the layout effect, now with the same caveat attached: the
+noise-free mesh-depth cloud, which covers exactly the trajectory's rays, is
+$6.1$--$7.7$ points worse than the scattered control at the same budget
+($6.4$--$7.6$ for the second student), with every interval excluding zero. That
+comparison also changes the representation, so we rest the layout claim on the
+controls that share one construction (Table~\ref{tab:regionvar}); the
+mesh-depth result is consistent with it.
 
 \textbf{Finding 1.} Partial observation degrades retrieval reliably: the
 partial-versus-full contrast is significant for both students and survives
