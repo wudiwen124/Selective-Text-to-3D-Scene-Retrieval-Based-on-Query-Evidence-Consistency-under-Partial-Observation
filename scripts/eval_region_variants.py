@@ -58,6 +58,9 @@ def main() -> None:
                     help="make_mesh_depth_clouds.py 产出目录；给了就额外评测 mdepth<stage> 条件")
     ap.add_argument("--clean-dir", default=None,
                     help="rand_region 目录（含 clean<stage>_xyz）；给了就额外评测 clean<stage> 条件")
+    ap.add_argument("--common-dir", default=None,
+                    help="共同有效射线对照目录（make_mesh_depth_common_rays.py 产出，"
+                         "含 scommon<stage>_xyz 与 mcommon<stage>_xyz）；给了就额外评测这两个条件")
     ap.add_argument("--teacher-root", required=True)
     ap.add_argument("--teacher-data", required=True)
     ap.add_argument("--teacher-ckpt", required=True)
@@ -191,6 +194,20 @@ def main() -> None:
                 sel.append(gi)
         return items, sel
 
+    def load_common(prefix: str, tag: str):
+        """共同有效射线对照（R2）：同一批像素上的真实深度 / 网格深度。"""
+        xk = f"{prefix}{tag}_xyz"
+        items, sel = [], []
+        for gi, s in enumerate(gallery):
+            p = Path(args.common_dir) / f"{s}.npz"
+            if not p.exists():
+                continue
+            z = np.load(p)
+            if xk in z:
+                items.append(np.concatenate([z[xk], z[f"{prefix}{tag}_rgb"]], -1))
+                sel.append(gi)
+        return items, sel
+
     plan: list[tuple[str, object]] = [
         ("full", lambda: ([np.concatenate([clouds[f"{row_of[s][0]}_xyz"][row_of[s][1], 0],
                                            clouds[f"{row_of[s][0]}_rgb"][row_of[s][1], 0]], -1)
@@ -209,6 +226,11 @@ def main() -> None:
     if args.clean_dir:
         for tag in STAGE_TAGS:
             plan.append((f"clean{tag}", (lambda tag=tag: load_clean(tag))))
+    if args.common_dir:
+        for tag in STAGE_TAGS:
+            for prefix in ("scommon", "mcommon"):
+                plan.append((f"{prefix}{tag}",
+                             (lambda p=prefix, t=tag: load_common(p, t))))
 
     parts = Path(args.parts_dir) if args.parts_dir else \
         Path(args.out).parent / "region_var_parts" / args.tag
