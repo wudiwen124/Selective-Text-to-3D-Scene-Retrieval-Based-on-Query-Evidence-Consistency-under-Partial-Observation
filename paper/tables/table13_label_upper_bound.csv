@@ -1,4 +1,4 @@
-Stage,bp\_v3b R@1,label-only R@1,label-only (binary),label-only R@1 (usable),own units visible (mean)
+Stage,bp\_v3b,label R@1,label bin.,label usable,own vis.
 20\%,--,20.1,28.1,20.2,0.25
 40\%,--,30.4,41.0,30.0,0.43
 60\%,--,42.7,47.0,46.0,0.61

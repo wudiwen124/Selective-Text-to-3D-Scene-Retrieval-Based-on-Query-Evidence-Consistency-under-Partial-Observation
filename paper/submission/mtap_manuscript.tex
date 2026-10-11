@@ -1,0 +1,1891 @@
+% ===========================================================================
+%  渐进局部场景下的 T3SR —— 正文草稿（形态 B：protocol + failure analysis）
+%
+%  编译：  pdflatex main && bibtex main && pdflatex main && pdflatex main
+%
+%  规范来源（写每个数字/断言前先查）：
+%    docs/paper_writing_index.md   —— 章节↔来源↔图表映射 + 数字冻结表
+%    docs/observation_curve_and_risk.md、docs/stats_taxonomy_baselines.md
+%    docs/rq2_analysis.md、docs/qes_no_go_decision.md、docs/tarc_pretest_result.md
+%    docs/datasheet.md、docs/roma_reproduction.md、docs/gallery_split_alignment.md
+%
+%  图表：paper/figures/ 由 scripts/make_paper_figures.py 生成；
+%        paper/tables/  由 scripts/make_paper_tables.py 生成（勿手改）
+% ===========================================================================
+% 目标期刊：Multimedia Tools and Applications（Springer）
+%   - 投稿格式：Springer Nature LaTeX 模板（sn-jnl.cls，模板要求"单个 .tex 文件"，
+%     因此提交包由 scripts/build_submission.py 把 sections/tables 内联成一个文件）；
+%   - 参考文献：编号制（sn-mathphys-num.bst），正文用方括号 [1]；
+%   - 标题层级：十进制、最多三级（section/subsection/subsubsection）；
+%   - 期刊没有页数上限，因此正文保留完整论证，支撑材料放附录。
+\documentclass[sn-mathphys-num]{sn-jnl}
+
+\usepackage{graphicx}%
+\usepackage{multirow}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{amsthm}%
+\usepackage{mathrsfs}%
+\usepackage[title]{appendix}%
+\usepackage{xcolor}%
+\usepackage{textcomp}%
+\usepackage{manyfoot}%
+\usepackage{booktabs}%
+\usepackage{url}%
+
+\graphicspath{{figures/}}
+\raggedbottom
+
+\newcommand{\sysname}{the protocol}   % 正式命名后再替换
+
+\begin{document}
+
+\title[Beyond Random Dropout]{Beyond Random Dropout: Evaluating Text-to-3D Scene
+Retrieval under Real Scan Trajectories}
+
+%% TODO(author) 投稿前必须替换：真实姓名 / 单位地址 / 通信作者邮箱（提交系统必填），
+%% 以及如果需要，补 16 位 ORCID：\author*[1]{...}\orcid{0000-0000-0000-0000}
+\author*[1]{\fnm{Diwen} \sur{Wu}}\email{author@institution.edu}
+
+\affil*[1]{\orgdiv{School of Mathematics and Statistics}, \orgname{Beijing Institute
+of Technology}, \orgaddress{\city{Beijing}, \postcode{100081}, \country{China}}}
+
+\abstract{
+Text-to-3D scene retrieval (T3SR) is evaluated on complete scenes, with partial
+observability usually approximated by random dropout. An embodied agent observes
+a scene progressively along a sensor trajectory instead, so what is missing is
+whatever that trajectory never covered. We introduce a trajectory-derived
+partial-observation protocol for scene-level T3SR on ScanNet and ask whether
+failures come from \emph{seeing less} or seeing the \emph{wrong part}. The protocol
+fixes 150 scenes and 1500 audited queries, cuts each into five coverage stages, and
+compares four conditions at an identical 2048-point budget. Random dropout is
+nearly free while spatial layout is not: halving the budget costs at most 1.5 points
+(mean 0.6), while spreading the \emph{same} 2048 points over the scene matches the
+full scene and any localised observation loses 1--6 points to it; at 20--60\%
+coverage the trajectory cloud is indistinguishable from a random contiguous patch.
+Failures are severe and confident: 76--84\% of previously correct queries become
+wrong, selective risk at 50\% coverage rises from 86.0\% to 94.5\%, and confidence
+closes at most 33\% of the ideal gap. Residual errors come mostly from an
+annotation gap, and after controlling query length gallery ambiguity explains
+1.5\% of the pseudo-$R^2$ against 0.40\% for visibility; query-evidence visibility
+does not explain them either. A label-only reader that never sees the
+point cloud reaches 20--51\% R@1 where the students reach 5--8\%, so the headroom
+is in the representation rather than in the observed information. Code and audit
+tables are released; ScanNet geometry is not.
+}
+
+\keywords{text-to-3D scene retrieval, partial observation, benchmark, failure
+analysis, selective prediction, ScanNet}
+
+\maketitle
+
+%% >>> inlined from sections/sec1_intro
+\section{Introduction}
+
+Text-to-3D scene retrieval (T3SR) asks for the scene that matches a natural
+language description, and it is the retrieval primitive behind scene-level
+instructions in embodied agents, indoor assistants and 3D content pipelines.
+Recent work has pushed the task forward quickly: RoMa introduced the
+SceneDepict-3D2T benchmark and a strong point-cloud--text matching architecture~\cite{feng2025roma}, IDeal studies interactive completion of incomplete
+\emph{queries}~\cite{feng2025ideal}, and Struct-Align targets zero-shot
+retrieval through locality-aware structural alignment~\cite{li2026structalign}. In all of these settings the scene side is given to
+the model in full.
+
+That assumption does not hold for the application that motivates the task. An
+embodied agent does not receive a complete reconstruction; it accumulates one
+from an RGB-D stream, and at any moment it has observed a partial scene whose
+shape is determined by where it has been and what the sensor could see. Fig.~\ref{fig:running}
+shows why the distinction is not cosmetic. We take one query, one gallery, and
+one point budget of 2048 points, and present the same scene three ways: the full
+scene, the cloud the trajectory has accumulated by 60\% mesh coverage, and a
+random subset of the same 60\% coverage. A model that answers the query
+correctly on the full scene (rank 1) and again on the scattered control (rank 1)
+returns rank 128 for the trajectory-derived cloud. Same query, same budget, same
+scene: only the observation differs.
+
+\subsection{Limitations of Existing Evaluation}
+Existing scene-level benchmarks share one implicit assumption: the scene
+representation is complete, or its incompleteness is not the controlled
+variable. Concretely:
+\begin{itemize}
+\item \textbf{Completeness by construction.} SceneDepict-3D2T
+ ~\cite{feng2025roma} and the settings built on it~\cite{feng2025ideal,li2026structalign}
+  evaluate on reconstructed scenes; whether a model would answer the same query
+  after 20\% of the scene was observed is not measured.
+\item \textbf{Incompleteness simulated without an observation process.} Partial
+  object retrieval is a long-studied problem~\cite{liu2013partialretrieval},
+  including the SHREC'16 partial-shape track~\cite{pratikakis2016shrecpartial},
+  and point-cloud robustness work perturbs clouds synthetically. These protocols
+  do not preserve \emph{how} the partial data came to be: which part of the room
+  was looked at, in what order, and with what sensor noise.
+\item \textbf{Partial observability is studied, but not for cross-scene
+  retrieval.} Incremental 3D memory and mapping systems build a scene
+  representation online~\cite{yang2025_3dmem,deng2026ovimap,lilja2026scenelm},
+  and report map or grounding quality; they do not report whether the resulting
+  representation still ranks the right scene among many.
+\end{itemize}
+Table~\ref{tab:bench} positions our protocol against these settings. We do
+\emph{not} claim to be the first to study partial 3D retrieval~\cite{liu2013partialretrieval,pratikakis2016shrecpartial}; our claim is narrower
+and, we believe, unmeasured: for \emph{scene-level, text-conditioned} retrieval,
+no prior protocol makes the observation process itself the controlled variable.
+
+\subsection{Research Questions}
+\textbf{RQ1 (phenomenon).} Does trajectory-derived partial observation change
+scene-level retrieval, and is the change explained by \emph{how much} of the
+scene is observed or by \emph{which part} of it is observed?\\
+\textbf{RQ2 (mechanism).} Once query length is controlled, what explains the
+remaining errors: object visibility, or ambiguity in the gallery?\\
+\textbf{RQ3 (reliability).} Can the reliability of a retrieval decision be
+recovered under partial observation, either from object-level evidence or from
+the observation trajectory itself?
+
+\subsection{Design Considerations}
+A protocol that can answer these questions must satisfy four requirements.
+\textbf{G1 Auditable:} every query must carry machine-generated, human-checked
+labels about whether it is answerable given the annotation, so that "the model
+failed" can be separated from "the query was never groundable".
+\textbf{G2 Isolation:} the partial cloud, the clean cloud of the same region and
+the random cloud of the same coverage must share one extraction and one
+normalisation pipeline, so that differences cannot come from preprocessing.
+\textbf{G3 Causality:} the clock that decides "what is known at time $t$" must
+be computable online from the stream, not from an oracle quantity such as the
+final mesh.
+\textbf{G4 Controlled contrasts:} the four conditions must be compared at an
+identical point budget and with paired statistics, so that a difference is
+attributable to the observation rather than to point count.
+
+\subsection{Our Protocol and Preview of Findings}
+We build such a protocol on ScanNet~\cite{dai2017scannet} and
+SceneDepict-3D2T~\cite{feng2025roma}: a single gallery of 150 scenes with 1500
+natural language queries, five absolute-coverage stages cut along each scene's
+real RGB-D trajectory, a causal checkpoint clock, and four evaluation
+conditions at a fixed 2048-point budget (Fig.~\ref{fig:protocol}). The protocol
+exposes the following results.
+
+Recall saturates early: 2.5\% at 9\% coverage, 5.4\% at 35\%, and 5.9--6.9\% for
+the rest of the trajectory. What costs retrieval is not the amount of the scene
+that is observed but whether the observation is \emph{spatially spread}. At an
+identical 2048-point budget and identical coverage, spreading the points over the
+scene matches the full scene (9.9--11.3\% against 10.7--11.4\% R@1), whereas any
+localised observation loses 1--6 points to that spread control and every
+(stage, student) interval excludes zero. The trajectory's own choice of region is
+not what separates it: at 20--60\% coverage the trajectory cloud is
+indistinguishable from a random contiguous patch covering the same fraction of the
+mesh.
+Sensor noise turns out not to be a separate cost once the comparison is matched:
+re-rendering the mesh along the \emph{same} camera rays changes R@1 by $-0.6$ to
+$+2.3$ points across all five stages, with no interval excluding zero, so an
+earlier 5.7-point noise estimate at high coverage reflected the sampling
+procedure rather than the sensor. Random dropout, which is spatially spread by
+construction, is nearly free: halving the budget costs at most 1.5 points.
+Neither the number of points, the choice of region, nor sensor noise is the
+binding constraint, which is why we evaluate partial observation \emph{beyond
+random dropout}.
+
+Partial observation does not merely lower the mean: it breaks decisions the
+model had already made correctly. Among queries answered correctly on the full
+scene, 76--84\% become wrong under partial observation, and the model is most
+confident exactly where it is wrong (selective risk at 50\% coverage rises from
+86.0\% to 94.5\%).
+
+The residual errors are mostly not about the observation at all. 70.5\% of
+queries mention at least one object that is absent from ScanNet's annotation,
+against 1.9--2.1\% of errors that are observation-induced; after controlling for
+query length, gallery ambiguity explains 1.47\% of the pseudo-$R^2$ with
+significant coefficients, whereas measured visibility explains 0.40\% with
+non-significant coefficients.
+
+Finally, reliability signals that look promising do not survive. Object-level
+evidence probes operate at chance, and trajectory features add no
+selective-prediction value at either causal granularity we tested. We report
+this negative result in full, including an oracle-leakage case study that shows
+how easily this line of work can produce a spurious gain.
+
+Two further tests close the obvious escape routes. The apparent weakness of the
+confidence signal could be an artefact of a low base rate, but against random and
+ideal orderings the confidence signal closes at most 29\% of the gap, and as
+little as 2\% under partial observation. And the failures are not explained by
+the query's own objects being unobserved: within a fixed coverage stage, queries
+whose evidence is \emph{more} visible are retrieved slightly worse, a result we
+report as a negative finding together with three confound checks.
+
+\subsection{Contributions}
+\begin{enumerate}
+\item \textbf{A trajectory-derived partial-observation protocol for scene-level
+  T3SR} with an auditable data chain: 150 scenes, 1500 audited queries, five
+  coverage stages, a causal checkpoint clock, and four conditions at a fixed
+  point budget, all rebuilt deterministically from released scripts
+  (\S\ref{sec:protocol}, Table~\ref{tab:data}).
+\item \textbf{A measurement of where the cost of partial observation comes
+  from}: coverage saturates early, the number of points is not the limit, and the
+  binding factor is that a trajectory observation is spatially local. We isolate
+  this with three controls at an identical budget (trajectory, random contiguous
+  patch, random scattered subset, five draws each) and a point-budget
+  dose--response, and we report both uncorrected intervals and a multiplicity
+  correction (\S\ref{sec:diagnosis1},
+  Figs.~\ref{fig:curve}--\ref{fig:continuous}, Table~\ref{tab:sig}, and
+  Tables~\ref{tab:multiplicity}, \ref{tab:regionvar} of
+  Appendix~\ref{app:stats}).
+\item \textbf{An error decomposition that relocates the problem}: the dominant
+  error source is an annotation gap, and after controlling query length the
+  explanatory power sits with gallery ambiguity rather than with visibility; a
+  direct test rejects the alternative explanation that the query's own evidence
+  simply had not been observed yet (\S\ref{sec:explain}, Tables~\ref{tab:rq2}
+  and~\ref{tab:evidence} of Appendix~\ref{app:stats}, Fig.~\ref{fig:taxonomy}).
+\item \textbf{A negative result with a causal audit trail}: two families of
+  reliability signals fail under controlled evaluation, and we quantify how
+  little information the surviving confidence carries against random and ideal
+  references (\S\ref{sec:reliability}, Fig.~\ref{fig:risk},
+  Tables~\ref{tab:probe} and~\ref{tab:reliability} of
+  Appendices~\ref{app:negative} and~\ref{app:stats}), together with the design
+  mistake that produces a large apparent gain.
+\end{enumerate}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig1_running_example}
+  \caption{With the query and the point budget held fixed, only the observation
+  decides the outcome: the full scene and a coverage-matched random
+  \emph{subset} retrieve the correct scene at rank~1, whereas the
+  trajectory-derived partial cloud ranks it 128th. The two partial panels carry
+  the same 2048 points and the same 60\% mesh coverage; they differ in spatial
+  layout, the trajectory cloud being one contiguous patch and the control a
+  scene-wide scattered subset.}
+  \label{fig:running}
+\end{figure}
+
+%% <<< end sections/sec1_intro
+%% >>> inlined from sections/sec2_related
+\section{Related Work}
+
+\subsection{Scene-Level Text-to-3D Retrieval}
+SceneDepict-3D2T and RoMa established scene-level point-cloud--text matching as
+a measurable task, contributing both a corpus of scene descriptions derived
+from ScanNet and a matching architecture with a decoupled aggregation
+projection~\cite{feng2025roma}. IDeal keeps the scene complete and studies the
+\emph{query} side, completing partial text interactively~\cite{feng2025ideal};
+Struct-Align studies zero-shot transfer with locality-aware structural
+alignment~\cite{li2026structalign}. These works define the task and its strong
+baselines, and we reuse their data and one of their baselines directly. Their
+scope, however, assumes a complete scene representation, which is exactly the
+assumption we remove.
+
+\subsection{Partial 3D Retrieval and Robustness}
+Retrieving complete objects from partial shape queries has a long history, with
+dedicated surveys~\cite{liu2013partialretrieval} and the SHREC'16 partial-shape
+track~\cite{pratikakis2016shrecpartial}, and 3D representation learning has been
+extended towards open-world understanding and unified language alignment~\cite{kassab2025openlex3d,xue2023ulip}. Noise-robust cross-modal learning~\cite{yang2025noiserobust2d3d} addresses corrupted correspondence rather than
+structured incompleteness. In all of these, partialness is either an
+object-level geometric query or a synthetic perturbation. None of them asks the
+question our protocol asks: given that an agent observed \emph{this} part of the
+room, and not a uniformly subsampled version of it, does the scene still rank
+first?
+
+\subsection{Partial Observability in Embodied Systems}
+Incremental 3D memory and open-vocabulary mapping construct a scene
+representation online from streaming RGB-D, including scene memory for
+embodied reasoning~\cite{yang2025_3dmem}, open-vocabulary instance-semantic
+mapping~\cite{deng2026ovimap} and language-grounded scene mapping~\cite{lilja2026scenelm}; occupancy mapping has separated observed free,
+occupied and unknown space for two decades~\cite{hornung2013octomap}. These
+systems expose the stream but evaluate map or grounding quality; they do not
+measure cross-scene retrieval reliability under partial observation, and they
+do not isolate how much of a retrieval change is due to the observation process.
+
+\subsection{Reliable and Selective Retrieval}
+Selective prediction provides the natural tool for "answer only when
+confident", with a risk--coverage theory for the noise-free setting~\cite{elyaniv2010foundations} and practical selective classifiers~\cite{geifman2017selective}; calibration work shows that modern networks can be
+confidently wrong~\cite{guo2017calibration}. Uncertainty-aware retrieval has
+been studied for CLIP-based cross-modal search~\cite{gomez2025overtop1} and for
+trustworthy visual--textual retrieval~\cite{qin2025trustworthy}, and fuzzy
+multimodal learning targets trusted retrieval under noisy supervision~\cite{duan2025fume}. These methods are developed and validated on
+independently and identically distributed queries, and their reliability is
+assumed rather than re-tested when the input distribution is truncated by a
+sensor trajectory. \S\ref{sec:reliability} tests that assumption directly.
+
+\subsection{Language, Annotation Granularity, and Answerability}
+Natural language annotations and closed-set 3D annotation do not align
+perfectly: ScanRefer and ReferIt3D provide object-level language grounding over
+ScanNet~\cite{chen2020scanrefer,achlioptas2020referit3d}, whereas open-vocabulary
+studies show that real scene descriptions mention a far richer set of objects
+than closed-set labels record~\cite{kassab2025openlex3d}. This gap is why
+answerability must be part of the protocol rather than a footnote (G1, \S\ref{sec:task});
+we quantify it in \S\ref{sec:explain} and show that it dominates the raw error
+count.
+
+%% >>> inlined from tables/table1_benchmark_comparison
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{Positioning against existing benchmarks and related settings.}
+  \label{tab:bench}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{p{3.0cm}p{1.7cm}p{1.2cm}p{2.3cm}p{1.1cm}p{1.2cm}p{1.3cm}}
+    \toprule
+    Setting / work & Task & Partial obs.? & Source of partialness & Causal clock & Query audit & Scale \\
+    \midrule
+    RoMa / SceneDepict-3D2T \cite{feng2025roma} & scene--text retrieval & no & complete scenes & no & no & 705 scenes \\
+    IDeal \cite{feng2025ideal} & scene--text retrieval & text only & incomplete \emph{query} & no & no & -- \\
+    Struct-Align \cite{li2026structalign} & scene--text retrieval & no & complete scenes & no & no & -- \\
+    SHREC'16 partial \cite{pratikakis2016shrecpartial} & object-shape retrieval & yes & partial \emph{shape} query & no & no & -- \\
+    ScanRefer, ReferIt3D \cite{chen2020scanrefer,achlioptas2020referit3d} & object grounding & no & complete scenes & no & no & -- \\
+    3D-Mem, OVI-MAP, SceneLM \cite{yang2025_3dmem,deng2026ovimap,lilja2026scenelm} & scene memory & yes & streaming RGB-D & yes & no & -- \\
+    \textbf{Ours} & \textbf{scene--text retrieval} & \textbf{yes} & \textbf{RGB-D trajectory} & \textbf{yes} & \textbf{yes} & \textbf{150 scenes} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize \emph{Partial obs.?} asks whether partial observability is the controlled study variable for cross-scene retrieval. Existing scene--text benchmarks assume complete scenes (or random dropout) and never control the observation process; partial-shape retrieval is object-level and non-textual; incremental-memory work exposes a stream but does not evaluate cross-scene retrieval reliability.}
+\end{table}
+
+%% <<< end tables/table1_benchmark_comparison
+
+%% <<< end sections/sec2_related
+%% >>> inlined from sections/sec3_task
+\section{Task and Design Goals}
+\label{sec:task}
+
+\subsection{Task}
+Let $\mathcal{G}=\{g_1,\dots,g_N\}$ be a gallery of scenes and $q$ a natural
+language description. Scene-level T3SR ranks the gallery by a similarity
+$s(q,g_i)$ and is scored by recall at $K$. Under partial observation the model
+does not receive $g_i$ but an observation $\mathrm{obs}_i(t)$ produced by the
+stream up to time $t$. We write the retrieval decision at time $t$ as
+$\hat{g}(q,t)=\arg\max_i s(q,\mathrm{obs}_i(t))$ and ask how
+$\hat{g}(q,t)$ relates to $\hat{g}(q,\infty)$, the decision the same model makes
+on the complete scene. Everything reported below concerns a \emph{fixed,
+k-fold} gallery-relative protocol: the gallery is the same object for training
+exclusion, for scoring, and for the partial/random comparison.
+
+\subsection{Design Goals}
+\textbf{G1 Auditable answerability.} Each query carries automatically derived,
+human-checked labels (how many objects can be mapped to the annotation, how many
+gallery scenes contain all of them, and how discriminative that leaves the
+query). We report separately how often the model's top-1 falls inside that
+annotation-supported candidate set (\S\ref{sec:explain}, category L2), but the
+primary metric stays strict scene-identity R@1, so an ambiguous query never
+silently becomes a success.
+
+\textbf{G2 Isolation of factors.} The four conditions below are produced by one
+pipeline at one point budget, so that a measured difference is attributable to
+the observation and not to preprocessing, normalisation or point count.
+
+\textbf{G3 Online causal clock.} Any variable that decides "what is known at
+time $t$" must be computable online from the stream. Mesh coverage of the
+complete reconstruction is an oracle quantity and is used only for offline
+analysis, never as a decision input.
+
+\textbf{G4 Controlled contrasts with paired statistics.} Conditions are
+compared with paired, scene-cluster resampling, because ten descriptions share
+one scene representation and are therefore not independent samples.
+
+\subsection{Scope}
+We study a single sensor modality (RGB-D trajectories as recorded in ScanNet),
+one query language (natural language scene descriptions), and a fixed gallery.
+We do not address active exploration policies, point-cloud completion, or
+cross-dataset transfer; these are out of scope and are noted as such in
+\S\ref{sec:discussion}.
+
+%% <<< end sections/sec3_task
+%% >>> inlined from sections/sec4_protocol
+\section{Protocol Construction}
+\label{sec:protocol}
+
+Fig.~\ref{fig:protocol} summarises the data chain; Table~\ref{tab:data} lists the
+resulting statistics. Every step is scripted and deterministic.
+
+\subsection{Sources and Gallery}
+The geometry comes from ScanNet v2 RGB-D scans and the query language from
+SceneDepict-3D2T~\cite{dai2017scannet,feng2025roma}. From the 705 scenes with
+descriptions we select 150 (120 train / 30 val) by a fixed rule (scan depth
+between 300 and 1200 MB, at least 12 annotated instance categories, sampled at
+equal intervals over the scene id) rather than by convenience. The rule keeps
+the trajectory parseable and the annotation rich, and we verified that the
+gallery is large enough for the retrieval task to be non-trivial: growing the
+gallery from 150 to 705 scenes raises the share of queries with at least two
+annotated candidates only from 57\% to 73\%, so the discriminability of the
+benchmark saturates well before the full corpus.
+
+\subsection{Query Audit}
+For every description we extract object mentions and map them to ScanNet's
+label ontology, producing four audit quantities: the number of mappable objects
+$M$, the number of gallery scenes containing all of them $|C_{\mathrm{ann}}|$,
+an absolute discriminability score $D_{\mathrm{abs}}$, and a length-controlled
+percentile $D_{\mathrm{pct}}$ frozen on the training split. At least one object
+unit is extracted for 99.9\% of the descriptions. Two properties of the audit
+matter for every result in this paper. First, only 367 of 1500 queries
+(24.5\%) are \emph{object-groundable}, i.e. every mentioned object is present in
+the ground-truth annotation; the remaining queries cannot be answered correctly
+from the annotation at all. Second, 673 queries (44.9\%) contain at least one
+near-miss word, i.e. a mention that is semantically close to, but not identical
+with, an annotated category. We therefore report all main results on the full
+1500 queries and repeat the decisive comparisons on the 367-query usable subset.
+The audit labels are generated by script and were verified by hand on 200
+queries stratified by $M$; the released tables contain the derived labels only,
+never the description text.
+
+\subsection{Coverage Stages}
+Each scene is cut at five absolute mesh coverage targets (20, 40, 60, 80\% of
+the reconstructed mesh and the end of the trajectory). For a given target we
+replay the scan's frames in order, back-project the RGB-D frames at a fixed
+pixel stride, accumulate a 5~cm voxel grid, and stop at the first frame whose
+accumulated cloud reaches the target. A new observation is admitted only if its
+camera pose is valid and its depth image is non-empty; frames failing either
+check do not advance the stage. The result is a set of prefixes of the real
+trajectory, \emph{not} uniformly subsampled clouds.
+
+\subsection{Four Conditions at a Fixed Budget}
+Every condition yields 2048 points in a shared normalisation frame (six of the
+731 stage clouds contain fewer, 1406--2033 points, where the observed region did
+not supply 2048 distinct samples; every control is generated at exactly 2048):
+\begin{itemize}
+\item \textbf{full:} the complete scene, uniformly sampled from the full mesh;
+\item \textbf{trajectory partial:} sampled from the voxel accumulation of the
+  stage prefix, including real sensor noise, flying pixels and pose error;
+\item \textbf{same-region clean:} the \emph{same} spatial region as the
+  trajectory cloud, but rendered from the mesh by visibility
+  (z-buffer) sampling, i.e. no sensor noise;
+\item \textbf{same-coverage random subset:} a spatially \emph{scattered} subset
+  of the mesh with the same number of observed voxels as the trajectory cloud
+  (hence the same coverage), rendered cleanly. The voxels are drawn uniformly
+  over the whole scene rather than as a contiguous region, so this control
+  matches the trajectory cloud in budget and in coverage but not in spatial
+  layout: at 20\% coverage its median radius from the centroid is about twice
+  that of the trajectory cloud, and the two converge only near the end of the
+  trajectory. We therefore use it in combination with the contiguous
+  restriction of \S\ref{sec:diagnosis1} before attributing a difference to
+  \emph{which} part of the scene was observed.
+\end{itemize}
+The third condition isolates sensor noise (clean minus trajectory), while the
+fourth changes the spatial layout of an equally large and equally clean
+observation (scattered minus clean). All point clouds of a given stage share one
+extraction and one normalisation, as required by G2.
+
+\subsection{Causal Checkpoints}
+Coverage stages are oracle time points: they are defined by the final mesh,
+which an online system does not have. For any online analysis we therefore use a
+second clock, driven by the number of \emph{usable} sampled frames: a checkpoint
+is exported every $\Delta$ usable frames, each holding 2048 points plus online
+computable metadata (source frame index, observed voxel count, camera position
+span) and, for offline analysis only, the achieved mesh coverage. We use
+$\Delta{=}10$ for the coarse analyses (1229 checkpoints) and $\Delta{=}2$ for the
+fine-grained visibility curve (6485 checkpoints, 15--140 per scene); the two
+clocks agree where they overlap, as shown in \S\ref{sec:diagnosis1}. At
+$\Delta{=}2$ the earliest checkpoint already observes 9.1\% of the mesh on
+average, so coverage below roughly 9\% is not represented.
+
+\subsection{Leakage Control}
+The gallery doubles as the evaluation set, so it must be excluded from training.
+An earlier version of this pipeline used the official SceneDepict splits
+unchanged and thereby overlapped the gallery with the training set; the effect
+was severe: R@1 on gallery scenes seen during training reached 98.9\% against
+15.7\% on unseen ones, which would have inflated every number in this paper.
+We removed the overlap at the protocol level: all models in this paper are
+trained on 444 scenes, and the 150 gallery scenes are unseen by construction.
+We report this episode because it is the single largest threat to validity we
+encountered, and because it is invisible unless the split is checked explicitly.
+
+\subsection{Statistics}
+Because ten descriptions share one scene representation, all comparisons are
+evaluated with a paired bootstrap that resamples \emph{scenes} with replacement
+(B=1000) and recomputes the statistic on the full query set of each sampled
+scene. We report 95\% percentile intervals and mark a contrast as significant
+when the interval excludes zero. Degradation rate, the share of queries the same
+model answers correctly on the full scene but incorrectly under partial
+observation, is computed on the same paired basis.
+
+\textbf{Unit of analysis and multiplicity.} The independent unit is the scene:
+150 scenes carry 1500 queries, and the usable subset has 118 scenes and 367
+queries, so intervals are wider there by construction. All analyses are
+implemented in NumPy from the released retrieval dumps; the bootstrap is seeded
+and regenerates the same intervals bit for bit.
+
+We distinguish a \emph{primary} family of three contrasts, one per sub-question
+of RQ1, from the remaining eleven contrasts, which we treat as exploratory. The
+primary family is fixed by the analysis plan rather than by this manuscript:
+C4 at 20\% coverage answers "does partial observation hurt", C1 at 20\% coverage
+answers "is the observed region the reason" (the contrast designated as the key
+comparison in the plan), and C5 at 60\% coverage answers "is it simply the number
+of points". Against that family ($\alpha=0.05/3$, i.e.\ 98.3\% intervals) C4
+holds for both students ($-6.07$ and $-5.73$, intervals excluding zero), C5
+remains null for both, and C1 holds for bp-v3b ($-5.55\,[-8.82,-2.30]$) and for
+bpartial-a as well ($-4.19\,[-8.31,-0.32]$).
+
+Table~\ref{tab:multiplicity} then reports the conservative view: every one of the
+fourteen contrasts with a Bonferroni-corrected 99.6\% window
+($\alpha=0.05/14$) from the same bootstrap. Under that window C4 at 20\% survives
+for both students, and the remaining survivors are split between models
+(Table~\ref{tab:multiplicity}). The
+contrasts that do not depend on multiplicity are the ones that carry the paper:
+the partial-versus-full loss (C4) and the point-count null (C5) are unaffected by
+correction, and the degradation rates of
+Table~\ref{tab:sig} remain significant for all five stages and both students even
+at a 99.5\% window. The same holds for RQ2: the gallery-ambiguity coefficients
+stay significant for both students at a corrected 99.2\% window, while the
+coverage coefficients do not become significant at any window
+(\S\ref{sec:explain}).
+
+\textbf{What a non-significant contrast does and does not mean.} We do not read a
+wide interval as evidence of equivalence, and we never convert "not significant"
+into "the same". Where a difference is described as small (C5, the clean partial
+cloud against the full scene) we report the interval and the bound it implies;
+the claim that the number of points is not the binding constraint rests on the
+point-budget dose--response of \S\ref{sec:diagnosis1}, not on the absence of a
+significant difference.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig2_protocol}
+  \caption{The protocol. ScanNet RGB-D trajectories are accumulated into
+  coverage stages and causal checkpoints; four conditions share a 2048-point
+  budget and a single extraction pipeline; retrieval is gallery-relative and is
+  analysed through the condition curves, the noise/region decomposition, the
+  error taxonomy and the reliability probes.}
+  \label{fig:protocol}
+\end{figure}
+
+%% >>> inlined from tables/table2_dataset_stats
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{Protocol and gallery statistics.}
+  \label{tab:data}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{p{4.6cm}cp{7.0cm}}
+    \toprule
+    Item & Value & Note \\
+    \midrule
+    gallery scenes & 150 & train 120 / val 30 \\
+    queries (captions) & 1500 & 10 natural-language descriptions per scene \\
+    object-groundable (usable) queries & 367 & 24.5\% \\
+    $|C_{\mathrm{ann}}|$ (median, usable) & 2 & candidate scenes above the 20\% similarity floor \\
+    usable queries with $|C_{\mathrm{ann}}|\ge 2$ & 211 & ambiguity stratum \\
+    queries with near-miss wording & 673 & 44.9\% \\
+    offline coverage stages & 5 & 20 / 40 / 60 / 80\% of mesh + trajectory end \\
+    causal checkpoints ($\Delta$=10 usable frames) & 1229 & 2--28 per scene \\
+    manually adjudicated queries & 200 & stratified by $M$ \\
+    evaluation conditions & 4 & full $|$ trajectory partial $|$ same-region clean $|$ same-coverage scattered subset \\
+    training scenes (gallery removed) & 444 & leak-free split (see Datasheet) \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize All numbers recomputed by \texttt{make\_paper\_tables.py} from the released audit tables.}
+\end{table}
+
+%% <<< end tables/table2_dataset_stats
+
+%% <<< end sections/sec4_protocol
+%% >>> inlined from sections/sec5_models
+\section{Models and Reference Systems}
+\label{sec:models}
+
+Table~\ref{tab:base} lists every system evaluated on the 150-scene gallery. We
+distinguish three roles: an upstream reference, the student encoders used for
+the partial-observation analysis, and deliberately weak or upper-bound controls
+that bound the interpretation of the absolute numbers.
+
+\textbf{Upstream reference (RoMa).} We reproduced the Bi-GRU variant of~\cite{feng2025roma} and verified it against the published numbers on the
+official val split: text-to-point-cloud R@1 $30.8\pm1.3$ over three seeds against
+29.3 reported, and point-cloud-to-text 44.0 against 42.0, i.e. within 1.5 points
+on every metric. Retrained on the leak-free 444-scene subset and evaluated under
+our 150-scene gallery, it reaches R@1 23.1\% with the full retrieval pipeline
+(22.6\% averaged over three seeds) and 23.4\% when scored through the teacher's
+grid features, which is the pathway the student encoders are compared against;
+we use 23.4\% as the reference level a scene-level system can attain here.
+
+\textbf{Student encoders.} The partial-observation analysis requires a model we
+can also analyse internally (embeddings per stage, per checkpoint). We therefore
+train two student encoders: a PointBERT-style backbone with a trainable head,
+distilled from the RoMa teacher's scene embeddings on complete scenes
+(\emph{bp-v3b}, R@1 10.7), and a domain-adapted variant fine-tuned on synthetic
+trajectory clouds with noise augmentation and a distillation term against
+forgetting (\emph{bpartial-a}, R@1 11.4). A closure probe on frozen backbone
+features (closed-form ridge regression to the teacher embedding) reaches 11.5\%,
+which indicates that the student--teacher gap is a limitation of the backbone
+rather than of the distillation recipe.
+
+\textbf{Controls.} Two controls bound the interpretation. A zero-training
+baseline that mean-pools the released patch features and uses the teacher's text
+tower scores 0.67\% R@1, exactly the random rate for a 150-scene gallery: the
+released patch tokens are not in the text-aligned space, so cheap feature reuse
+is not available. At the other end, a text-only CLIP model that never sees a
+point cloud reaches 46.0\% R@1 when each gallery scene is represented by its
+nine other descriptions (leave-one-out), but only 16.7\% when each scene has a
+single reference description. SceneDepict-3D2T provides ten paraphrases per
+scene, which makes the caption side unusually strong; we therefore read all 3D
+numbers against the single-reference protocol, where the 3D contribution is
+visible ($23.4$ vs $16.7$).
+
+\textbf{Which systems run under partial observation.} The condition curves,
+decomposition, continuous curve and reliability analyses are computed with the
+student encoders, because the teacher's pipeline expects the full preprocessed
+grid features and cannot consume relabelled partial clouds without retraining a
+separate encoder. All degradation results should therefore be read as
+\emph{model-specific}: they characterise what happens to a system of this
+strength, not to T3SR as a whole. Where a conclusion survives on both students
+we say so explicitly; we never claim it for RoMa.
+
+%% >>> inlined from tables/table3_baselines
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{Baselines on the 150-scene gallery (full-scene observation).}
+  \label{tab:base}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{rlrrrrp{2.2cm}}
+    \toprule
+    \# & Method & R@1 & R@5 & R@10 & Med.\ rank & Protocol note \\
+    \midrule
+    1 & Random & 0.67 & -- & -- & -- & 1/150 \\
+    2 & Grid mean + teacher text tower (no training) & 0.67 & 4.60 & 8.80 & 63 & degenerates to random \\
+    3 & Student joint (fine-tuned text tower) & 9.73 & 30.73 & 44.80 & 13 &  \\
+    4 & Student distill (DGCNN from scratch) & 8.00 & 27.80 & 42.00 & 16 &  \\
+    5 & \textbf{Student \texttt{bp\_v3b} (primary)} & 10.73 & 33.07 & 49.60 & 11 & source of Figs.~3--7 \\
+    6 & Student \texttt{bpartial\_a} & 11.40 & 31.53 & 47.73 & 12 & second student \\
+    7 & Student \texttt{bp\_v2a} & 11.93 & 33.07 & 49.87 & 11 &  \\
+    8 & Ridge probe on frozen OpenShape & 11.47 & 35.13 & 51.07 & 10 &  \\
+    9 & Text-only CLIP (single reference caption) & 16.67 & 35.26 & 46.52 & 12 & n=1350 \\
+    10 & \textbf{RoMa reproduction (grid + DAP + BiGRU)} & 23.40 & 55.87 & 74.93 & 5 & upstream reference; teacher grid features ($22.6\pm0.5$ full pipeline) \\
+    11 & Text-only CLIP (leave-one-out, 9 references) & 46.00 & 71.93 & 83.27 & 2 & text upper bound \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize 150-scene gallery, full-scene queries, Text$\rightarrow$Scene. Rows 5--6 are recomputed from the same retrieval dumps used by the figures; rows 3,4,7--11 read from their own evaluation logs. Row 2 is a deliberate negative control: released patch tokens are \emph{not} in the text-aligned space. Rows 9 and 11 show that the caption side of SceneDepict-3D2T is unusually strong, so 3D numbers must be read against row 9, not row 11.}
+\end{table}
+
+%% <<< end tables/table3_baselines
+
+%% <<< end sections/sec5_models
+%% >>> inlined from sections/sec6_diagnosis
+\section{Diagnosis I: Does Partial Observation Change Retrieval?}
+\label{sec:diagnosis1}
+
+\subsection{Four Conditions, One Budget}
+Fig.~\ref{fig:curve} shows R@1 for the four conditions at each coverage stage,
+with scene-cluster bootstrap intervals, and Table~\ref{tab:sig} reports the
+paired contrasts for both student encoders. Three observations follow.
+
+First, partial observation substantially and reliably degrades retrieval.
+Trajectory partial R@1 ranges over 4.7--7.5\% against 10.7--11.4\% for the full
+scene, and both students lose significantly against the full scene at 20\%
+coverage, which is the pre-registered low-coverage contrast (C4:
+$-6.07\,[-9.20,-3.40]$ for bp-v3b and $-5.73\,[-9.67,-2.00]$ for bpartial-a). At
+60\% coverage the loss is significant for bpartial-a and sits at the boundary for
+bp-v3b ($-5.40\,[-9.00,-2.13]$ and $-3.27\,[-6.93,+0.47]$).
+
+Second, and less expected, the trajectory cloud is consistently \emph{worse than
+a scattered control with the same coverage}, which is where an account based only on
+"less information" predicts no difference: at 20\% and 40\% coverage, C1 is
+$-5.55\,[-8.23,-3.00]$ and $-4.81\,[-7.85,-2.00]$ for bp-v3b, and
+$-4.19\,[-7.55,-1.00]$ and $-4.79\,[-8.11,-1.97]$ for bpartial-a. Both clouds in
+this comparison contain exactly 2048 points and describe the same amount of the
+mesh; they differ in spatial layout, and not only in which part of the room the
+trajectory covered, because the control is a scene-wide scattered subset rather
+than a second contiguous region (\S\ref{sec:protocol}); the half-space condition
+below separates the two. All ten
+(stage, student) contrasts are negative, with no exception. It is the contrast
+most sensitive to how the test family is defined: under the conservative
+fourteen-contrast Bonferroni window three cells survive for bp-v3b (20\%, 40\%,
+80\%) and three for bpartial-a (40\%, 60\%, end), but never the same cell for both
+students, so we report it as a per-model effect at different stages rather than as
+a stage-independent one.
+
+Third, the number of points is not the bottleneck. A clean partial cloud of the
+same region shows no detected deficit against the complete scene at 60\%
+coverage (C5: $-1.40\,[-4.00,1.07]$ and $-2.07\,[-4.80,0.33]$). The interval
+rules out any advantage for clean points but does not exclude a deficit of up to
+4.0 points, so we do not read it as equivalence; the claim rests on the
+dose--response below. The coverage-matched scattered control also matches the full
+scene at every stage (9.9--11.3\% versus 10.7--11.4\%).
+
+A point-budget dose--response on complete scenes says the same thing from the
+other direction (one evaluation per setting, so descriptive; this ablation run
+differs from the condition-curve dumps by at most 0.3 points). Halving the budget
+from 2048 to 1024 points changes R@1 by $-1.5$ to $+0.7$ points across the three
+students, quartering it to 512 points costs 1.1--3.3 points, and restricting the
+\emph{same} 2048 points to a random half-space, which cuts the region and leaves
+the budget untouched, costs 2.7--4.1 points. Region restriction is thus at least
+as expensive as quartering the point budget and far more expensive than halving
+it.
+
+\subsection{What Actually Costs: Spatial Layout, Not the Choice of Region}
+The controls used so far are not matched in spatial layout. The trajectory cloud
+is one contiguous patch, whereas the random control is a scattered subset spread
+over the whole scene: at 20\% coverage their median distance from the scene
+centroid differs by a factor of about two. To separate the two we built a second
+pair of controls at the same 2048-point budget, both noise-free: a
+\emph{contiguous} region grown by flood fill from random seeds to exactly the
+voxel count the trajectory observed, and a \emph{scattered} subset of the same
+size. Each is drawn five times per scene, so the sampling variability is visible
+as well (Table~\ref{tab:regionvar}).
+
+With the controls matched this way the picture is sharper and, in one respect,
+different from what the unmatched controls suggested. Spreading the same 2048
+points over the scene is as good as the full scene at every stage: the scattered
+control scores 9.85--11.33\% against 10.7--11.4\% for the complete scene. Every
+\emph{localised} observation is worse than that: the trajectory cloud loses
+2.9--5.6 points to the scattered control and a coverage-matched contiguous patch
+loses 1.2--5.6 points, with all ten (stage, student) intervals excluding zero.
+
+What the matched controls do \emph{not} show is that the trajectory's choice of
+region is the problem. At 20--60\% coverage the trajectory cloud is
+indistinguishable from a random contiguous region of the same coverage and budget
+($-0.15$, $-0.55$ and $-0.15$ points for bp-v3b; $+1.43$, $-0.63$ and $-1.60$ for
+bpartial-a, every interval including zero). It is only at 80\% coverage and at the
+end of the trajectory, where the contiguous control becomes a large patch, that
+the trajectory is significantly worse ($-3.9$ and $-2.8$ points for bp-v3b, $-3.3$
+and $-3.3$ for bpartial-a). The bounded claim is therefore that \emph{a spatially
+spread observation is worth 1--6 points of R@1 over a localised one at the same
+budget and coverage}, while the identity of the localised region plays at most a
+secondary role at low and mid coverage.
+
+Standard deviations over the five draws are 0.4--1.1 points, so a single random
+draw could have moved a conclusion by about a point; this is why we average five.
+
+\textbf{What the controls are, and what they are not.} Because the whole argument
+rests on these two controls, we re-derived them from the mesh rather than trusting
+the generator (Table~\ref{tab:regionstats}, Fig.~\ref{fig:regionctl}). Coverage is
+exact: the contiguous and scattered regions occupy the same number of mesh voxels
+as the trajectory observed, and the two coverages agree with the trajectory's own
+to the last decimal in every scene and stage (maximum deviation 0.0). The
+contiguous region really is contiguous: 96--99\% of the five-draw regions are a
+single 26-connected component (mean 1.01--1.05 components). Spread separates them
+at low coverage and stops separating them late: as a median distance to the
+cloud's own centroid (scene radius $=1$), the trajectory, contiguous and scattered
+clouds measure $0.34/0.28/0.57$ at 20\% coverage but $0.59/0.54/0.57$ at the end,
+because a contiguous patch covering 86\% of a room is necessarily spread out.
+Two consequences follow. First, the contig$-$scat loss tracks exactly how much
+more spread the scattered cloud is: it falls from $-5.4/-5.6$ points at 20\% to
+$-1.2/-1.7$ at the end, and over the ten (stage, student) cells the gap correlates
+at $r=-0.99$ with the spread gap. Second, and this is the limit of the design, the
+scattered subset also touches more distinct annotated instances---10 versus 32 of a
+median of 32 at 20\% coverage---and that gap shrinks with coverage in step with the
+spread gap ($r=1.00$ between the two covariates). We can therefore claim that
+\emph{localised} observations lose to spread ones at the same budget and coverage,
+but this protocol cannot tell spatial spread apart from how many distinct objects
+the sample happens to touch; \S\ref{sec:discussion} lists the control that would.
+
+Taken with the dose--response above, the picture is that the cost of partial
+observation is neither the number of points nor which particular part of the room
+the trajectory covered, but whether the observation is \emph{spatially spread}.
+Replacing a full scene by 2048 points drawn uniformly over the whole mesh costs
+almost nothing; concentrating the same 2048 points in one region costs 1--6
+points, which is comparable to or larger than quartering the budget (1.1--3.3
+points). The trajectory cloud is penalised because it is localised, not because
+of which region it happens to cover.
+
+\subsection{A Matched Test of the Depth Source}
+The clean control used earlier matches the trajectory's observed \emph{region} (by
+voxel intersection with the mesh) but not its \emph{sampling procedure}: it
+re-samples mesh vertices inside those voxels, whereas the trajectory cloud is a
+per-ray back-projection of depth. The gap attributed to sensor noise above may
+therefore contain a sampling difference. To isolate the depth source we re-render
+the mesh depth along the \emph{identical} camera rays: same poses, same pixel
+grid and stride, same depth range, same voxel accumulation and the same sampling
+rule, with only the depth value taken from the mesh instead of the sensor
+(z-buffering the mesh vertices into each frame's depth image).
+
+With everything else held fixed, the depth-source effect is small and never
+significant: $+0.67$, $+1.53$, $-0.60$, $+2.29$ and $+1.33$ points across the five
+stages, every interval including zero, and the second student replicates this
+($+0.53$, $-0.20$, $+0.80$, $+2.14$, $+0.87$; no interval excludes zero)
+(Table~\ref{tab:depthsource}). Most of the
+5.7-point gap between the trajectory cloud and the earlier clean control is
+therefore attributable to how the points were sampled rather than to sensor or
+reconstruction error, and the high-coverage noise claim of the previous
+subsection should be read as an upper bound that does not survive matching the
+sampling procedure.
+
+What does survive is the layout effect: the mesh-depth cloud, which is noise-free
+and covers exactly the trajectory's rays, is still 2.6--4.9 points worse than the
+scattered control at the same budget (2.4--5.0 points for the second student),
+with every interval excluding zero in all ten (stage, student) cells. Spatial
+layout is therefore not an artefact of sensor noise.
+
+\textbf{Finding 1.} Partial observation degrades retrieval reliably: the
+partial-versus-full contrast is significant for both students and survives
+multiplicity correction. A \emph{clean} partial cloud of the same region shows
+no detected deficit, and halving the point budget changes R@1 by less than one
+point, so the loss is not the number of observed points.
+
+The 80\% stage is reachable for 131 of the 150 scenes, so its curve mixes a
+slightly different scene set. Recomputing every condition on that common subset
+leaves the picture unchanged: partial minus full ranges from $-4.05$ to $-6.11$
+points across stages, and clean minus full is $-1.53$ points at 60\% coverage.
+
+\textbf{Finding 2.} Spatial layout matters more than the choice of region. At a
+fixed budget and coverage, a scattered observation matches the full scene while
+any localised one loses 1--6 points, and at 20--60\% coverage the trajectory cloud
+is \emph{indistinguishable} from a random contiguous patch of the same coverage;
+the trajectory's particular region is therefore not what separates it from a
+spread observation.
+
+\subsection{What Survives, and What the First Version Got Wrong}
+Putting the two subsections together: the depth source is not a cost, the number
+of points is not a cost, and the trajectory's particular region is not a cost at
+low and mid coverage. What is left, and what holds under every control we built,
+is that a \emph{localised} observation loses 1--6 points to a spread one at the
+same budget and coverage (C1; and the same layout effect survives with a
+noise-free mesh-depth cloud, Table~\ref{tab:depthsource}). The noise component
+(C2) is significant only at 80\% coverage for bp-v3b ($-5.57\,[-9.31,-1.90]$) and
+at 60--80\% for bpartial-a ($-3.33\,[-6.27,-0.27]$ and $-4.20\,[-7.86,-0.84]$).
+
+This is the point at which the first version of the study, built on unmatched
+controls, reached a different conclusion: its decomposition attributed the
+late-stage loss to sensor noise. Appendix~\ref{app:unmatched} keeps that
+decomposition as a worked example of the failure mode, and shows how the two
+matching errors---coverage and sampling procedure---compound in the same
+direction.
+
+\subsection{The Continuous Curve Saturates Early}
+The five stages are sparse, and their coverage values are oracle time points. We
+therefore repeat the measurement on the causal clock: 6485 checkpoints at
+$\Delta{=}2$ usable frames, each evaluating the full gallery at the most recent
+observation available to every scene. Fig.~\ref{fig:continuous} plots recall
+against the mean coverage reached at that checkpoint.
+
+Recall rises steeply, and then stops rising: R@1 goes from 2.5\% at 9\%
+coverage to 5.4\% at 35\%, and then plateaus at 5.9--6.9\% for the rest of the
+trajectory (bin means; individual checkpoints fluctuate by about $\pm1.5$
+points, within the $\pm1.2$-point standard error of R@1 at 1500 queries).
+R@5 follows the same shape, from 10.6\% to 17.2\% and then 18--20\%. A coarse
+clock at $\Delta{=}10$, whose earliest checkpoint is already at 24\% coverage, sees only
+the flat part of this curve and would have suggested that coverage does not
+matter at all; we report both clocks, and they agree where they overlap
+(4.87 vs 5.07 at 24\%, 5.91 vs 5.73 at 84\%). The bounded claim is that
+\emph{the return on observing more of the scene is exhausted by roughly 40\%
+coverage}, not that coverage is irrelevant.
+
+\textbf{Finding 3.} Recall saturates by roughly 35--40\% coverage on a clock that
+is computable online, and a coarse clock that cannot see below 24\% coverage
+would have missed the early growth entirely.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig3_observation_curve}
+  \caption{Trajectory partial observation is worse than a coverage-matched
+  scattered control at every stage for the second student and at four of the five
+  stages for the primary student (60\% coverage sits on the boundary), although
+  both clouds contain exactly 2048 points and cover the same fraction of the mesh.
+  R@1 for the four conditions across coverage stages, with paired scene-cluster
+  bootstrap intervals (B=1000, scene as the resampling unit); the dashed line
+  and shaded band give the full-scene level and its interval.}
+  \label{fig:curve}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig5_continuous_curve}
+  \caption{Recall saturates by roughly 35--40\% coverage; beyond that point,
+  observing more of the scene does not improve retrieval. The main curve uses
+  the 6485 $\Delta{=}2$ checkpoints, binned in 5\%-coverage bins; the dashed
+  curve is the independent $\Delta{=}10$ run, which agrees in the overlapping
+  range and cannot see below 24\% coverage.}
+  \label{fig:continuous}
+\end{figure}
+
+%% >>> inlined from tables/table4_significance
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{Statistical significance of the main contrasts.}
+  \label{tab:sig}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{llccc}
+    \toprule
+    Contrast & Stage & $n$ & v3b $\Delta$R@1 [95\% CI] & bpartial\_a $\Delta$R@1 [95\% CI] \\
+    \midrule
+    trajectory $-$ scattered & 20\% & 150 & -5.55 [-8.23, -3.00]$^{\dagger}$ & -4.19 [-7.55, -1.00]$^{\dagger}$ \\
+    trajectory $-$ scattered & 40\% & 150 & -4.81 [-7.85, -2.00]$^{\dagger}$ & -4.79 [-8.11, -1.97]$^{\dagger}$ \\
+    trajectory $-$ scattered & 60\% & 150 & -2.87 [-6.41, +0.46] & -4.35 [-7.41, -1.55]$^{\dagger}$ \\
+    trajectory $-$ scattered & 80\% & 131 & -5.45 [-8.90, -1.89]$^{\dagger}$ & -4.50 [-7.82, -1.16]$^{\dagger}$ \\
+    trajectory $-$ scattered & end & 150 & -3.95 [-7.09, -0.72]$^{\dagger}$ & -4.99 [-8.16, -1.83]$^{\dagger}$ \\
+    trajectory $-$ clean & 20\% & 150 & -1.60 [-4.93, +1.27] & -1.60 [-5.33, +1.93] \\
+    trajectory $-$ clean & 60\% & 150 & -1.87 [-5.80, +2.47] & -3.33 [-6.27, -0.27]$^{\dagger}$ \\
+    trajectory $-$ clean & 80\% & 131 & -5.57 [-9.31, -1.90]$^{\dagger}$ & -4.20 [-7.86, -0.84]$^{\dagger}$ \\
+    clean $-$ scattered & 20\% & 150 & -3.95 [-7.20, -0.76]$^{\dagger}$ & -2.59 [-6.31, +0.96] \\
+    clean $-$ scattered & 60\% & 150 & -1.00 [-3.25, +1.37] & -1.01 [-3.23, +1.20] \\
+    clean $-$ scattered & 80\% & 131 & +0.12 [-2.52, +2.67] & -0.31 [-2.64, +1.77] \\
+    partial $-$ full scene & 20\% & 150 & -6.07 [-9.20, -3.40]$^{\dagger}$ & -5.73 [-9.67, -2.00]$^{\dagger}$ \\
+    partial $-$ full scene & 60\% & 150 & -3.27 [-6.93, +0.47] & -5.40 [-9.00, -2.13]$^{\dagger}$ \\
+    clean $-$ full scene & 60\% & 150 & -1.40 [-4.00, +1.07] & -2.07 [-4.80, +0.33] \\
+    Degradation rate & 20\% & 150 & +80.75 [+67.09, +93.33]$^{\dagger}$ & +83.63 [+69.14, +95.07]$^{\dagger}$ \\
+    Degradation rate & 40\% & 150 & +78.88 [+64.12, +90.91]$^{\dagger}$ & +78.95 [+64.35, +90.91]$^{\dagger}$ \\
+    Degradation rate & 60\% & 150 & +78.88 [+63.51, +91.60]$^{\dagger}$ & +78.36 [+63.53, +91.23]$^{\dagger}$ \\
+    Degradation rate & 80\% & 131 & +80.60 [+67.85, +91.82]$^{\dagger}$ & +83.70 [+71.67, +94.83]$^{\dagger}$ \\
+    Degradation rate & end & 150 & +76.40 [+64.24, +88.15]$^{\dagger}$ & +83.04 [+70.66, +93.24]$^{\dagger}$ \\
+    Selective risk @50\% & full & 150 & +86.00 [+80.40, +90.53] & +84.67 [+78.93, +89.73] \\
+    Selective risk @50\% & 20\% & 150 & +94.53 [+90.80, +97.60] & +92.93 [+88.40, +96.67] \\
+    Selective risk @50\% & 60\% & 150 & +89.73 [+84.13, +94.00] & +91.47 [+86.53, +95.20] \\
+    Selective risk @50\% & 80\% & 131 & +93.44 [+89.16, +96.95] & +93.44 [+89.62, +97.10] \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize All rows are recomputed from the single unified evaluation dump (\texttt{dump\_unified\_*.npz}, fixed encoder seed, identical scene list and point clouds). Paired scene-cluster bootstrap (B=1000, scene as the resampling unit; 10 descriptions share a scene representation). $\Delta$ is in R@1 percentage points; negative means the first condition is worse. $n$ scenes $=131$ at 80\% because 19 scenes never reach that coverage. n.s.\ = 95\% CI contains 0. C1 uses the coverage-matched \emph{scattered} subset as the control, averaged over its five draws per query. Note that C2 is significant only at high coverage and C5 is never significant for either model: point count per se is not the bottleneck. Rows under \emph{degradation rate} and \emph{selective risk} are levels (in \%), not differences; $^{\dagger}$ marks a 95\% CI that excludes 0. C2 and C3 compare clouds that differ in the sampling procedure as well as in the depth source or the region; with the sampling procedure held fixed (Table~\ref{tab:depthsource}) the depth-source effect is not significant, so C2 here is an upper bound.}
+\end{table}
+
+%% <<< end tables/table4_significance
+
+%% <<< end sections/sec6_diagnosis
+%% >>> inlined from sections/sec7_explain
+\section{Diagnosis II: What Explains the Errors?}
+\label{sec:explain}
+
+\subsection{Partial Observation Breaks Decisions, Not Only Averages}
+The mean recall loss understates what happens to individual queries. Restricting
+to queries the same model answered correctly on the full scene, the share that
+becomes wrong under partial observation is 76--84\% across stages and students,
+and every stage is significant (e.g. 80.7\% $[67.1,93.3]$ at 20\% coverage for
+bp-v3b; 76.4\% $[64.2,88.1]$ at the end of the trajectory). The effect is not
+an artefact of unanswerable queries: on the 367-query usable subset the
+degradation rate is 67.4--83.3\%, again significant at every stage.
+
+The transition is asymmetric, and the two directions have different denominators.
+Reporting both counts on the same query set (Table~\ref{tab:sig}):
+at 60\% coverage 127 of the 161 queries that were correct on the full scene become
+wrong, while 78 of the 1339 that were wrong become correct, so that 34 stay
+correct and 1261 stay wrong; the net loss of 49 queries is exactly the difference
+of the two directions. At 20\% coverage the corresponding counts are 130 and 39.
+Degradation is therefore far from the whole story: about half as many queries move
+in the opposite direction, and the net change in R@1 is the difference between two
+substantial flows rather than a one-way collapse. The degradation fraction
+(76.4--83.6\%, computed over previously correct queries) remains large and
+significant for both students.
+
+The model is also wrong exactly where it is most confident. Under the full
+scene, accepting only the 50\% most confident queries leaves a selective risk of
+86.0\%; at 20\% coverage the same procedure leaves 94.5\%, i.e. the confidence
+ranking becomes uninformative and the accepted subset is no better than the
+whole query set. The taxonomy below quantifies how much of this is caused by the
+observation.
+
+\subsection{Error Composition}
+Fig.~\ref{fig:taxonomy} classifies every query at three stages into four
+mutually exclusive buckets: correct; \emph{not fully supported by the available
+annotations} (at least one mentioned object is absent from the ScanNet
+annotation); \emph{genuine retrieval failure} (fully supported, but the model
+fails even on the full scene); and \emph{observation-induced} (the model is
+correct on the full scene and wrong under partial observation). We use the first
+bucket as a \emph{property of the query}, not as a cause attributed to the model:
+an object missing from a closed-set annotation may still exist in the scene, so
+the bucket measures what the annotation can support, not what failed. The pattern
+is stable across stages and across both students.
+
+On that reading, the annotation is the limiting factor for a large share of the
+set: 70.5\% of queries at 60\% coverage (70.8\% on the second student,
+70.9--72.3\% at other stages) mention an object that the annotation does not
+contain, and 41.7\% of all queries contain a near-miss word. Genuine retrieval
+failures account for 19.9--20.9\%, and errors whose cause can be traced to the
+observation process account for 1.9--2.9\% of queries. The practical consequence
+is a reporting one: aggregate retrieval error on this corpus mixes model
+behaviour with annotation coverage, which is why every decisive comparison in this
+paper is repeated on the 367-query subset that the annotation fully supports.
+
+Observation-induced errors nevertheless matter well beyond their share, because
+they are concentrated among queries the model used to get right, and they come
+with misplaced confidence: 27.6\% of queries at 60\% coverage are wrong while
+scoring higher than the median correct query, rising to 40.3\% at 20\%
+coverage. Confidence-based abstention therefore fails precisely where partial
+observation matters most.
+
+\subsection{After Controlling Query Length, Ambiguity Explains More Than Visibility}
+Table~\ref{tab:rq2} reports a nested logistic regression on 7310 (query, stage)
+samples, adding three blocks in order: query length ($M$ and word count),
+visibility (designed coverage and measured coverage), and gallery ambiguity
+($|C_{\mathrm{ann}}|$ and the length-controlled $D_{\mathrm{pct}}$), with
+scene-cluster bootstrap intervals. On the 1765 samples of the usable subset, the
+length block explains 5.85\% of the pseudo-$R^2$, the visibility block adds only
+0.40\%, and the ambiguity block adds 1.47\%. The distinction between "adds
+little" and "does not matter" is important here: visibility's incremental
+interval excludes zero, but its \emph{coefficients} (designed coverage and
+measured coverage) include zero for both students, whereas the ambiguity
+coefficients are significantly positive for both ($|C_{\mathrm{ann}}|$
+$+0.582\,[+0.089,+1.980]$ and $D_{\mathrm{pct}}$ $+0.469\,[+0.066,+1.278]$ for
+bp-v3b). On the full query set, which has a 94\% base error rate, no block is
+significant; we read that as evidence that the annotation gap, not these
+variables, drives the raw error count.
+
+This ordering is not an artefact of interval width: with a corrected 99.2\%
+window over the six block tests, $|C_{\mathrm{ann}}|$ remains significant for
+both students (lower bounds $+0.02$ and $+0.08$) and $D_{\mathrm{pct}}$ for the
+second student ($+0.01$), while bp-v3b's $D_{\mathrm{pct}}$ interval crosses zero
+($-0.04$); the two coverage coefficients are non-significant at every window we
+tried.
+
+It is also not an artefact of how the model is specified. Adding the blocks in
+the reverse order, and adding a quadratic coverage term to the visibility block,
+leaves the visibility block at 0.26--0.78\% against 0.53--5.85\% for the other
+two blocks, smallest in three of the four specifications; in bpartial-a's
+reversed order the length block is marginally smaller (0.54\% against 0.77\%),
+so we claim the ordering only for the full-range specification
+(Table~\ref{tab:rq2robust}). The ordering \emph{does} depend on the coverage
+range, however, and the aggregate hides it. Split at the median measured
+coverage, bp-v3b's lower half gives visibility more explanatory power than
+ambiguity (2.12\% against 1.78\%), whereas for bpartial-a the lower half is
+already ambiguity-led (2.04\% against 2.57\%); in the upper half visibility
+collapses for both (0.44\% and 0.29\% against 2.56\% and 3.14\%). This is the
+regression-side counterpart of the saturation in Fig.~\ref{fig:continuous}: early
+in a trajectory, how much has been observed still carries information; later it
+does not, and what remains is how ambiguous the query is in the gallery.
+
+Pseudo-$R^2$ values of this size should be read as a ranking of explanatory
+power, not as magnitudes: with a base error rate near 94\%, no small set of
+query features can explain most of the variance, and the ranking itself is the
+result. The same three-way comparison is consistent with the earlier evidence:
+coverage saturates early (Section~\ref{sec:diagnosis1}), a clean partial cloud
+shows no detected deficit against the full scene, and what remains correlated
+with failure is how ambiguous the query is within the gallery.
+
+\subsection{Does the Failure Come from the Query's Own Evidence Being Unseen?}
+A natural objection to the previous subsection is that global mesh coverage is
+the wrong quantity: what matters for a query is whether the objects \emph{that
+query} mentions have been observed. A scan may have covered many walls and floors
+while the piano named in the query never appeared, so a non-significant
+global-coverage coefficient would not show that semantic visibility is
+unimportant. We test this directly with the query-evidence coverage
+\begin{equation}
+V_q(t)=\frac{1}{|U(q)|}\sum_{u\in U(q)} v_u(t),
+\end{equation}
+where $U(q)$ are the object units that the query audit maps to ScanNet labels and
+$v_u(t)$ is the fraction of that unit's instance voxels visible at time $t$. It is
+computable for all 367 usable queries at every stage from the released audit and
+visibility tables.
+
+The hypothesis is not supported, and the point estimate lies on the opposite
+side in all ten (stage, student) cells, but the effect is small enough that we
+report it as a failure to detect the predicted relation rather than as evidence
+for its reverse. Within a fixed global-coverage stage, queries whose evidence is
+\emph{more} visible are retrieved \emph{worse}: the gap ranges from $-1.6$ to
+$-5.3$ points for bp-v3b and from $-1.6$ to $-4.9$ points for bpartial-a; the
+80\% cell is $-4.7$ points for bp-v3b, and with 183--185 queries per half only
+one cell in the whole table (bpartial-a at 40\%) has an interval that excludes
+zero (Table~\ref{tab:evidence}). The regression on the usable subset says the
+same thing: global coverage adds 0.2\% pseudo-$R^2$ and $V_q$ a further 0.2\%,
+against 1.7\% for length plus ambiguity, and $V_q$'s coefficient interval
+$[-0.71,+1.02]$ contains zero while the ambiguity coefficient does not
+($+0.59\,[+0.06,+1.46]$ for bp-v3b; $+0.85\,[+0.20,+1.48]$ for bpartial-a).
+
+We report this as a negative result rather than as a mechanism: under this
+protocol the failures are not explained by how much of the query's own evidence
+has been seen. Together with the ambiguity result, the picture is that the model
+is limited by how ambiguous the query is within the gallery, not by whether its
+objects are already visible.
+
+\subsection{Is the Information Missing, or the Representation Weak?}
+The analysis above shows what does not explain the failures. To bound what
+\emph{could} explain them, we built an \emph{oracle-assisted diagnostic baseline}
+that uses no point cloud at all: each scene is represented by the instances visible
+at that stage (from the per-instance visibility table) and each query by its
+audited object units, matched with inverse-document-frequency weights so that rare
+objects dominate the score. It reads the annotation and therefore has more
+information than any model that consumes a partial cloud; it is a diagnostic
+reference, not a competing method and not a strict performance bound
+(Table~\ref{tab:labelub}).
+
+The gap to the students is large and it grows with coverage. At 20\% coverage the
+label-only reader reaches 20.1\% R@1 (28.6\% on the usable subset if only object
+presence is scored, ignoring partial visibility) where the student reaches 4.7\%,
+and by the end of the trajectory it reaches 48.2--51.2\% against 6.5\%. The label bound improves
+monotonically with coverage, while the student's recall is nearly flat: the
+information that distinguishes the correct scene is largely present in the partial
+observations, and the headroom lies in the representation that consumes them. The
+same reading explains the negative result of the previous subsection: visibility of
+the query's objects carries real signal in the labels, but the encoder's response
+to it does not predict success.
+
+Because the baseline can exploit instances that are only barely observed, we also
+restrict it to instances observed at least to a threshold $\tau$: its usable-subset
+R@1 falls from 28.6\% ($\tau{=}0$, presence only) to 13.9\% ($\tau{=}0.5$) and
+7.4\% ($\tau{=}0.75$) at 20\% coverage, and from 50.7\% to 50.7\% and 44.7\% at the
+end of the trajectory. Even when every instance it uses must be at least
+three-quarters observed, the baseline stays well above what the point-cloud
+encoders achieve (4.7--7.5\%), so the conclusion is not an artefact of counting
+barely visible instances as available evidence.
+
+A second detail matters for interpretation: at no stage is every one of a query's
+units fully visible in its own scene (mean visibility 0.25 at the first stage,
+0.82 at the end on the usable subset, and never 1.0 for all units), so even the
+oracle reader works
+with partially observed evidence. The label bound is therefore not the ceiling of
+a perfect observer of the geometry; it is the ceiling of a perfect reader of the
+annotation.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig6_taxonomy}
+  \caption{Most queries are not fully supported by the available annotations, so
+  the raw error count mixes annotation coverage with model behaviour. Composition
+  of all 1500 queries at three stages; errors that the
+  observation itself causes are a small share of queries but a large share of
+  the queries the model previously answered correctly.}
+  \label{fig:taxonomy}
+\end{figure}
+
+%% >>> inlined from tables/table5_rq2
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{RQ2: what explains retrieval errors once query length is controlled.}
+  \label{tab:rq2}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Variable block & v3b & 95\% CI & bpart.\_a & 95\% CI \\
+    \midrule
+    \textit{all queries} ($n$=7310, err.\ 94.0\%) &  &  &  &  \\
+    L query length & +0.32 & [0.05, 2.72] & +0.17 & [0.06, 2.26] \\
+    V visibility & +0.17 & [0.02, 1.04] & +0.02 & [0.01, 0.79] \\
+    A ambiguity & +0.02 & [0.00, 0.73] & +0.28 & [0.03, 1.11] \\
+    ~~coverage coef. & -0.223 & [-1.302, +0.843] & -0.173 & [-1.114, +0.782] \\
+    \textit{object-groundable subset} ($n$=1765, err.\ 92.6\%) &  &  &  &  \\
+    L query length & +5.85 & [1.86, 11.05] & +1.01 & [0.05, 5.69] \\
+    V visibility & +0.40 & [0.04, 3.56] & +0.66 & [0.04, 2.64] \\
+    A ambiguity & +1.47 & [0.27, 7.70] & +2.71 & [0.52, 7.75] \\
+    ~~coverage coef. & -0.546 & [-2.225, +0.928] & +0.721 & [-0.478, +1.975] \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Nested logistic regression on (query, stage) samples; scene-cluster bootstrap (B=300). Each model column is the McFadden pseudo-$R^2$ increment $\Delta R^2_{\rm p}$ (\%) of that block, with its 95\% scene-cluster CI. ``L'' = query length ($M$, words), ``V'' = visibility (designed and measured coverage), ``A'' = gallery ambiguity ($|C_{\mathrm{ann}}|$, train-frozen $D_{\mathrm{pct}}$). Block $\Delta R^2$ for V has a CI lower bound above 0 but is two orders of magnitude smaller than L, and its \emph{coefficients} are non-significant for both models; the ambiguity block has significant coefficients for both models.}
+\end{table}
+
+%% <<< end tables/table5_rq2
+
+\textbf{Finding 4.} Partial observation breaks decisions that were already
+correct (76--84\% of previously correct queries become wrong, and they are held
+with above-median confidence), yet the largest block of failures is an
+annotation gap rather than the observation: 70.5\% of queries are not fully
+supported by the available annotation and only 1.9--2.9\% of queries fail because
+of the observation.
+
+\textbf{Finding 5.} Once query length is controlled, gallery ambiguity explains
+roughly four times more pseudo-$R^2$ than visibility (1.47\% versus 0.40\%), and
+its coefficients are significant for both students while the coverage
+coefficients are not.
+
+%% <<< end sections/sec7_explain
+%% >>> inlined from sections/sec8_reliability
+\section{Diagnosis III: Can Reliability Be Recovered?}
+\label{sec:reliability}
+
+\subsection{Confidence Collapses Under Partial Observation}
+Fig.~\ref{fig:risk}(a) plots selective risk against coverage for the full scene,
+the trajectory partial cloud at 20\% and 60\% coverage, a clean 60\% cloud and a
+coverage-matched scattered control, with two references for the extreme conditions:
+the risk of accepting in \emph{random} order (a horizontal line at that
+condition's error rate) and the risk of an \emph{ideal} ordering that puts every
+correct query first. All conditions are far from usable operating points: even at
+50\% coverage the risk of the accepted set is 86.0\% for the full scene and
+94.5\% for the 20\% trajectory cloud.
+
+The references change what we can claim. Because the error rate is 86--95\% to
+begin with, a high risk after accepting half the queries does not by itself show
+that the confidence ranking is useless; the question is how much of the gap
+between random ordering and ideal ordering the confidence signal actually
+closes. Table~\ref{tab:reliability} answers it: the area under the
+risk--coverage curve improves over random ordering by only 2.0--33\% of that gap
+across conditions (Fig.~\ref{fig:risk}(b)), the AUROC of confidence for
+correctness is 0.54--0.75, and AUPRC is 0.06--0.22 against a base rate (the share
+of correct queries) of 4.7--11.4\%. So the problem is not only that few queries
+are correct; the confidence signal is also a weak ranker of the correct ones, and
+it is weakest where partial observation is most severe (2.0\% of the gap closed
+for bp-v3b at 80\% coverage).
+
+This is the same effect the taxonomy showed from the other side: the queries that
+partial observation breaks are answered with above-median confidence, so
+abstention based on confidence fails where it is most needed.
+
+Given that the base confidence signal is unusable, we tested two families of
+additional evidence. Both are natural: if the model cannot be trusted
+globally, perhaps it can be trusted when the objects mentioned in the query are
+individually visible (object-level evidence), or when the retrieval decision
+itself has been stable along the trajectory (trajectory evidence). Neither works,
+and the three probes localise why: the object prompt carries only a weak
+``object present'' signal on complete scenes (AUROC 0.607--0.611), that signal
+does not track the object's visibility along the trajectory ($\rho=-0.016$), and
+on annotation-matched hard candidates even the strongest teacher-side
+representation sits at chance (0.486--0.541 pair accuracy). Winner-stability
+features are no better: adding them never improves out-of-fold risk and at fine
+causal granularity measurably hurts, while the best single predictor remains a
+static confidence statistic. Appendix~\ref{app:negative} reports both families in
+full, including a leakage case study in which an oracle-only ``rank of the
+winner'' feature turned the same non-result into an apparent large gain
+($\Delta\mathrm{AURC}=-0.1165$); we keep it because any trajectory-based
+reliability method is exposed to exactly this failure mode.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig7_risk_coverage}
+  \caption{Confidence is a weak ranker and gets weaker under partial observation.
+  (a) Selective risk against coverage; the dotted lines are the risk of accepting
+  in random order for the full scene and for the 20\% partial cloud, and the
+  dashed line is the risk of an ideal ordering (all correct queries first). (b)
+  The share of the random-to-ideal gap that the confidence signal closes: 2\% at
+  20\% coverage against 15\% for the full scene.}
+  \label{fig:risk}
+\end{figure}
+
+\textbf{Finding 6.} No reliability signal we tested survives the protocol.
+Object-level evidence is at chance on annotation-matched candidates, and
+trajectory features add no selective-prediction value at either causal
+granularity; the best single predictor remains a static confidence statistic.
+
+%% <<< end sections/sec8_reliability
+%% >>> inlined from sections/sec9_discussion
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What the Evidence Says Together}
+The results combine into one picture. Past a low-coverage threshold, a retrieval
+system does not lack information about the scene; it lacks the information that
+happens to discriminate this query from the rest of the gallery. R@1 saturates
+by roughly 40\% coverage, a coverage-matched scattered control performs nearly as
+well as the complete scene, and a noise-free cloud of the trajectory's own
+region shows no detected deficit against the complete scene, with the interval
+bounding any deficit at 4.6 points. What does
+move performance is the \emph{spatial form} of the observation rather than its
+amount or its location: at the same point budget and the same coverage, a
+contiguous patch is worth 6.4--7.7 points less than a scattered subset of the
+same size, while the trajectory's own region is \emph{better} than a random
+contiguous patch by 1.9--4.8 points. The cost of sensor noise then grows with
+coverage in the unmatched comparison, but it does not survive matching the
+sampling procedure: re-rendering the mesh along the same rays changes R@1 by less
+than 2.3 points at every stage, with no interval excluding zero. Sensor noise is
+therefore a small and model-dependent term, not a first-order cost.
+
+That reframing changes the practical reading. The intuitive remedies, collecting
+longer trajectories or denser clouds, address the components we find to be nearly
+free; the expensive component is concentration of the observation in one local
+patch. A system that aggregates several partial observations from different
+viewpoints should therefore do much better than one feeding a single accumulated
+patch of the same size, and that is a cheap change compared with acquiring more
+geometry. It also explains why the query's own evidence being unobserved does not
+predict failure (\S\ref{sec:explain}): what is missing is not one object but the
+gallery-discriminative context that a scene-wide spread of points provides.
+
+The label-only bound of \S\ref{sec:explain} locates the remaining headroom on the
+model side. A reader that sees the annotation but never a point cloud reaches
+20--51\% R@1 on the same queries and stages where the students reach 5--8\%, so
+the observations contain far more discriminative information than the current
+encoder extracts from them. Taken with the two findings above, the order of
+remedies for this task is: improve how scene representations are trained for
+partial observations first; aggregate spread-out observations second; acquire more
+geometry or a better sensor last.
+
+The error decomposition then relocates the problem. Most queries (70.5\% at 60\%
+coverage) are not fully supported by the available closed-set annotation, so the
+raw error count is not a clean measure of the model; only 1.9--2.9\% of queries
+fail for a reason traceable to the observation process, and we therefore treat
+annotation coverage as a property of the query rather than as a cause of model
+failure. Among the factors we can measure, gallery
+ambiguity explains more of the residual error than visibility, with
+length-controlled ambiguity coefficients that are significant for both students
+and coverage coefficients that are not. For practitioners this argues against
+the intuitive remedy of collecting longer trajectories or denser clouds, and in
+favour of two less glamorous ones: aligning the annotation with the way people
+actually describe scenes, and treating retrieval as a decision that should know
+how ambiguous the query is.
+
+\subsection{Why Reliability Recovery Fails Here}
+Both reliability families we tried were designed around the right intuition: an
+object that is visible should raise the score of a scene that contains it, and a
+decision that has been stable for several checkpoints should be more trustworthy
+than one that keeps flipping. Both failed for a reason that the protocol can
+localise. The object prompt does not track visibility ($\rho
+\approx 0$), so the evidence the method needs does not reach the encoder; and
+the best trajectory feature is dominated by a static one, so the history carries
+no information that the current confidence does not already carry. The leakage
+case study sharpens the point: a feature that is invisible to a casual reader
+but unavailable online turned a null result into a large apparent gain. We
+therefore suggest that partial-observation reliability claims should be reported
+together with the online-availability of every feature they use.
+
+\subsection{Limitations}
+\textbf{Backbone strength.} The condition curves, the decomposition, the
+continuous curve and the reliability analyses use student encoders whose
+full-scene R@1 is 10.7--11.4\%, against 23.4\% for the reproduced upstream
+reference. Their sensitivity to partial observation may not transfer: a stronger
+encoder could be more robust, or could lose more because it exploits detail that
+partial clouds destroy. We verified the upstream reference only in the
+full-scene condition, because its input pipeline consumes preprocessed grid
+features rather than clouds we can relabel. Every degradation number in this
+paper should be read as a property of a system of this strength.
+
+\textbf{Coverage is a proxy.} Stages are defined by mesh coverage relative to the
+scene's reconstruction, and the clock is driven by usable sampled frames.
+Neither is a semantic measure of "how much of the query's evidence is present",
+and the trajectory is a human scan rather than a robot exploration policy. The
+protocol is therefore a controlled model of partial observation, not a
+simulation of deployment.
+
+\textbf{Spread versus object diversity.} The two region controls of
+\S\ref{sec:diagnosis1} are coverage-matched, but at low coverage the scattered
+subset is also spread out \emph{and} touches three times as many distinct
+instances, and the two covariates move together across stages
+(Table~\ref{tab:regionstats}). The claim we can defend is that a localised sample
+loses to a spread one; separating "the points are spread" from "the sample touches
+more objects" needs a third control that matches instance coverage---for example a
+scattered subset restricted to the same instance set as the contiguous patch, at
+the same budget. We did not run it, and we report the collinearity rather than
+resolving it in favour of the more attractive explanation.
+
+\textbf{Annotation gap.} Roughly three quarters of the queries are not fully
+groundable against ScanNet's annotation, which is why we report the usable
+subset alongside every decisive comparison. The usable subset carries its own
+limit: with 367 queries and 118 scenes, its intervals are wide, and the
+trajectory-versus-random contrast loses significance there even though its
+point estimate is unchanged. Both subsets agree on the two claims we rely on
+most: degradation is large, and partial observation is reliably worse than the
+full scene.
+
+\textbf{Scale of the gallery and the observation window.} The gallery is fixed at
+150 scenes for every system, so absolute recall values are low by construction
+and are meaningful for comparison rather than as state-of-the-art numbers. The
+finest causal clock starts at 9.1\% average coverage, so we cannot describe the
+behaviour in the very first moments of a trajectory.
+
+\textbf{Statistical power and multiplicity.} The claims that carry the paper are
+insensitive to the width of the test family: the partial-versus-full loss and the
+point-count null hold under a fourteen-contrast correction, the degradation rates
+hold under a 99.5\% window for every stage and both students, and the
+gallery-ambiguity coefficients hold under a corrected 99.2\% window. The
+region-versus-noise decomposition is the exception. With 150 scenes, a 3--4 point
+R@1 difference has an interval that excludes zero only when the family is narrow
+(three primary contrasts): bp-v3b reaches significance at 20\% coverage and
+bpartial-a at 40\%, but no stage is significant for both students simultaneously.
+We therefore report it as a per-model, per-stage effect that is consistent in
+sign across two independent students and all stages, and we note that a larger
+gallery, or several training seeds per student, would be needed to make it
+stage-independent. This is a limitation of power, not a claim that the effect is
+absent.
+
+\textbf{Scope of the negative results.} Our reliability findings show that these
+particular probes and features do not work on these encoders. They do not
+establish that reliability under partial observation is unrecoverable; they
+remove two specific hypotheses and provide the audit trail that a third attempt
+would need.
+
+\textbf{No equivalence claims.} Where a contrast is not significant we report the
+interval rather than the absence of an effect. For the clean partial cloud the
+interval bounds any deficit at 4.6 points, so the claim that point count is not
+the binding constraint rests on the dose--response (halving the budget is nearly
+free) rather than on that null. The same discipline applies to the
+query-evidence test of \S\ref{sec:explain}: its point estimate is negative and
+significant in the cross-query design, but the within-scene version has only
+34--36 scenes with enough usable queries to compare groups, so we report it as a
+negative result with limited power rather than as an established effect.
+
+\textbf{The label bound is an oracle.} The label-only reader of
+\S\ref{sec:explain} sees the instance annotation and the query's mapped units, so
+it bounds what a perfect reader of the annotation could achieve. It does not show
+that a deployable method could reach that level, and it inherits any error in the
+annotation itself; on the full query set, where some units are missing from the
+annotation, it also reflects that gap rather than only the representation.
+
+\subsection{Future Work}
+Three directions follow from the boundaries above. First, the protocol should be
+repeated with an encoder that reaches the upstream reference level under partial
+observation, which requires either a partial-aware training pipeline for that
+architecture or a teacher that can consume relabelled clouds. Second, the
+annotation gap should be addressed at the source: a description-side audit
+against open-vocabulary labels, rather than against closed-set instance
+annotations, would show how much of the 70\% is an artefact of the annotation
+ontology. Third, given that ambiguity explains more than visibility, retrieval
+methods for this setting should predict the size and composition of the
+candidate set and use it in calibration rather than optimising recall alone.
+
+%% <<< end sections/sec9_discussion
+%% >>> inlined from sections/sec10_conclusion
+\section{Conclusion}
+We introduced a trajectory-derived partial-observation protocol for
+scene-level text-to-3D retrieval: one gallery of 150 ScanNet scenes and 1500
+audited queries, five coverage stages along each real RGB-D trajectory, a causal
+checkpoint clock, and four conditions compared at an identical 2048-point budget
+under paired, scene-clustered statistics.
+
+The protocol shows that the cost of partial observation is not the amount of the
+scene that is missing. Recall saturates by roughly 40\% coverage, random dropout is
+nearly free, and a clean cloud of the trajectory's own region shows no detected
+deficit against the complete scene. Comparing observations at an identical budget
+and coverage, what changes performance is instead how the observed points are
+distributed in space; sensor noise, once the sampling procedure is matched,
+produces no stable difference in our sample. Partial observation also breaks
+decisions that were already correct, and those decisions are held with misplaced
+confidence, although roughly half as many queries move in the opposite direction.
+
+The error decomposition redirects the problem. A large share of the descriptions
+cannot be fully supported by the available closed-set annotations, so the raw error
+count is not a measure of the model alone; after controlling for query length the
+explanatory power lies with gallery ambiguity rather than with visibility, and the
+queries whose own evidence is visible are not the ones that succeed. A label-only
+reader on the same queries and stages reaches 20--51\% R@1 where our encoders reach
+5--8\%, which locates the headroom in the representation rather than in the
+observations. Our attempt to recover reliability under partial observation failed
+in two independent ways, and we report both, including the oracle-leakage artefact
+that can make such an attempt look successful. The protocol, the audit tables and
+the analysis code are released so that the next attempt starts from a measured
+baseline rather than from an assumption.
+
+%% <<< end sections/sec10_conclusion
+
+\begin{appendices}
+
+%% >>> inlined from sections/appendix_a
+\section{The superseded decomposition, and why an unmatched control misleads}
+\label{app:unmatched}
+
+% sn-jnl 的附录编号是 "附录字母 + 全局计数器"，不重置的话第一张表就成了 B5。
+% 每个附录开头重置一次，读者看到的是 A1/B1/C1 这样的干净编号。
+\setcounter{figure}{0}
+\setcounter{table}{0}
+
+The first version of this study compared the trajectory cloud against two controls
+that were not matched to it: a random region of roughly the same \emph{point} count
+(which, measured in mesh voxels, covered about an order of magnitude less of the
+scene than the trajectory did) and a set of clean points drawn from the
+trajectory's own voxels but re-sampled from mesh vertices rather than from the
+sensor's rays. We report that decomposition here, not as evidence, but because it
+is the concrete form of the trap that \S\ref{sec:diagnosis1} warns about.
+
+Fig.~\ref{fig:decomp} decomposes the gap between the trajectory cloud and the
+unmatched random control into a \emph{layout} component (random region minus
+same-region clean points) and a \emph{noise} component (same-region clean minus
+trajectory). The two components have opposite profiles: the layout component is
+largest at 20\% coverage (2.8 points) and reverses at 80\% ($-1.9$), while the
+noise component grows with coverage and peaks at 80\% (5.7 points). Read on its
+own, that figure says that late in a trajectory the binding constraint is sensor
+noise.
+
+The matched controls of this paper overturn that reading on two counts. First,
+holding the sampling procedure fixed and re-rendering the mesh along the identical
+camera rays removes the depth-source effect entirely (Table~\ref{tab:depthsource},
+0 of 10 cells significant), so most of the 5.7-point ``noise'' peak is a
+re-sampling artefact. Second, matching the coverage turns the ``random region''
+component into a scattered control that matches the full scene at every stage
+(Table~\ref{tab:regionvar}), so the layout component was never about the
+trajectory's \emph{region} at all: it was about how spread the observation is
+(Table~\ref{tab:regionstats}). The two errors compound in the same direction, and
+both of them flatter the sensor-noise explanation.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig4_decomposition}
+  \caption{The superseded decomposition, kept as a case study in how an unmatched
+  control misleads. Layout cost is random region minus clean and noise cost is
+  clean minus trajectory, both on the pre-B0 controls that matched neither the
+  spatial layout nor the sampling procedure. On these controls the noise component
+  peaks at 5.7 points at 80\% coverage, which is what led the earlier draft to
+  attribute the late-stage loss to sensor noise. Holding the sampling procedure
+  fixed removes the effect (Table~\ref{tab:depthsource}), so the figure is
+  illustrative and not part of this paper's evidence.}
+  \label{fig:decomp}
+\end{figure}
+
+%% <<< end sections/appendix_a
+%% >>> inlined from sections/appendix_b
+\section{Supporting statistics}
+\label{app:stats}
+
+\setcounter{table}{0}
+\setcounter{figure}{0}
+
+This appendix collects the tables that the main text refers to but does not need
+in line: the multiplicity check, the reliability references, the query-evidence
+coverage analysis, the RQ2 robustness variants, the region and depth-source
+controls, the label-only upper bound, and the verification of the region
+controls.
+
+\subsection{Multiplicity}
+%% >>> inlined from tables/table7_multiplicity
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{Multiplicity check: Bonferroni-corrected intervals for the pre-specified contrasts.}
+  \label{tab:multiplicity}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{llrrrr}
+    \toprule
+    Contrast & Stage & v3b [95\% CI] & v3b [99.6\% CI] & bpart.\_a [95\% CI] & bpart.\_a [99.6\% CI] \\
+    \midrule
+    $\star$ trajectory $-$ scattered & 20\% & -5.55 [-8.2, -3.0] & [-9.5, -1.7]$^{\dagger}$ & -4.19 [-7.5, -1.0] & [-9.1, +0.7] \\
+    trajectory $-$ scattered & 40\% & -4.81 [-7.9, -2.0] & [-10.0, -0.8]$^{\dagger}$ & -4.79 [-8.1, -2.0] & [-9.7, -0.8]$^{\dagger}$ \\
+    trajectory $-$ scattered & 60\% & -2.87 [-6.4, +0.5] & [-9.3, +2.2] & -4.35 [-7.4, -1.5] & [-9.3, -0.5]$^{\dagger}$ \\
+    trajectory $-$ scattered & 80\% & -5.45 [-8.9, -1.9] & [-10.8, -0.5]$^{\dagger}$ & -4.50 [-7.8, -1.2] & [-9.3, +0.3] \\
+    trajectory $-$ scattered & end & -3.95 [-7.1, -0.7] & [-7.9, +1.0] & -4.99 [-8.2, -1.8] & [-9.2, -0.7]$^{\dagger}$ \\
+    trajectory $-$ clean & 20\% & -1.60 [-4.9, +1.3] & [-6.3, +2.3] & -1.60 [-5.3, +1.9] & [-6.8, +3.7] \\
+    trajectory $-$ clean & 60\% & -1.87 [-5.8, +2.5] & [-7.2, +4.4] & -3.33 [-6.3, -0.3] & [-7.7, +0.9] \\
+    trajectory $-$ clean & 80\% & -5.57 [-9.3, -1.9] & [-11.2, -0.5]$^{\dagger}$ & -4.20 [-7.9, -0.8] & [-8.9, +0.9] \\
+    clean $-$ scattered & 20\% & -3.95 [-7.2, -0.8] & [-8.6, +0.5] & -2.59 [-6.3, +1.0] & [-8.2, +2.7] \\
+    clean $-$ scattered & 60\% & -1.00 [-3.3, +1.4] & [-4.2, +2.7] & -1.01 [-3.2, +1.2] & [-4.5, +2.2] \\
+    clean $-$ scattered & 80\% & +0.12 [-2.5, +2.7] & [-3.4, +4.2] & -0.31 [-2.6, +1.8] & [-3.8, +2.6] \\
+    $\star$ partial $-$ full scene & 20\% & -6.07 [-9.2, -3.4] & [-10.6, -2.0]$^{\dagger}$ & -5.73 [-9.7, -2.0] & [-11.3, -0.8]$^{\dagger}$ \\
+    partial $-$ full scene & 60\% & -3.27 [-6.9, +0.5] & [-9.0, +2.3] & -5.40 [-9.0, -2.1] & [-11.3, -0.9]$^{\dagger}$ \\
+    $\star$ clean $-$ full scene & 60\% & -1.40 [-4.0, +1.1] & [-5.7, +2.8] & -2.07 [-4.8, +0.3] & [-6.4, +1.7] \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Multiplicity check for the fourteen C1--C5 contrasts; every entry is $\Delta$R@1 in percentage points. The second interval for each model is a Bonferroni-corrected 99.6\% window ($\alpha=0.05/14$) obtained from the same paired scene-cluster bootstrap (B=1000) by widening the percentile window; $^{\dagger}$ marks a corrected interval that excludes zero. $\star$ marks the three contrasts that form the primary family of \S\ref{sec:protocol} (C1 at 20\%, C4 at 20\%, C5 at 60\%, one per sub-question of RQ1). Against that narrower family ($\alpha=0.05/3$) the contrasts that survive are --- bp\_v3b: C1@20\%, C4@20\%; bpartial\_a: C1@20\%, C4@20\%. Under the conservative fourteen-contrast window ($\alpha=0.05/14$) the surviving contrasts are --- bp\_v3b: C1@20\%, C1@40\%, C1@80\%, C2@80\%, C4@20\%; bpartial\_a: C1@40\%, C1@60\%, C1@end, C4@20\%, C4@60\%.}
+\end{table}
+
+%% <<< end tables/table7_multiplicity
+
+\subsection{Reliability and selective risk}
+%% >>> inlined from tables/table8_reliability
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{Selective risk against two references: random acceptance and ideal ordering.}
+  \label{tab:reliability}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{llrrrrrrr}
+    \toprule
+    Condition & Model & Err.\ (\%) & AUROC & AUPRC & Risk@50 & AURC conf. & AURC ideal & Gap (\%) \\
+    \midrule
+    full & bp\_v3b & 89.3 & 0.640 & 0.173 & 86.0 & 0.846 & 0.653 & 19.3 \\
+    full & bpartial\_a & 88.6 & 0.642 & 0.184 & 84.7 & 0.837 & 0.639 & 19.6 \\
+    partial 20\% & bp\_v3b & 95.3 & 0.574 & 0.060 & 94.5 & 0.946 & 0.811 & 5.2 \\
+    partial 20\% & bpartial\_a & 94.3 & 0.601 & 0.106 & 92.9 & 0.916 & 0.781 & 16.9 \\
+    partial 60\% & bp\_v3b & 92.5 & 0.636 & 0.101 & 89.7 & 0.907 & 0.732 & 9.6 \\
+    partial 60\% & bpartial\_a & 94.0 & 0.694 & 0.126 & 91.5 & 0.901 & 0.772 & 23.3 \\
+    partial 80\% & bp\_v3b & 94.1 & 0.543 & 0.065 & 93.4 & 0.938 & 0.775 & 2.0 \\
+    partial 80\% & bpartial\_a & 94.7 & 0.593 & 0.095 & 93.4 & 0.925 & 0.793 & 14.7 \\
+    clean 60\% & bp\_v3b & 90.7 & 0.631 & 0.145 & 87.5 & 0.870 & 0.686 & 16.5 \\
+    clean 60\% & bpartial\_a & 90.7 & 0.721 & 0.194 & 85.5 & 0.844 & 0.686 & 28.5 \\
+    scattered 20\% & bp\_v3b & 90.9 & 0.638 & 0.147 & 88.0 & 0.871 & 0.690 & 17.2 \\
+    scattered 20\% & bpartial\_a & 90.8 & 0.745 & 0.217 & 84.8 & 0.835 & 0.689 & 33.2 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Selective risk with two references: \emph{AURC ideal} is the risk of a ranking that puts every correct query first, and random acceptance has an AURC equal to the error rate, so both are omitted as columns (the AUPRC baseline is $1-$error rate for the same reason). \emph{Gap closed} is $(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm conf})/(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm ideal})$, so 0\% means the confidence signal is no better than random and 100\% means it is perfect. The confidence signal closes at most 33\% of the gap and as little as 2\%, which is the quantitative form of the claim that ranking quality, not merely the error rate, is the problem.}
+\end{table}
+
+%% <<< end tables/table8_reliability
+%% >>> inlined from tables/table9_query_evidence
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{Query-evidence coverage $V_q(t)$ does not explain the failures.}
+  \label{tab:evidence}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Stage & v3b $\Delta$R@1 (high $-$ low $V_q$) & $V_q$ median & bpartial\_a $\Delta$R@1 & $V_q$ median \\
+    \midrule
+    20\% & -1.6 [-6.9, +3.9] & 0.23 & -2.1 [-7.7, +3.1] & 0.23 \\
+    40\% & -4.3 [-9.6, +0.5] & 0.44 & -4.9 [-9.6, -0.3]$^{\dagger}$ & 0.44 \\
+    60\% & -1.6 [-10.1, +8.7] & 0.64 & -1.6 [-6.0, +4.2] & 0.64 \\
+    80\% & -4.7 [-9.7, +2.1] & 0.81 & -3.3 [-7.5, +1.0] & 0.81 \\
+    end & -5.3 [-11.2, +0.7] & 0.85 & -2.6 [-8.4, +3.8] & 0.85 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize $V_q(t)$ is the mean visibility of the instances that the query's audited object units refer to, computed by joining the query audit with the per-instance visibility table; it is available for all 367 usable queries at every stage. Within a fixed global coverage stage, the point estimate puts queries whose evidence is \emph{more} visible on the \emph{worse} side in all ten (stage, student) cells, but the halves carry 183--185 queries each and only one cell (bpartial\_a at 40\%) has an interval that excludes zero ($^{\dagger}$); we therefore report a failure to detect the hypothesised positive relation, not evidence for the reverse one. The regression on the usable subset agrees: global coverage adds 0.2\% pseudo-$R^2$, $V_q$ a further 0.2\% and length plus ambiguity 1.7\%, and in the full model $V_q$'s coefficient interval crosses zero ($[-0.71,+1.02]$) while the ambiguity coefficient does not.}
+\end{table}
+
+%% <<< end tables/table9_query_evidence
+
+\subsection{RQ2 robustness}
+%% >>> inlined from tables/table10_rq2_robustness
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{RQ2 robustness: block order, quadratic coverage, and a coverage split.}
+  \label{tab:rq2robust}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{llrrr}
+    \toprule
+    Model & Setting & $\Delta R^2_{\rm p}$: L & $\Delta R^2_{\rm p}$: V & $\Delta R^2_{\rm p}$: A \\
+    \midrule
+    bp\_v3b & L→V→A (main) & +5.85 & +0.40 & +1.47 \\
+    bp\_v3b & L→V(+cov²)→A & +5.85 & +0.47 & +1.48 \\
+    bp\_v3b & A→V→L (reversed) & +5.22 & +0.26 & +2.24 \\
+    bp\_v3b & A→V(+cov²)→L & +5.14 & +0.42 & +2.24 \\
+    bp\_v3b & lower half of coverage & +6.17 & +2.12 & +1.78 \\
+    bp\_v3b & upper half of coverage & +5.78 & +0.44 & +2.56 \\
+    bpartial\_a & L→V→A (main) & +1.01 & +0.66 & +2.71 \\
+    bpartial\_a & L→V(+cov²)→A & +1.01 & +0.66 & +2.72 \\
+    bpartial\_a & A→V→L (reversed) & +0.54 & +0.77 & +3.08 \\
+    bpartial\_a & A→V(+cov²)→L & +0.53 & +0.78 & +3.08 \\
+    bpartial\_a & lower half of coverage & +1.00 & +2.04 & +2.57 \\
+    bpartial\_a & upper half of coverage & +1.04 & +0.29 & +3.14 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Robustness of the explanatory-power ordering on the 1765 usable (query, stage) samples. Each cell is the marginal $\Delta$pseudo-$R^2$ of that block in the order given (so the reversed rows show how much of a block's contribution is shared with the others). Across the four full-range specifications the visibility block is the smallest, and it stays below 0.35\% throughout. Splitting the sample at the median measured coverage \emph{reverses} the ranking, however: in the lower half visibility explains more than ambiguity, and in the upper half the reverse holds. The claim we support is therefore the full-range one; the split is the regression-side counterpart of the saturation in Fig.~\ref{fig:continuous}.}
+\end{table}
+
+%% <<< end tables/table10_rq2_robustness
+
+\subsection{The region and depth-source controls}
+%% >>> inlined from tables/table11_region_variants
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{Region choice versus spatial layout: three controls at an identical budget.}
+  \label{tab:regionvar}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{lrrrrrrr}
+    \toprule
+    Stage & Model & traj. & contig. & scat. & contig $-$ scat & stage $-$ contig \\
+    \midrule
+    20\% & bp\_v3b & 4.67 & 4.81$\pm$0.87 & 10.21$\pm$0.94 & -5.40 [-7.26, -3.39]$^{\dagger}$ & -0.15 [-1.80, +1.46] \\
+    20\% & bpartial\_a & 5.67 & 4.24$\pm$1.12 & 9.85$\pm$0.38 & -5.61 [-7.66, -3.35]$^{\dagger}$ & +1.43 [-0.45, +3.22] \\
+    40\% & bp\_v3b & 5.40 & 5.95$\pm$0.88 & 10.21$\pm$0.96 & -4.27 [-5.85, -2.53]$^{\dagger}$ & -0.55 [-2.56, +1.26] \\
+    40\% & bpartial\_a & 5.53 & 6.16$\pm$0.94 & 10.32$\pm$0.95 & -4.16 [-5.94, -2.12]$^{\dagger}$ & -0.63 [-2.79, +1.33] \\
+    60\% & bp\_v3b & 7.47 & 7.61$\pm$0.93 & 10.33$\pm$0.58 & -2.72 [-4.24, -1.05]$^{\dagger}$ & -0.15 [-2.82, +2.36] \\
+    60\% & bpartial\_a & 6.00 & 7.60$\pm$0.80 & 10.35$\pm$0.70 & -2.75 [-4.53, -0.96]$^{\dagger}$ & -1.60 [-3.59, +0.30] \\
+    80\% & bp\_v3b & 5.88 & 9.80$\pm$0.85 & 11.33$\pm$0.80 & -1.53 [-2.68, -0.37]$^{\dagger}$ & -3.92 [-6.33, -1.52]$^{\dagger}$ \\
+    80\% & bpartial\_a & 5.27 & 8.60$\pm$1.11 & 9.77$\pm$0.62 & -1.18 [-2.24, -0.07]$^{\dagger}$ & -3.33 [-5.61, -1.04]$^{\dagger}$ \\
+    end & bp\_v3b & 6.47 & 9.24$\pm$0.49 & 10.41$\pm$0.53 & -1.17 [-2.21, -0.04]$^{\dagger}$ & -2.77 [-5.48, -0.15]$^{\dagger}$ \\
+    end & bpartial\_a & 5.60 & 8.91$\pm$0.35 & 10.59$\pm$0.56 & -1.68 [-2.77, -0.62]$^{\dagger}$ & -3.31 [-5.78, -0.91]$^{\dagger}$ \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize R@1 (\%) for the same 2048-point, noise-free budget under three ways of choosing the observed region: the trajectory's own region, a random \emph{contiguous} region grown to the same voxel count, and a random \emph{scattered} subset of the same size. Contiguous values are means over five random regions per scene, with the standard deviation over draws; contrasts are paired scene-cluster bootstrap intervals (B=2000, $^{\dagger}$ marks an interval excluding zero). A contiguous observation is the hardest condition and a scattered one the easiest, near the full-scene level (10.7--11.4\%), and the trajectory sits with the contiguous control, not with the scattered one. The contiguous-versus-scattered gap is 1.2--5.6 points and excludes zero in all ten (stage, student) cells, so a localised sample is reliably worse at the same budget and the same coverage. Against a coverage-matched \emph{contiguous} patch the trajectory is indistinguishable in 6 of the 10 cells and significantly worse in 4 (80\% and end, both students), so the region the trajectory happens to cover is not what identifies it at low and mid coverage. Table~\ref{tab:regionstats} reports what the two controls actually are: the same coverage to the fourth decimal, 96--99\% of contiguous regions in a single connected component, and the caveat that the scattered subset is both more spread out and touches more distinct instances.}
+\end{table}
+
+%% <<< end tables/table11_region_variants
+
+Fig.~\ref{fig:regionctl} draws the two controls against the full scene for two
+scenes, and Table~\ref{tab:regionstats} quantifies them; both are discussed in
+\S\ref{sec:diagnosis1}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig8_region_controls}
+  \caption{The two region controls, drawn against the full scene (light grey).
+  Rows are the three ways of spending the same 2048-point budget at the same
+  coverage---the real trajectory, a coverage-matched contiguous patch, and a
+  coverage-matched scattered subset---for two scenes (one whose trajectory hugs a
+  single wall, one whose early trajectory is a single corner); columns are the
+  coverage stages. The contiguous patch is one connected blob that grows and, at
+  80\% and end, necessarily fills most of the room; the scattered subset is spread
+  over the scene from the start. This is the figure that justifies calling the
+  contig$-$scat contrast a \emph{layout} contrast, and
+  Table~\ref{tab:regionstats} quantifies it.}
+  \label{fig:regionctl}
+\end{figure}
+
+%% >>> inlined from tables/table14_region_controls
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{Verification of the two region controls: coverage, spread, connectivity and instance coverage.}
+  \label{tab:regionstats}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{lcrcc}
+    \toprule
+    Stage & Coverage (\%) & Spread: traj / contig / scat & Single-comp.\ (\%) & Instances: traj / contig / scat \\
+    \midrule
+    20\% & 20.8 & 0.34 / 0.28 / 0.57 & 99 & 16 / 10 / 32 \\
+    40\% & 40.7 & 0.47 / 0.38 / 0.57 & 97 & 24 / 17 / 32 \\
+    60\% & 60.8 & 0.55 / 0.46 / 0.57 & 97 & 30 / 22 / 32 \\
+    80\% & 80.4 & 0.58 / 0.52 / 0.57 & 97 & 31 / 27 / 32 \\
+    end & 85.9 & 0.59 / 0.54 / 0.57 & 96 & 32 / 29 / 32 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize What the two noise-free controls actually are, re-derived from the mesh: coverage is the fraction of the scene's 5\,cm mesh voxels the region occupies and matches the trajectory's own coverage exactly for every scene and stage (max deviation 0). \emph{Spread} is the median distance from a sampled point to that cloud's centroid, in units where the scene radius is 1; the scattered subset is about twice the contiguous patch at 20\% coverage but converges to it by the end of the trajectory, because a large contiguous patch necessarily covers most of a room. \emph{Instances} counts how many annotated instances the region touches (median per scene of a median of 32 instances); the scattered subset touches essentially all of them at every stage. This is the limit of the comparison: the contig$-$scat R@1 gap tracks the spread gap ($r=-0.99$ over the ten (stage, student) cells) but equally tracks the instance gap ($r=-0.99$), and the two covariates are collinear ($r=1.00$). We therefore claim that \emph{localised} observations lose to spread ones, and leave separating spatial spread from object diversity to a control that matches both (\S\ref{sec:discussion}).}
+\end{table}
+
+%% <<< end tables/table14_region_controls
+%% >>> inlined from tables/table12_depth_source
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{Depth source versus spatial layout, with the sampling procedure held fixed.}
+  \label{tab:depthsource}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{llrrrrr}
+    \toprule
+    Stage & Model & trajectory & mesh depth & scattered & mesh $-$ traj. & mesh $-$ scat. \\
+    \midrule
+    20\% & bp\_v3b & 4.67 & 5.33 & 10.21 & +0.67 [-1.06, +2.53] & -4.88 [-6.89, -2.81]$^{\dagger}$ \\
+    20\% & bpartial\_a & 5.67 & 6.20 & 9.85 & +0.53 [-1.92, +2.81] & -3.65 [-6.16, -1.11]$^{\dagger}$ \\
+    40\% & bp\_v3b & 5.40 & 6.93 & 10.21 & +1.53 [-1.16, +4.08] & -3.28 [-5.64, -0.96]$^{\dagger}$ \\
+    40\% & bpartial\_a & 5.53 & 5.33 & 10.32 & -0.20 [-2.56, +2.13] & -4.99 [-7.28, -2.62]$^{\dagger}$ \\
+    60\% & bp\_v3b & 7.47 & 6.87 & 10.33 & -0.60 [-3.16, +2.12] & -3.47 [-5.44, -1.55]$^{\dagger}$ \\
+    60\% & bpartial\_a & 6.00 & 6.80 & 10.35 & +0.80 [-1.65, +3.37] & -3.55 [-5.63, -1.48]$^{\dagger}$ \\
+    80\% & bp\_v3b & 5.88 & 8.17 & 11.33 & +2.29 [-0.86, +5.26] & -3.16 [-5.52, -0.82]$^{\dagger}$ \\
+    80\% & bpartial\_a & 5.27 & 7.40 & 9.77 & +2.14 [-0.60, +4.89] & -2.37 [-4.51, -0.15]$^{\dagger}$ \\
+    end & bp\_v3b & 6.47 & 7.80 & 10.41 & +1.33 [-1.33, +3.85] & -2.61 [-4.55, -0.73]$^{\dagger}$ \\
+    end & bpartial\_a & 5.60 & 6.47 & 10.59 & +0.87 [-1.20, +2.99] & -4.12 [-5.79, -2.35]$^{\dagger}$ \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Same 2048-point budget throughout. \emph{mesh depth} re-renders the mesh along the \emph{identical} camera rays (same poses, pixel grid and stride, depth range, voxel accumulation and sampling), so \emph{mesh $-$ traj.} isolates the depth source: it is small and never significant, meaning the earlier clean-control gap mostly reflected the sampling procedure rather than sensor noise. \emph{mesh $-$ scat.} remains clearly negative, so the layout effect is not a noise artefact. Intervals are paired scene-cluster bootstrap (B=2000); $^{\dagger}$ marks an interval excluding zero.}
+\end{table}
+
+%% <<< end tables/table12_depth_source
+
+\subsection{The label-only upper bound}
+%% >>> inlined from tables/table13_label_upper_bound
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{A label-only upper bound separates missing information from a weak representation.}
+  \label{tab:labelub}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Stage & bp\_v3b & label R@1 & label bin. & label usable & own vis. \\
+    \midrule
+    20\% & -- & 20.1 & 28.1 & 20.2 & 0.25 \\
+    40\% & -- & 30.4 & 41.0 & 30.0 & 0.43 \\
+    60\% & -- & 42.7 & 47.0 & 46.0 & 0.61 \\
+    80\% & -- & 47.5 & 47.9 & 50.7 & 0.78 \\
+    end & 6.47 & 48.2 & 48.0 & 51.2 & 0.82 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize The label-only reader uses no point cloud at all: a scene is represented by the instances visible at that stage (from the per-instance visibility table) and a query by its audited object units, matched with inverse-document-frequency weights. It is an \emph{oracle-assisted diagnostic baseline}: it reads the annotation, so it has strictly more information than any model consuming a partial cloud, and it is not a strict performance bound. It reaches 20--51\% R@1 where the student reaches 4.7--7.5\%, and it improves monotonically with coverage while the student is nearly flat: the information needed for retrieval is largely present in the observations, and the headroom lies in the representation rather than in the data. The last column shows that no stage has every one of a query's units fully visible, so even a perfect observer works with partially observed evidence.}
+\end{table}
+
+%% <<< end tables/table13_label_upper_bound
+
+%% <<< end sections/appendix_b
+%% >>> inlined from sections/appendix_c
+\section{The failed reliability explorations, in detail}
+\label{app:negative}
+
+\setcounter{table}{0}
+\setcounter{figure}{0}
+
+The main text reports that both reliability families failed. This appendix gives
+the measurements behind that verdict, including one leakage case study that we
+consider a result in its own right.
+
+\subsection{Object-level evidence}
+We ask three questions in the order in which a method would need them
+(Table~\ref{tab:probe}). \emph{Probe A}: does an object prompt carry
+``object present'' semantics at all on complete scenes? The student encoders reach
+AUROC 0.607--0.611, only marginally above chance (0.5) and clearly below what the
+same probe achieves with CLIP-style text encoders. \emph{Probe B}: does the
+prompt's response track that object's visibility along the trajectory? Here the
+signal is absent: the mean Spearman correlation between visibility and the object
+score is $\rho=-0.016$ (and $-0.003$ for the change across stages), with 47\% of
+objects showing a positive trend, i.e. a coin flip. \emph{Probe C}: on
+annotation-matched hard candidates, does unit structure still separate the correct
+scene? Six representations, including the strongest available teacher-side
+features, land between 0.486 and 0.541 pair accuracy, against 0.683 for an oracle
+control and 0.514 for a random control, i.e. at chance.
+
+The three probes fail in a specific order that matters for the design of future
+methods: the object prompt is weakly informative, it is not sensitive to the
+observation, and even the residual structure does not survive the
+annotation-matched comparison. We therefore do not pursue the object-evidence
+consensus line, and we report the negative result rather than presenting the weak
+Probe-A signal as a method.
+
+\subsection{Trajectory evidence and a leakage case study}
+The second family asks whether the \emph{history} of a retrieval decision predicts
+its correctness: winner survival, winner flip rate, the rank of the current winner
+in earlier checkpoints, Jensen--Shannon divergence between successive similarity
+distributions, decision stability, and first differences of margin and score, all
+combined with the static confidence features. We evaluate out-of-fold risk with
+five folds grouped by scene and compare the area under the risk--coverage curve
+with and without the trajectory features.
+
+No setting produced a gain. At $\Delta{=}10$ the change in AURC ranged from
+$+0.0021$ to $+0.0046$ across five repeats and every interval contained zero
+($+0.0022\,[-0.0035,+0.0089]$ for the pre-registered feature definition, and
+$+0.0009\,[-0.0052,+0.0082]$ for the saved run); at $\Delta{=}2$ it was
+$+0.0087\,[+0.0032,+0.0160]$, and on the second student
+$+0.0112\,[+0.0009,+0.0204]$. Adding trajectory features never helps and at fine
+granularity measurably hurts (a positive AURC change means the ranking got worse).
+The best single feature remains a \emph{static} one, normalised entropy
+(AUC 0.660), while the best trajectory feature, winner flip rate, reaches 0.574
+and adds nothing on top.
+
+Our first implementation of the ``rank of the winner'' feature used the rank of
+the \emph{target} scene in earlier checkpoints. That quantity is not computable
+online (it assumes knowledge of the ground truth), and it produced a large
+apparent improvement, $\Delta\mathrm{AURC}=-0.1165$ $[-0.1494,-0.0828]$.
+Replacing it with the rank of the \emph{current} winner, which an online system
+does know, removed the entire effect. A single oracle-only feature was sufficient
+to convert a non-result into an apparently decisive one; any trajectory-based
+reliability method should be checked against exactly this failure mode.
+
+%% >>> inlined from tables/table6_probes_tarc
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table}[t]
+  \centering
+  \caption{Causal probes and the TARC pretest verdict.}
+  \label{tab:probe}
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{p{4.6cm}p{3.4cm}p{1.8cm}p{2.6cm}}
+    \toprule
+    Probe / test & Statistic & Value & Reading \\
+    \midrule
+    Probe A: object prompt carries ``object present'' semantics & AUROC on full scenes & 0.607--0.611 & weak signal (random 0.51) \\
+    Probe B: unit response tracks the object's visibility & $\rho$(visibility, score) & $-0.016$ / $-0.003$ & \textbf{fail} ($\approx 0$) \\
+    Probe C: unit structure on annotation-matched candidates & pair accuracy & 0.486--0.541 & \textbf{fail} (oracle 0.683, chance 0.514) \\
+    TARC pretest, repeat 1 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0021 & [-0.0047, +0.0084] \\
+    TARC pretest, repeat 2 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0027 & [-0.0046, +0.0107] \\
+    TARC pretest, repeat 3 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0043 & [-0.0019, +0.0109] \\
+    TARC pretest, repeat 4 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0035 & [-0.0019, +0.0101] \\
+    TARC pretest, repeat 5 & $\Delta$AURC (static$\rightarrow$static+traj) & +0.0046 & [-0.0013, +0.0115] \\
+    TARC pretest, second student \texttt{bpartial\_a} & $\Delta$AURC & +0.0112 & [+0.0009, +0.0204] (worse) \\
+    TARC pretest (saved artifact \texttt{tarc\_pretest\_bp\_v3b.json}) & $\Delta$AURC & +0.0009 & [-0.0052, +0.0082] (CI crosses 0) \\
+    TARC pretest, fine causal clock ($\Delta$=2, 6485 checkpoints) & $\Delta$AURC & +0.0087 & [+0.0032, +0.0160] (significantly worse) \\
+    Best single trajectory feature (saved artifact) & flip rate AUC & 0.584 & still below static entropy (0.637) \\
+    \textbf{Verdict} & \textbf{paper shape} & \textbf{B} & \textbf{benchmark + failure analysis (method lines No-Go)} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Probe A/B/C follow the pre-registered criteria in the research plan; the TARC pretest uses the causal checkpoints ($\Delta$=10 usable frames) as the online clock. $\Delta$AURC is the change in area under the risk--coverage curve when trajectory features are added to static features. No setting shows a gain: the coarse clock's CI crosses 0, the fine clock's CI is significantly positive (adding trajectory features hurts), and the best single feature remains a \emph{static} one (entropy). An earlier run that looked like a large gain ($\Delta$AURC $=-0.1165$) used an oracle-only feature and is documented as a leakage case study.}
+\end{table}
+
+%% <<< end tables/table6_probes_tarc
+
+%% <<< end sections/appendix_c
+
+\end{appendices}
+
+\backmatter
+
+\bmhead{Acknowledgements}
+The author thanks the maintainers of ScanNet and of the released SceneDepict-3D2T
+benchmark, and the upstream authors of RoMa and OpenShape whose code and weights
+made the reference reproduction possible. All errors are the author's own.
+
+\section*{Statements and Declarations}
+
+\begin{itemize}
+\item \textbf{Funding.} No funding was received to conduct this study.
+\item \textbf{Competing interests.} The author has no relevant financial or
+non-financial interests to disclose.
+\item \textbf{Ethics approval.} Not applicable. The study re-uses the public
+ScanNet dataset under its terms of use; no human participants or animals were
+involved.
+\item \textbf{Consent to participate / for publication.} Not applicable.
+\item \textbf{Data availability.} The protocol code, configuration, audit tables
+and analysis scripts are released under Apache-2.0. ScanNet \cite{dai2017scannet}
+forbids redistribution, so neither the raw scans nor the partial clouds derived
+from them are published; the scene list, the per-query audit tables, the derived
+statistics and every figure and table in this paper are. Once a reader obtains
+ScanNet access, the whole protocol can be rebuilt from the released scripts: the
+geometry export, the causal checkpoints and every evaluation and analysis are
+deterministic and bit-reproducible for a fixed scene (the same exported file has
+an identical SHA-256 across runs, and the bootstrap regenerates identical
+intervals). The student encoders are the exception in two ways, and we state
+both. Their training script seeds the data-order RNG but never calls a
+framework-level seed, so the checkpoints themselves are not reproducible and we
+report the ones we used. Independently, the OpenShape backbone samples points at
+inference time (random start for farthest-point sampling), so an evaluation is
+reproducible only once that seed is fixed: unseeded, the same full-scene
+evaluation moved between 10.07 and 11.20 points of R@1 across runs, whereas with
+a fixed encoder seed two runs agree bit for bit. All numbers in this paper come
+from a single evaluation per model with one fixed seed; we do \emph{not} claim
+that this makes the sampling error identical across conditions, only that the
+comparison is reproducible. Three sources of randomness are kept apart: the
+random region controls (five draws per scene), the encoder's inference sampling
+(seeded, and quantified above), and training seeds (not fixed; checkpoints are
+reported as used).
+\item \textbf{Code availability.} The released code, the frozen number table and
+the scripts that regenerate every table and figure are in the project repository.
+Third-party code without a licence is excluded from the public snapshot.
+\item \textbf{Author contributions.} Sole author: designed the protocol and the
+benchmark, implemented the pipeline and the analyses, ran the experiments and
+wrote the manuscript.
+\end{itemize}
+
+\bibliography{refs}
+
+\end{document}

@@ -1,10 +1,10 @@
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Depth source versus spatial layout, with the sampling procedure held fixed.}
   \label{tab:depthsource}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{llrrrrr}
     \toprule
     Stage & Model & trajectory & mesh depth & scattered & mesh $-$ traj. & mesh $-$ scat. \\
@@ -21,5 +21,5 @@
     end & bpartial\_a & 5.60 & 6.47 & 10.59 & +0.87 [-1.20, +2.99] & -4.12 [-5.79, -2.35]$^{\dagger}$ \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Same 2048-point budget throughout. \emph{mesh depth} re-renders the mesh along the \emph{identical} camera rays (same poses, pixel grid and stride, depth range, voxel accumulation and sampling), so \emph{mesh $-$ traj.} isolates the depth source: it is small and never significant, meaning the earlier clean-control gap mostly reflected the sampling procedure rather than sensor noise. \emph{mesh $-$ scat.} remains clearly negative, so the layout effect is not a noise artefact. Intervals are paired scene-cluster bootstrap (B=2000); $^{\dagger}$ marks an interval excluding zero.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Same 2048-point budget throughout. \emph{mesh depth} re-renders the mesh along the \emph{identical} camera rays (same poses, pixel grid and stride, depth range, voxel accumulation and sampling), so \emph{mesh $-$ traj.} isolates the depth source: it is small and never significant, meaning the earlier clean-control gap mostly reflected the sampling procedure rather than sensor noise. \emph{mesh $-$ scat.} remains clearly negative, so the layout effect is not a noise artefact. Intervals are paired scene-cluster bootstrap (B=2000); $^{\dagger}$ marks an interval excluding zero.}
+\end{table}

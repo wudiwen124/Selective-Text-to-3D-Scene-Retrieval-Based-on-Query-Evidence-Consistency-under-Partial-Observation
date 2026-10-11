@@ -12,33 +12,44 @@
 %  图表：paper/figures/ 由 scripts/make_paper_figures.py 生成；
 %        paper/tables/  由 scripts/make_paper_tables.py 生成（勿手改）
 % ===========================================================================
-\documentclass[journal]{IEEEtran}
+% 目标期刊：Multimedia Tools and Applications（Springer）
+%   - 投稿格式：Springer Nature LaTeX 模板（sn-jnl.cls，模板要求"单个 .tex 文件"，
+%     因此提交包由 scripts/build_submission.py 把 sections/tables 内联成一个文件）；
+%   - 参考文献：编号制（sn-mathphys-num.bst），正文用方括号 [1]；
+%   - 标题层级：十进制、最多三级（section/subsection/subsubsection）；
+%   - 期刊没有页数上限，因此正文保留完整论证，支撑材料放附录。
+\documentclass[sn-mathphys-num]{sn-jnl}
 
-\usepackage{cite}
-\usepackage{amsmath,amssymb}
-\usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage{url}
+\usepackage{graphicx}%
+\usepackage{multirow}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{amsthm}%
+\usepackage{mathrsfs}%
+\usepackage[title]{appendix}%
+\usepackage{xcolor}%
+\usepackage{textcomp}%
+\usepackage{manyfoot}%
+\usepackage{booktabs}%
+\usepackage{url}%
 
 \graphicspath{{figures/}}
+\raggedbottom
 
-% 图表由脚本生成，这里只做引用标签
 \newcommand{\sysname}{the protocol}   % 正式命名后再替换
-
-\title{Beyond Random Dropout: Evaluating Text-to-3D Scene Retrieval\\
-under Real Scan Trajectories}
-
-\author{Diwen~Wu%
-\thanks{Manuscript draft, 2026-10-10. }%
-\thanks{The author is with the School of Mathematics and Statistics, Beijing
-Institute of Technology. This draft is an internal working manuscript; all
-numbers trace to the frozen sources listed in the header of \texttt{main.tex}.}}
 
 \begin{document}
 
-\maketitle
+\title[Beyond Random Dropout]{Beyond Random Dropout: Evaluating Text-to-3D Scene
+Retrieval under Real Scan Trajectories}
 
-\begin{abstract}
+%% TODO(author) 投稿前必须替换：真实姓名 / 单位地址 / 通信作者邮箱（提交系统必填），
+%% 以及如果需要，补 16 位 ORCID：\author*[1]{...}\orcid{0000-0000-0000-0000}
+\author*[1]{\fnm{Diwen} \sur{Wu}}\email{author@institution.edu}
+
+\affil*[1]{\orgdiv{School of Mathematics and Statistics}, \orgname{Beijing Institute
+of Technology}, \orgaddress{\city{Beijing}, \postcode{100081}, \country{China}}}
+
+\abstract{
 Text-to-3D scene retrieval (T3SR) is evaluated on complete scenes, with partial
 observability usually approximated by random dropout. An embodied agent observes
 a scene progressively along a sensor trajectory instead, so what is missing is
@@ -60,12 +71,12 @@ does not explain them either. A label-only reader that never sees the
 point cloud reaches 20--51\% R@1 where the students reach 5--8\%, so the headroom
 is in the representation rather than in the observed information. Code and audit
 tables are released; ScanNet geometry is not.
-\end{abstract}
+}
 
-\begin{IEEEkeywords}
-text-to-3D scene retrieval, partial observation, benchmark, failure analysis,
-selective prediction, ScanNet.
-\end{IEEEkeywords}
+\keywords{text-to-3D scene retrieval, partial observation, benchmark, failure
+analysis, selective prediction, ScanNet}
+
+\maketitle
 
 \input{sections/sec1_intro}
 \input{sections/sec2_related}
@@ -78,59 +89,62 @@ selective prediction, ScanNet.
 \input{sections/sec9_discussion}
 \input{sections/sec10_conclusion}
 
-\input{tables/table7_multiplicity}
-\input{tables/table8_reliability}
-\input{tables/table9_query_evidence}
-\input{tables/table10_rq2_robustness}
-\input{tables/table11_region_variants}
-\input{tables/table12_depth_source}
-\input{tables/table13_label_upper_bound}
+\begin{appendices}
 
-% 支撑材料（B1.4 核查）：B2 会把这两块正式移入附录；放在这里是为了让图表编号
-% 与正文叙述的顺序一致（正文在 §6 引用）。
-\input{tables/table14_region_controls}
+\input{sections/appendix_a}
+\input{sections/appendix_b}
+\input{sections/appendix_c}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{fig8_region_controls}
-  \caption{The two region controls, drawn against the full scene (light grey).
-  Rows are the three ways of spending the same 2048-point budget at the same
-  coverage---the real trajectory, a coverage-matched contiguous patch, and a
-  coverage-matched scattered subset---for two scenes (one whose trajectory hugs a
-  single wall, one whose early trajectory is a single corner); columns are the
-  coverage stages. The contiguous patch is one connected blob that grows and, at
-  80\% and end, necessarily fills most of the room; the scattered subset is spread
-  over the scene from the start. This is the figure that justifies calling the
-  contig$-$scat contrast a \emph{layout} contrast, and
-  Table~\ref{tab:regionstats} quantifies it.}
-  \label{fig:regionctl}
-\end{figure*}
+\end{appendices}
 
-\section*{Data and code availability}
-The protocol code, configuration, audit tables and analysis scripts are
-released under Apache-2.0. ScanNet \cite{dai2017scannet} forbids
-redistribution, so neither the raw scans nor the partial clouds derived from
-them are published. Once a reader obtains ScanNet access, the whole protocol can
-be rebuilt from the released scripts: the geometry export, the causal
-checkpoints and every evaluation and analysis in this paper are deterministic
-and bit-reproducible for a fixed scene (the same exported file has an identical
-SHA-256 across runs, and the bootstrap regenerates identical intervals). The
-student encoders are the exception in two ways, and we state both. Their training
-script seeds the data-order RNG but never calls a framework-level seed, so the
-checkpoints themselves are not reproducible and we report the ones we used.
-Independently, the OpenShape backbone samples points at inference time (random
-start for farthest-point sampling), so an evaluation is reproducible only once
-that seed is fixed: unseeded, the same full-scene evaluation moved between 10.07
-and 11.20 points of R@1 across runs, whereas with a fixed encoder seed two runs
-agree bit for bit. All numbers in this paper come from a single evaluation per
-model with one fixed seed; we do \emph{not} claim that this makes the sampling
-error identical across conditions, only that the comparison is reproducible.
-Three sources of randomness are kept apart: the random region controls (five
-draws per scene), the encoder's inference sampling (seeded, and quantified above),
-and training seeds (not fixed; checkpoints are reported as used). Third-party code
-without a licence is excluded from the public snapshot.
+\backmatter
 
-\bibliographystyle{IEEEtran}
+\bmhead{Acknowledgements}
+The author thanks the maintainers of ScanNet and of the released SceneDepict-3D2T
+benchmark, and the upstream authors of RoMa and OpenShape whose code and weights
+made the reference reproduction possible. All errors are the author's own.
+
+\section*{Statements and Declarations}
+
+\begin{itemize}
+\item \textbf{Funding.} No funding was received to conduct this study.
+\item \textbf{Competing interests.} The author has no relevant financial or
+non-financial interests to disclose.
+\item \textbf{Ethics approval.} Not applicable. The study re-uses the public
+ScanNet dataset under its terms of use; no human participants or animals were
+involved.
+\item \textbf{Consent to participate / for publication.} Not applicable.
+\item \textbf{Data availability.} The protocol code, configuration, audit tables
+and analysis scripts are released under Apache-2.0. ScanNet \cite{dai2017scannet}
+forbids redistribution, so neither the raw scans nor the partial clouds derived
+from them are published; the scene list, the per-query audit tables, the derived
+statistics and every figure and table in this paper are. Once a reader obtains
+ScanNet access, the whole protocol can be rebuilt from the released scripts: the
+geometry export, the causal checkpoints and every evaluation and analysis are
+deterministic and bit-reproducible for a fixed scene (the same exported file has
+an identical SHA-256 across runs, and the bootstrap regenerates identical
+intervals). The student encoders are the exception in two ways, and we state
+both. Their training script seeds the data-order RNG but never calls a
+framework-level seed, so the checkpoints themselves are not reproducible and we
+report the ones we used. Independently, the OpenShape backbone samples points at
+inference time (random start for farthest-point sampling), so an evaluation is
+reproducible only once that seed is fixed: unseeded, the same full-scene
+evaluation moved between 10.07 and 11.20 points of R@1 across runs, whereas with
+a fixed encoder seed two runs agree bit for bit. All numbers in this paper come
+from a single evaluation per model with one fixed seed; we do \emph{not} claim
+that this makes the sampling error identical across conditions, only that the
+comparison is reproducible. Three sources of randomness are kept apart: the
+random region controls (five draws per scene), the encoder's inference sampling
+(seeded, and quantified above), and training seeds (not fixed; checkpoints are
+reported as used).
+\item \textbf{Code availability.} The released code, the frozen number table and
+the scripts that regenerate every table and figure are in the project repository.
+Third-party code without a licence is excluded from the public snapshot.
+\item \textbf{Author contributions.} Sole author: designed the protocol and the
+benchmark, implemented the pipeline and the analyses, ran the experiments and
+wrote the manuscript.
+\end{itemize}
+
 \bibliography{refs}
 
 \end{document}

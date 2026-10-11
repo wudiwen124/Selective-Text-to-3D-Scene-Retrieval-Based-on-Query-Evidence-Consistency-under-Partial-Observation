@@ -1,11 +1,11 @@
-Variable block,$\Delta R^2_{\rm p}$ (v3b),95\% CI (v3b),$\Delta R^2_{\rm p}$ (bpart.\_a),95\% CI (bpart.\_a)
-"\textit{all queries} ($n$=7310, base error 94.0\%)",,,,
-$\Delta R^2_{\rm p}$: L query length,+0.32,"[0.05, 2.72]",+0.17,"[0.06, 2.26]"
-$\Delta R^2_{\rm p}$: V visibility,+0.17,"[0.02, 1.04]",+0.02,"[0.01, 0.79]"
-$\Delta R^2_{\rm p}$: A ambiguity,+0.02,"[0.00, 0.73]",+0.28,"[0.03, 1.11]"
-~~coverage coef.\ (visible block),-0.223,"[-1.302, +0.843]",-0.173,"[-1.114, +0.782]"
-"\textit{object-groundable subset} ($n$=1765, base error 92.6\%)",,,,
-$\Delta R^2_{\rm p}$: L query length,+5.85,"[1.86, 11.05]",+1.01,"[0.05, 5.69]"
-$\Delta R^2_{\rm p}$: V visibility,+0.40,"[0.04, 3.56]",+0.66,"[0.04, 2.64]"
-$\Delta R^2_{\rm p}$: A ambiguity,+1.47,"[0.27, 7.70]",+2.71,"[0.52, 7.75]"
-~~coverage coef.\ (visible block),-0.546,"[-2.225, +0.928]",+0.721,"[-0.478, +1.975]"
+Variable block,v3b,95\% CI,bpart.\_a,95\% CI
+"\textit{all queries} ($n$=7310, err.\ 94.0\%)",,,,
+L query length,+0.32,"[0.05, 2.72]",+0.17,"[0.06, 2.26]"
+V visibility,+0.17,"[0.02, 1.04]",+0.02,"[0.01, 0.79]"
+A ambiguity,+0.02,"[0.00, 0.73]",+0.28,"[0.03, 1.11]"
+~~coverage coef.,-0.223,"[-1.302, +0.843]",-0.173,"[-1.114, +0.782]"
+"\textit{object-groundable subset} ($n$=1765, err.\ 92.6\%)",,,,
+L query length,+5.85,"[1.86, 11.05]",+1.01,"[0.05, 5.69]"
+V visibility,+0.40,"[0.04, 3.56]",+0.66,"[0.04, 2.64]"
+A ambiguity,+1.47,"[0.27, 7.70]",+2.71,"[0.52, 7.75]"
+~~coverage coef.,-0.546,"[-2.225, +0.928]",+0.721,"[-0.478, +1.975]"

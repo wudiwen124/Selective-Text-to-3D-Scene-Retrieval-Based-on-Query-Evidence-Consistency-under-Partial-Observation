@@ -53,6 +53,21 @@ venv/
 /paper/main.pdf
 /paper/_build*.log
 /paper/_*.png
+/paper/submission/*.pdf
+/paper/submission/*.aux
+/paper/submission/*.log
+/paper/submission/*.out
+/paper/submission/*.blg
+# 投稿包里的这些文件都是从 paper/ 复制/生成的，不进版本库（跑一次 build_submission.py 就有）
+/paper/submission/figures/
+/paper/submission/*.cls
+/paper/submission/*.bst
+/paper/submission/refs.bib
+/paper/submission/*.bbl
+/paper/template/sn-article.pdf
+/paper/template/*.aux
+/paper/template/*.log
+/paper/template/*.out
 
 # Editors and operating-system files
 .idea/

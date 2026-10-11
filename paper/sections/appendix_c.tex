@@ -1,0 +1,62 @@
+\section{The failed reliability explorations, in detail}
+\label{app:negative}
+
+\setcounter{table}{0}
+\setcounter{figure}{0}
+
+The main text reports that both reliability families failed. This appendix gives
+the measurements behind that verdict, including one leakage case study that we
+consider a result in its own right.
+
+\subsection{Object-level evidence}
+We ask three questions in the order in which a method would need them
+(Table~\ref{tab:probe}). \emph{Probe A}: does an object prompt carry
+``object present'' semantics at all on complete scenes? The student encoders reach
+AUROC 0.607--0.611, only marginally above chance (0.5) and clearly below what the
+same probe achieves with CLIP-style text encoders. \emph{Probe B}: does the
+prompt's response track that object's visibility along the trajectory? Here the
+signal is absent: the mean Spearman correlation between visibility and the object
+score is $\rho=-0.016$ (and $-0.003$ for the change across stages), with 47\% of
+objects showing a positive trend, i.e. a coin flip. \emph{Probe C}: on
+annotation-matched hard candidates, does unit structure still separate the correct
+scene? Six representations, including the strongest available teacher-side
+features, land between 0.486 and 0.541 pair accuracy, against 0.683 for an oracle
+control and 0.514 for a random control, i.e. at chance.
+
+The three probes fail in a specific order that matters for the design of future
+methods: the object prompt is weakly informative, it is not sensitive to the
+observation, and even the residual structure does not survive the
+annotation-matched comparison. We therefore do not pursue the object-evidence
+consensus line, and we report the negative result rather than presenting the weak
+Probe-A signal as a method.
+
+\subsection{Trajectory evidence and a leakage case study}
+The second family asks whether the \emph{history} of a retrieval decision predicts
+its correctness: winner survival, winner flip rate, the rank of the current winner
+in earlier checkpoints, Jensen--Shannon divergence between successive similarity
+distributions, decision stability, and first differences of margin and score, all
+combined with the static confidence features. We evaluate out-of-fold risk with
+five folds grouped by scene and compare the area under the risk--coverage curve
+with and without the trajectory features.
+
+No setting produced a gain. At $\Delta{=}10$ the change in AURC ranged from
+$+0.0021$ to $+0.0046$ across five repeats and every interval contained zero
+($+0.0022\,[-0.0035,+0.0089]$ for the pre-registered feature definition, and
+$+0.0009\,[-0.0052,+0.0082]$ for the saved run); at $\Delta{=}2$ it was
+$+0.0087\,[+0.0032,+0.0160]$, and on the second student
+$+0.0112\,[+0.0009,+0.0204]$. Adding trajectory features never helps and at fine
+granularity measurably hurts (a positive AURC change means the ranking got worse).
+The best single feature remains a \emph{static} one, normalised entropy
+(AUC 0.660), while the best trajectory feature, winner flip rate, reaches 0.574
+and adds nothing on top.
+
+Our first implementation of the ``rank of the winner'' feature used the rank of
+the \emph{target} scene in earlier checkpoints. That quantity is not computable
+online (it assumes knowledge of the ground truth), and it produced a large
+apparent improvement, $\Delta\mathrm{AURC}=-0.1165$ $[-0.1494,-0.0828]$.
+Replacing it with the rank of the \emph{current} winner, which an online system
+does know, removed the entire effect. A single oracle-only feature was sufficient
+to convert a non-result into an apparently decisive one; any trajectory-based
+reliability method should be checked against exactly this failure mode.
+
+\input{tables/table6_probes_tarc}

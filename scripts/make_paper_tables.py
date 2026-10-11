@@ -87,10 +87,15 @@ def write_combined_check() -> None:
 def booktabs(caption: str, label: str, header: list[str], body: list[list[str]],
              align: str, notes: str = "", font: str = "\\small",
              full_width: bool = False) -> str:
+    """生成一个 Springer 版式的表（MTAP：单栏 10pt，所有表都是通栏）。
+
+    `full_width` 保留为参数只是为了不改 14 个调用点；在单栏文档里 `table*`
+    与 `\\textwidth` 都不适用，所以模板固定输出 `table` + `\\linewidth`。
+    """
     def flat(cell: str) -> str:
         return " ".join(str(cell).split())
 
-    env = "table*" if full_width else "table"
+    env = "table"
     lines = [
         "% 由 scripts/make_paper_tables.py 生成；需要 \\usepackage{booktabs}",
         f"\\begin{{{env}}}[t]",
@@ -98,16 +103,21 @@ def booktabs(caption: str, label: str, header: list[str], body: list[list[str]],
         f"  \\caption{{{caption}}}",
         f"  \\label{{{label}}}",
         f"  {font}",
-        "  \\setlength{\\tabcolsep}{4pt}",
-        f"  \\begin{{tabular}}{{{align}}}",
-        "    \\toprule",
-        "    " + " & ".join(flat(c) for c in header) + " \\\\",
-        "    \\midrule",
+        # sn-jnl 的表环境自带 threeparttable（表格体必须紧跟在 \begin 之后，
+        # 所以不能用 \resizebox 包住 tabular），并且把表体字号固定成 8pt。
+        # 因此宽表只能靠收紧列间距 + 收窄 p{} 列宽来适配 372pt 的栏宽。
+        ("  \\setlength{\\tabcolsep}{2pt}" if full_width
+         else "  \\setlength{\\tabcolsep}{4pt}"),
     ]
-    lines += ["    " + " & ".join(flat(c) for c in r) + " \\\\" for r in body]
-    lines += ["    \\bottomrule", "  \\end{tabular}"]
+    tab = [f"\\begin{{tabular}}{{{align}}}",
+           "  \\toprule",
+           "  " + " & ".join(flat(c) for c in header) + " \\\\",
+           "  \\midrule"]
+    tab += ["  " + " & ".join(flat(c) for c in r) + " \\\\" for r in body]
+    tab += ["  \\bottomrule", "\\end{tabular}"]
+    lines += ["  " + ln for ln in tab]
     if notes:
-        w = "0.98\\textwidth" if full_width else "0.98\\linewidth"
+        w = "0.98\\linewidth"
         lines.append(f"  \\vspace{{2pt}}\\parbox{{{w}}}{{\\footnotesize {notes}}}")
     lines += [f"\\end{{{env}}}", ""]
     return "\n".join(lines)
@@ -149,7 +159,7 @@ def table1() -> None:
              "partial-shape retrieval is object-level and non-textual; incremental-memory work "
              "exposes a stream but does not evaluate cross-scene retrieval reliability.")
     tex = booktabs("Positioning against existing benchmarks and related settings.", "tab:bench",
-                   header, body, "p{3.3cm}p{1.9cm}p{1.4cm}p{2.5cm}p{1.2cm}p{1.3cm}p{1.5cm}",
+                   header, body, "p{3.0cm}p{1.7cm}p{1.2cm}p{2.3cm}p{1.1cm}p{1.2cm}p{1.3cm}",
                    notes,
                    font="\\footnotesize", full_width=True)
     write("table1_benchmark_comparison", tex, body, header)
@@ -197,7 +207,7 @@ def table2() -> None:
     ]
     header = ["Item", "Value", "Note"]
     tex = booktabs("Protocol and gallery statistics.", "tab:data", header, rows,
-                   "p{5.0cm}cp{7.6cm}",
+                   "p{4.6cm}cp{7.0cm}",
                    "All numbers recomputed by \\texttt{make\\_paper\\_tables.py} "
                    "from the released audit tables.", font="\\footnotesize",
                    full_width=True)
@@ -267,7 +277,7 @@ def table3() -> None:
              "show that the caption side of SceneDepict-3D2T is unusually strong, so 3D "
              "numbers must be read against row 9, not row 11.")
     tex = booktabs("Baselines on the 150-scene gallery (full-scene observation).", "tab:base",
-                   header, rows, "rlrrrrp{3.3cm}", notes, font="\\footnotesize",
+                   header, rows, "rlrrrrp{2.2cm}", notes, font="\\footnotesize",
                    full_width=True)
     write("table3_baselines", tex, rows, header)
 
@@ -276,12 +286,13 @@ def table3() -> None:
 # Table 4  significance
 # --------------------------------------------------------------------------- #
 CLAIM_LABEL = {
-    "C1": "C1: trajectory vs. scattered control",
-    "C2": "C2: trajectory vs. clean points",
-    "C3": "C3: clean vs. scattered control",
-    "C4": "C4: partial vs. full scene",
-    "C5": "C5: clean points vs. full scene",
-    "退化率": "Degradation rate (full-correct $\\rightarrow$ wrong)",
+    # 显示名要短：Springer 单栏只有 372 pt，长标签会把整张表挤爆（且 8 pt 表体无法再缩）
+    "C1": "C1: trajectory $-$ scattered",
+    "C2": "C2: trajectory $-$ clean",
+    "C3": "C3: clean $-$ scattered",
+    "C4": "C4: partial $-$ full scene",
+    "C5": "C5: clean $-$ full scene",
+    "退化率": "Degradation rate",
     "Risk@50": "Selective risk @50\\%",
 }
 
@@ -379,9 +390,9 @@ def table5() -> None:
         n = data[models[0][0]][si]["n_samples"]
         base = data[models[0][0]][si]["base_error_rate"]
         rows.append([f"\\textit{{{sub_text.get(sub, sub)}}} "
-                     f"($n$={n}, base error {100 * base:.1f}\\%)", "", "", "", ""])
+                     f"($n$={n}, err.\\ {100 * base:.1f}\\%)", "", "", "", ""])
         for bi, b in enumerate(blocks):
-            cells = [f"$\\Delta R^2_{{\\rm p}}$: {blk_text.get(b['block'], b['block'])}"]
+            cells = [blk_text.get(b["block"], b["block"])]
             for name, _ in models:
                 bb = data[name][si]["blocks"][bi]
                 inc = 100 * bb["incremental_r2"]
@@ -389,16 +400,16 @@ def table5() -> None:
                 cells += [f"{inc:+.2f}", f"[{lo:.2f}, {hi:.2f}]"]
             rows.append(cells)
         # 可见性块里覆盖率系数的显著性（该块是否真的解释了错误）
-        cells = ["~~coverage coef.\\ (visible block)"]
+        cells = ["~~coverage coef."]
         for name, _ in models:
             bb = data[name][si]["blocks"][1]
             lo, hi = bb["coef_ci95"]["coverage"]
             cells += [f"{bb['coefs']['coverage']:+.3f}", ci([lo, hi], 3)]
         rows.append(cells)
-    header = ["Variable block", "$\\Delta R^2_{\\rm p}$ (v3b)", "95\\% CI (v3b)",
-              "$\\Delta R^2_{\\rm p}$ (bpart.\\_a)", "95\\% CI (bpart.\\_a)"]
+    header = ["Variable block", "v3b", "95\\% CI", "bpart.\\_a", "95\\% CI"]
     notes = ("Nested logistic regression on (query, stage) samples; scene-cluster bootstrap "
-             "(B=300). $\\Delta R^2_{\\rm p}$ is the McFadden pseudo-$R^2$ increment. "
+             "(B=300). Each model column is the McFadden pseudo-$R^2$ increment "
+             "$\\Delta R^2_{\\rm p}$ (\\%) of that block, with its 95\\% scene-cluster CI. "
              "``L'' = query length ($M$, words), ``V'' = visibility (designed and "
              "measured coverage), ``A'' = gallery ambiguity ($|C_{\\mathrm{ann}}|$, "
              "train-frozen $D_{\\mathrm{pct}}$). Block $\\Delta R^2$ for V has a CI lower "
@@ -464,7 +475,7 @@ def table6() -> None:
              "earlier run that looked like a large gain ($\\Delta$AURC $=-0.1165$) used an "
              "oracle-only feature and is documented as a leakage case study.")
     tex = booktabs("Causal probes and the TARC pretest verdict.", "tab:probe",
-                   header, rows, "p{4.9cm}p{3.7cm}p{1.9cm}p{2.9cm}", notes,
+                   header, rows, "p{4.6cm}p{3.4cm}p{1.8cm}p{2.6cm}", notes,
                    font="\\footnotesize", full_width=True)
     write("table6_probes_tarc", tex, rows, header)
 
@@ -487,9 +498,9 @@ def table7() -> None:
                        {r["claim"]: r for r in read_json(bonf_path)})
 
     keys = list(data[models[0][0]][0].keys())
-    primary = {("C1: trajectory vs. scattered control", "20\\%"),
-               ("C4: partial vs. full scene", "20\\%"),
-               ("C5: clean points vs. full scene", "60\\%")}
+    primary = {("C1: trajectory $-$ scattered", "20\\%"),
+               ("C4: partial $-$ full scene", "20\\%"),
+               ("C5: clean $-$ full scene", "60\\%")}
 
     def tag_of(key: str) -> str:
         short, stage = parse_claim(key)
@@ -524,13 +535,15 @@ def table7() -> None:
         for label, _ in models:
             plain, bonf = data[label]
             p, b = plain[key], bonf[key]
-            cells.append(f"{p['value']:+.2f} {ci(p['ci95'])}")
-            cells.append(f"{ci(b['ci95'])}" + ("$^{\\dagger}$" if b["significant"] else ""))
+            # 这一张表有 6 列、两套区间，单栏 372 pt 下只能给区间留一位小数
+            cells.append(f"{p['value']:+.2f} {ci(p['ci95'], 1)}")
+            cells.append(f"{ci(b['ci95'], 1)}" + ("$^{\\dagger}$" if b["significant"] else ""))
         rows.append(cells)
-    header = ["Contrast", "Stage", "v3b $\\Delta$R@1 [95\\% CI]",
-              "v3b [99.6\\% CI]", "bpart.\\_a $\\Delta$R@1 [95\\% CI]",
+    header = ["Contrast", "Stage", "v3b [95\\% CI]",
+              "v3b [99.6\\% CI]", "bpart.\\_a [95\\% CI]",
               "bpart.\\_a [99.6\\% CI]"]
-    notes = ("Multiplicity check for the fourteen C1--C5 contrasts. The second interval for "
+    notes = ("Multiplicity check for the fourteen C1--C5 contrasts; every entry is "
+             "$\\Delta$R@1 in percentage points. The second interval for "
              "each model is a Bonferroni-corrected 99.6\\% window ($\\alpha=0.05/14$) "
              "obtained from the same paired scene-cluster bootstrap (B=1000) by widening the "
              "percentile window; $^{\\dagger}$ marks a corrected interval that excludes zero. "
@@ -629,16 +642,18 @@ def table8() -> None:
             r = data[tag].get(key)
             if r is None:
                 continue
+            # AURC(random) 恒等于错误率、AUPRC(base) 恒等于 1−错误率，两列冗余，已删
             rows.append([lab, name, f"{100 * r['error_rate']:.1f}",
-                         fmt(r["auroc"], 3), fmt(r["auprc"], 3), fmt(r["auprc_baseline"], 3),
-                         f"{100 * r['risk@50']:.1f}", fmt(r["aurc_conf"], 4),
-                         fmt(r["aurc_random"], 4), fmt(r["aurc_oracle"], 4),
+                         fmt(r["auroc"], 3), fmt(r["auprc"], 3),
+                         f"{100 * r['risk@50']:.1f}", fmt(r["aurc_conf"], 3),
+                         fmt(r["aurc_oracle"], 3),
                          f"{100 * r['gap_closed']:.1f}"])
-    header = ["Condition", "Model", "Err.\\ rate", "AUROC", "AUPRC", "AUPRC base",
-              "Risk@50", "AURC conf.", "AURC rand.", "AURC ideal", "Gap closed (\\%)"]
-    notes = ("Selective risk with two references added: \\emph{AURC rand.} is the risk of "
-             "accepting in random order (identical to the error rate) and \\emph{AURC ideal} "
-             "is the risk of a ranking that puts every correct query first. \\emph{Gap closed} "
+    header = ["Condition", "Model", "Err.\\ (\\%)", "AUROC", "AUPRC",
+              "Risk@50", "AURC conf.", "AURC ideal", "Gap (\\%)"]
+    notes = ("Selective risk with two references: \\emph{AURC ideal} is the risk of a ranking "
+             "that puts every correct query first, and random acceptance has an AURC equal to "
+             "the error rate, so both are omitted as columns (the AUPRC baseline is $1-$error "
+             "rate for the same reason). \\emph{Gap closed} "
              "is $(\\mathrm{AURC}_{\\rm rand}-\\mathrm{AURC}_{\\rm conf})/"
              "(\\mathrm{AURC}_{\\rm rand}-\\mathrm{AURC}_{\\rm ideal})$, so 0\\% means the "
              "confidence signal is no better than random and 100\\% means it is perfect. "
@@ -647,7 +662,7 @@ def table8() -> None:
              "which is the quantitative form of the claim that ranking quality, not merely "
              "the error rate, is the problem.")
     tex = booktabs("Selective risk against two references: random acceptance and ideal "
-                   "ordering.", "tab:reliability", header, rows, "llrrrrrrrrr", notes,
+                   "ordering.", "tab:reliability", header, rows, "llrrrrrrr", notes,
                    font="\\footnotesize", full_width=True)
     write("table8_reliability", tex, rows, header)
 
@@ -765,7 +780,7 @@ def table11() -> None:
                          f"{s['r1']['contig']:.2f}$\\pm${s['draw_sd']['contig']:.2f}",
                          f"{s['r1']['scat']:.2f}$\\pm${s['draw_sd']['scat']:.2f}",
                          cell("contig - scat"), cell("stage - contig")])
-    header = ["Stage", "Model", "trajectory", "contiguous", "scattered",
+    header = ["Stage", "Model", "traj.", "contig.", "scat.",
               "contig $-$ scat", "stage $-$ contig"]
     # 表注里的数字全部从落盘结果算出来，避免以后再次和表格脱节
     gaps = [abs(data[t]["stages"][tag]["contrasts"]["contig - scat"]["value"])
@@ -870,8 +885,8 @@ def table13() -> None:
         rows.append([lab, "--" if st is None else f"{st:.2f}",
                      f"{a['R@1']:.1f}", f"{a['R@1_binary']:.1f}",
                      f"{u['R@1']:.1f}", f"{u['own_units_visible_mean']:.2f}"])
-    header = ["Stage", "bp\\_v3b R@1", "label-only R@1", "label-only (binary)",
-              "label-only R@1 (usable)", "own units visible (mean)"]
+    header = ["Stage", "bp\\_v3b", "label R@1", "label bin.", "label usable",
+              "own vis."]
     notes = ("The label-only reader uses no point cloud at all: a scene is represented by the "
              "instances visible at that stage (from the per-instance visibility table) and a "
              "query by its audited object units, matched with inverse-document-frequency "

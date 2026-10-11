@@ -1,11 +1,11 @@
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Causal probes and the TARC pretest verdict.}
   \label{tab:probe}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{p{4.9cm}p{3.7cm}p{1.9cm}p{2.9cm}}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{p{4.6cm}p{3.4cm}p{1.8cm}p{2.6cm}}
     \toprule
     Probe / test & Statistic & Value & Reading \\
     \midrule
@@ -24,5 +24,5 @@
     \textbf{Verdict} & \textbf{paper shape} & \textbf{B} & \textbf{benchmark + failure analysis (method lines No-Go)} \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Probe A/B/C follow the pre-registered criteria in the research plan; the TARC pretest uses the causal checkpoints ($\Delta$=10 usable frames) as the online clock. $\Delta$AURC is the change in area under the risk--coverage curve when trajectory features are added to static features. No setting shows a gain: the coarse clock's CI crosses 0, the fine clock's CI is significantly positive (adding trajectory features hurts), and the best single feature remains a \emph{static} one (entropy). An earlier run that looked like a large gain ($\Delta$AURC $=-0.1165$) used an oracle-only feature and is documented as a leakage case study.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Probe A/B/C follow the pre-registered criteria in the research plan; the TARC pretest uses the causal checkpoints ($\Delta$=10 usable frames) as the online clock. $\Delta$AURC is the change in area under the risk--coverage curve when trajectory features are added to static features. No setting shows a gain: the coarse clock's CI crosses 0, the fine clock's CI is significantly positive (adding trajectory features hurts), and the best single feature remains a \emph{static} one (entropy). An earlier run that looked like a large gain ($\Delta$AURC $=-0.1165$) used an oracle-only feature and is documented as a leakage case study.}
+\end{table}

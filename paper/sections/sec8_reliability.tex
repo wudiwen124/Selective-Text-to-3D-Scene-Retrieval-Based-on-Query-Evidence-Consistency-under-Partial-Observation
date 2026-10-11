@@ -32,63 +32,23 @@ Given that the base confidence signal is unusable, we tested two families of
 additional evidence. Both are natural: if the model cannot be trusted
 globally, perhaps it can be trusted when the objects mentioned in the query are
 individually visible (object-level evidence), or when the retrieval decision
-itself has been stable along the trajectory (trajectory evidence).
-
-\subsection{Object-Level Evidence}
-We ask three questions in the order in which a method would need them
-(Table~\ref{tab:probe}). \emph{Probe A}: does an object prompt carry
-"object present" semantics at all on complete scenes? The student encoders reach
-AUROC 0.607--0.611, only marginally above chance (0.5) and clearly below what the
-same probe achieves with CLIP-style text encoders. \emph{Probe B}: does the
-prompt's response track that object's visibility along the trajectory? Here the
-signal is absent: the mean Spearman correlation between visibility and the
-object score is $\rho=-0.016$ (and $-0.003$ for the change across stages), with
-47\% of objects showing a positive trend, i.e. a coin flip. \emph{Probe C}: on
-annotation-matched hard candidates, does unit structure still separate the
-correct scene? Six representations, including the strongest available
-teacher-side features, land between 0.486 and 0.541 pair accuracy, against 0.683
-for an oracle control and 0.514 for a random control, i.e. at chance.
-
-The three probes fail in a specific order that matters for the design of future
-methods: the object prompt is weakly informative, it is not sensitive to the
-observation, and even the residual structure does not survive the
-annotation-matched comparison. We therefore do not pursue the object-evidence
-consensus line, and we report the negative result rather than presenting the
-weak Probe-A signal as a method.
-
-\subsection{Trajectory Evidence and a Leakage Case Study}
-The second family asks whether the \emph{history} of a retrieval decision
-predicts its correctness: winner survival, winner flip rate, the rank of the
-current winner in earlier checkpoints, Jensen--Shannon divergence between
-successive similarity distributions, decision stability, and first differences
-of margin and score, all combined with the static confidence features. We
-evaluate out-of-fold risk with five folds grouped by scene and compare the area
-under the risk--coverage curve with and without the trajectory features.
-
-No setting produced a gain. At $\Delta{=}10$ the change in AURC ranged from
-$+0.0021$ to $+0.0046$ across five repeats and every interval contained zero
-($+0.0022\,[-0.0035,+0.0089]$ for the pre-registered feature definition, and
-$+0.0009\,[-0.0052,+0.0082]$ for the saved run); at $\Delta{=}2$ it was
-$+0.0087\,[+0.0032,+0.0160]$, and on the second student
-$+0.0112\,[+0.0009,+0.0204]$. Adding trajectory features never helps and at fine
-granularity measurably hurts. The best single feature remains a \emph{static}
-one, normalised entropy (AUC 0.660), while the best trajectory feature, winner
-flip rate, reaches 0.574 and adds nothing on top.
-
-We include one methodological result that we consider as useful as the negative
-verdict itself. Our first implementation of the "rank of the winner" feature
-used the rank of the \emph{target} scene in earlier checkpoints. That quantity
-is not computable online (it assumes knowledge of the ground truth), and it
-produced a large apparent improvement, $\Delta\mathrm{AURC}=-0.1165$
-$[-0.1494,-0.0828]$. Replacing it with the rank of the \emph{current} winner,
-which an online system does know, removed the entire effect. A single
-oracle-only feature was sufficient to convert a non-result into an apparently
-decisive one; any trajectory-based reliability method should be checked against
-exactly this failure mode.
+itself has been stable along the trajectory (trajectory evidence). Neither works,
+and the three probes localise why: the object prompt carries only a weak
+``object present'' signal on complete scenes (AUROC 0.607--0.611), that signal
+does not track the object's visibility along the trajectory ($\rho=-0.016$), and
+on annotation-matched hard candidates even the strongest teacher-side
+representation sits at chance (0.486--0.541 pair accuracy). Winner-stability
+features are no better: adding them never improves out-of-fold risk and at fine
+causal granularity measurably hurts, while the best single predictor remains a
+static confidence statistic. Appendix~\ref{app:negative} reports both families in
+full, including a leakage case study in which an oracle-only ``rank of the
+winner'' feature turned the same non-result into an apparent large gain
+($\Delta\mathrm{AURC}=-0.1165$); we keep it because any trajectory-based
+reliability method is exposed to exactly this failure mode.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{fig7_risk_coverage}
+  \includegraphics[width=\linewidth]{fig7_risk_coverage}
   \caption{Confidence is a weak ranker and gets weaker under partial observation.
   (a) Selective risk against coverage; the dotted lines are the risk of accepting
   in random order for the full scene and for the 20\% partial cloud, and the
@@ -97,8 +57,6 @@ exactly this failure mode.
   20\% coverage against 15\% for the full scene.}
   \label{fig:risk}
 \end{figure}
-
-\input{tables/table6_probes_tarc}
 
 \textbf{Finding 6.} No reliability signal we tested survives the protocol.
 Object-level evidence is at chance on annotation-matched candidates, and

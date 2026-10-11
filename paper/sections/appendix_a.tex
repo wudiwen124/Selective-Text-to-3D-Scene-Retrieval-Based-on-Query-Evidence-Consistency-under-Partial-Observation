@@ -1,0 +1,49 @@
+\section{The superseded decomposition, and why an unmatched control misleads}
+\label{app:unmatched}
+
+% sn-jnl 的附录编号是 "附录字母 + 全局计数器"，不重置的话第一张表就成了 B5。
+% 每个附录开头重置一次，读者看到的是 A1/B1/C1 这样的干净编号。
+\setcounter{figure}{0}
+\setcounter{table}{0}
+
+The first version of this study compared the trajectory cloud against two controls
+that were not matched to it: a random region of roughly the same \emph{point} count
+(which, measured in mesh voxels, covered about an order of magnitude less of the
+scene than the trajectory did) and a set of clean points drawn from the
+trajectory's own voxels but re-sampled from mesh vertices rather than from the
+sensor's rays. We report that decomposition here, not as evidence, but because it
+is the concrete form of the trap that \S\ref{sec:diagnosis1} warns about.
+
+Fig.~\ref{fig:decomp} decomposes the gap between the trajectory cloud and the
+unmatched random control into a \emph{layout} component (random region minus
+same-region clean points) and a \emph{noise} component (same-region clean minus
+trajectory). The two components have opposite profiles: the layout component is
+largest at 20\% coverage (2.8 points) and reverses at 80\% ($-1.9$), while the
+noise component grows with coverage and peaks at 80\% (5.7 points). Read on its
+own, that figure says that late in a trajectory the binding constraint is sensor
+noise.
+
+The matched controls of this paper overturn that reading on two counts. First,
+holding the sampling procedure fixed and re-rendering the mesh along the identical
+camera rays removes the depth-source effect entirely (Table~\ref{tab:depthsource},
+0 of 10 cells significant), so most of the 5.7-point ``noise'' peak is a
+re-sampling artefact. Second, matching the coverage turns the ``random region''
+component into a scattered control that matches the full scene at every stage
+(Table~\ref{tab:regionvar}), so the layout component was never about the
+trajectory's \emph{region} at all: it was about how spread the observation is
+(Table~\ref{tab:regionstats}). The two errors compound in the same direction, and
+both of them flatter the sensor-noise explanation.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig4_decomposition}
+  \caption{The superseded decomposition, kept as a case study in how an unmatched
+  control misleads. Layout cost is random region minus clean and noise cost is
+  clean minus trajectory, both on the pre-B0 controls that matched neither the
+  spatial layout nor the sampling procedure. On these controls the noise component
+  peaks at 5.7 points at 80\% coverage, which is what led the earlier draft to
+  attribute the late-stage loss to sensor noise. Holding the sampling procedure
+  fixed removes the effect (Table~\ref{tab:depthsource}), so the figure is
+  illustrative and not part of this paper's evidence.}
+  \label{fig:decomp}
+\end{figure}

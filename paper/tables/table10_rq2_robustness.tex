@@ -1,10 +1,10 @@
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{RQ2 robustness: block order, quadratic coverage, and a coverage split.}
   \label{tab:rq2robust}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{llrrr}
     \toprule
     Model & Setting & $\Delta R^2_{\rm p}$: L & $\Delta R^2_{\rm p}$: V & $\Delta R^2_{\rm p}$: A \\
@@ -23,5 +23,5 @@
     bpartial\_a & upper half of coverage & +1.04 & +0.29 & +3.14 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Robustness of the explanatory-power ordering on the 1765 usable (query, stage) samples. Each cell is the marginal $\Delta$pseudo-$R^2$ of that block in the order given (so the reversed rows show how much of a block's contribution is shared with the others). Across the four full-range specifications the visibility block is the smallest, and it stays below 0.35\% throughout. Splitting the sample at the median measured coverage \emph{reverses} the ranking, however: in the lower half visibility explains more than ambiguity, and in the upper half the reverse holds. The claim we support is therefore the full-range one; the split is the regression-side counterpart of the saturation in Fig.~\ref{fig:continuous}.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Robustness of the explanatory-power ordering on the 1765 usable (query, stage) samples. Each cell is the marginal $\Delta$pseudo-$R^2$ of that block in the order given (so the reversed rows show how much of a block's contribution is shared with the others). Across the four full-range specifications the visibility block is the smallest, and it stays below 0.35\% throughout. Splitting the sample at the median measured coverage \emph{reverses} the ranking, however: in the lower half visibility explains more than ambiguity, and in the upper half the reverse holds. The claim we support is therefore the full-range one; the split is the regression-side counterpart of the saturation in Fig.~\ref{fig:continuous}.}
+\end{table}

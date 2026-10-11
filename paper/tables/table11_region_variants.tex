@@ -1,13 +1,13 @@
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Region choice versus spatial layout: three controls at an identical budget.}
   \label{tab:regionvar}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{lrrrrrrr}
     \toprule
-    Stage & Model & trajectory & contiguous & scattered & contig $-$ scat & stage $-$ contig \\
+    Stage & Model & traj. & contig. & scat. & contig $-$ scat & stage $-$ contig \\
     \midrule
     20\% & bp\_v3b & 4.67 & 4.81$\pm$0.87 & 10.21$\pm$0.94 & -5.40 [-7.26, -3.39]$^{\dagger}$ & -0.15 [-1.80, +1.46] \\
     20\% & bpartial\_a & 5.67 & 4.24$\pm$1.12 & 9.85$\pm$0.38 & -5.61 [-7.66, -3.35]$^{\dagger}$ & +1.43 [-0.45, +3.22] \\
@@ -21,5 +21,5 @@
     end & bpartial\_a & 5.60 & 8.91$\pm$0.35 & 10.59$\pm$0.56 & -1.68 [-2.77, -0.62]$^{\dagger}$ & -3.31 [-5.78, -0.91]$^{\dagger}$ \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize R@1 (\%) for the same 2048-point, noise-free budget under three ways of choosing the observed region: the trajectory's own region, a random \emph{contiguous} region grown to the same voxel count, and a random \emph{scattered} subset of the same size. Contiguous values are means over five random regions per scene, with the standard deviation over draws; contrasts are paired scene-cluster bootstrap intervals (B=2000, $^{\dagger}$ marks an interval excluding zero). A contiguous observation is the hardest condition and a scattered one the easiest, near the full-scene level (10.7--11.4\%), and the trajectory sits with the contiguous control, not with the scattered one. The contiguous-versus-scattered gap is 1.2--5.6 points and excludes zero in all ten (stage, student) cells, so a localised sample is reliably worse at the same budget and the same coverage. Against a coverage-matched \emph{contiguous} patch the trajectory is indistinguishable in 6 of the 10 cells and significantly worse in 4 (80\% and end, both students), so the region the trajectory happens to cover is not what identifies it at low and mid coverage. Table~\ref{tab:regionstats} reports what the two controls actually are: the same coverage to the fourth decimal, 96--99\% of contiguous regions in a single connected component, and the caveat that the scattered subset is both more spread out and touches more distinct instances.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize R@1 (\%) for the same 2048-point, noise-free budget under three ways of choosing the observed region: the trajectory's own region, a random \emph{contiguous} region grown to the same voxel count, and a random \emph{scattered} subset of the same size. Contiguous values are means over five random regions per scene, with the standard deviation over draws; contrasts are paired scene-cluster bootstrap intervals (B=2000, $^{\dagger}$ marks an interval excluding zero). A contiguous observation is the hardest condition and a scattered one the easiest, near the full-scene level (10.7--11.4\%), and the trajectory sits with the contiguous control, not with the scattered one. The contiguous-versus-scattered gap is 1.2--5.6 points and excludes zero in all ten (stage, student) cells, so a localised sample is reliably worse at the same budget and the same coverage. Against a coverage-matched \emph{contiguous} patch the trajectory is indistinguishable in 6 of the 10 cells and significantly worse in 4 (80\% and end, both students), so the region the trajectory happens to cover is not what identifies it at low and mid coverage. Table~\ref{tab:regionstats} reports what the two controls actually are: the same coverage to the fourth decimal, 96--99\% of contiguous regions in a single connected component, and the caveat that the scattered subset is both more spread out and touches more distinct instances.}
+\end{table}

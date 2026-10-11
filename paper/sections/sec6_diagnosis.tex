@@ -161,25 +161,22 @@ is \emph{indistinguishable} from a random contiguous patch of the same coverage;
 the trajectory's particular region is therefore not what separates it from a
 spread observation.
 
-\subsection{Decomposing the Cost: Noise versus Region}
-Fig.~\ref{fig:decomp} keeps the \emph{superseded} decomposition, computed with the
-unmatched controls of the earlier run, as a case study rather than as evidence: a
-\emph{layout} component (random region minus same-region clean points) and a
-\emph{noise} component (same-region clean minus trajectory). On those controls the
-two components have opposite profiles—the region component is largest at 20\%
-coverage (2.8 points) and reverses by 80\% ($-1.9$), while the noise component
-grows with coverage and peaks at 80\% (5.7 points)—and the reading we took from it
-was that sensor noise dominates late. The matched controls of this paper do not
-support that reading. With the sampling procedure held fixed the depth source
-never has a significant effect (Table~\ref{tab:depthsource}), and with coverage
-matched the scattered control matches the full scene, so the noise component
-largely disappears: what remains at every stage is that a \emph{localised}
-observation loses 1--6 points to a spread one (C1 and Table~\ref{tab:regionvar}),
-while the noise component (C2) is significant only at 80\% coverage for bp-v3b
-($-5.57\,[-9.31,-1.90]$) and at 60--80\% for bpartial-a
-($-3.33\,[-6.27,-0.27]$ and $-4.20\,[-7.86,-0.84]$). We keep the figure to show
-what an unmatched control does to a decomposition, and we rest the paper's claim
-on the matched contrasts instead.
+\subsection{What Survives, and What the First Version Got Wrong}
+Putting the two subsections together: the depth source is not a cost, the number
+of points is not a cost, and the trajectory's particular region is not a cost at
+low and mid coverage. What is left, and what holds under every control we built,
+is that a \emph{localised} observation loses 1--6 points to a spread one at the
+same budget and coverage (C1; and the same layout effect survives with a
+noise-free mesh-depth cloud, Table~\ref{tab:depthsource}). The noise component
+(C2) is significant only at 80\% coverage for bp-v3b ($-5.57\,[-9.31,-1.90]$) and
+at 60--80\% for bpartial-a ($-3.33\,[-6.27,-0.27]$ and $-4.20\,[-7.86,-0.84]$).
+
+This is the point at which the first version of the study, built on unmatched
+controls, reached a different conclusion: its decomposition attributed the
+late-stage loss to sensor noise. Appendix~\ref{app:unmatched} keeps that
+decomposition as a worked example of the failure mode, and shows how the two
+matching errors---coverage and sampling procedure---compound in the same
+direction.
 
 \subsection{The Continuous Curve Saturates Early}
 The five stages are sparse, and their coverage values are oracle time points. We
@@ -206,7 +203,7 @@ would have missed the early growth entirely.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{fig3_observation_curve}
+  \includegraphics[width=\linewidth]{fig3_observation_curve}
   \caption{Trajectory partial observation is worse than a coverage-matched
   scattered control at every stage for the second student and at four of the five
   stages for the primary student (60\% coverage sits on the boundary), although
@@ -219,21 +216,7 @@ would have missed the early growth entirely.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{fig4_decomposition}
-  \caption{The superseded decomposition, kept as a case study in how an unmatched
-  control misleads. Layout cost is random region minus clean and noise cost is
-  clean minus trajectory, both on the pre-B0 controls that matched neither the
-  spatial layout nor the sampling procedure. On these controls the noise component
-  peaks at 5.7 points at 80\% coverage, which is what led the earlier draft to
-  attribute the late-stage loss to sensor noise. Holding the sampling procedure
-  fixed removes the effect (Table~\ref{tab:depthsource}), so the figure is
-  illustrative and not part of this paper's evidence.}
-  \label{fig:decomp}
-\end{figure}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{fig5_continuous_curve}
+  \includegraphics[width=\linewidth]{fig5_continuous_curve}
   \caption{Recall saturates by roughly 35--40\% coverage; beyond that point,
   observing more of the scene does not improve retrieval. The main curve uses
   the 6485 $\Delta{=}2$ checkpoints, binned in 5\%-coverage bins; the dashed

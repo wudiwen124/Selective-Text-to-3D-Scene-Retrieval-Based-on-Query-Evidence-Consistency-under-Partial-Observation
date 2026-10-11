@@ -1,10 +1,10 @@
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Verification of the two region controls: coverage, spread, connectivity and instance coverage.}
   \label{tab:regionstats}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{lcrcc}
     \toprule
     Stage & Coverage (\%) & Spread: traj / contig / scat & Single-comp.\ (\%) & Instances: traj / contig / scat \\
@@ -16,5 +16,5 @@
     end & 85.9 & 0.59 / 0.54 / 0.57 & 96 & 32 / 29 / 32 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize What the two noise-free controls actually are, re-derived from the mesh: coverage is the fraction of the scene's 5\,cm mesh voxels the region occupies and matches the trajectory's own coverage exactly for every scene and stage (max deviation 0). \emph{Spread} is the median distance from a sampled point to that cloud's centroid, in units where the scene radius is 1; the scattered subset is about twice the contiguous patch at 20\% coverage but converges to it by the end of the trajectory, because a large contiguous patch necessarily covers most of a room. \emph{Instances} counts how many annotated instances the region touches (median per scene of a median of 32 instances); the scattered subset touches essentially all of them at every stage. This is the limit of the comparison: the contig$-$scat R@1 gap tracks the spread gap ($r=-0.99$ over the ten (stage, student) cells) but equally tracks the instance gap ($r=-0.99$), and the two covariates are collinear ($r=1.00$). We therefore claim that \emph{localised} observations lose to spread ones, and leave separating spatial spread from object diversity to a control that matches both (\S\ref{sec:discussion}).}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize What the two noise-free controls actually are, re-derived from the mesh: coverage is the fraction of the scene's 5\,cm mesh voxels the region occupies and matches the trajectory's own coverage exactly for every scene and stage (max deviation 0). \emph{Spread} is the median distance from a sampled point to that cloud's centroid, in units where the scene radius is 1; the scattered subset is about twice the contiguous patch at 20\% coverage but converges to it by the end of the trajectory, because a large contiguous patch necessarily covers most of a room. \emph{Instances} counts how many annotated instances the region touches (median per scene of a median of 32 instances); the scattered subset touches essentially all of them at every stage. This is the limit of the comparison: the contig$-$scat R@1 gap tracks the spread gap ($r=-0.99$ over the ten (stage, student) cells) but equally tracks the instance gap ($r=-0.99$), and the two covariates are collinear ($r=1.00$). We therefore claim that \emph{localised} observations lose to spread ones, and leave separating spatial spread from object diversity to a control that matches both (\S\ref{sec:discussion}).}
+\end{table}

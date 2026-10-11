@@ -1,10 +1,10 @@
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Query-evidence coverage $V_q(t)$ does not explain the failures.}
   \label{tab:evidence}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{lrrrr}
     \toprule
     Stage & v3b $\Delta$R@1 (high $-$ low $V_q$) & $V_q$ median & bpartial\_a $\Delta$R@1 & $V_q$ median \\
@@ -16,5 +16,5 @@
     end & -5.3 [-11.2, +0.7] & 0.85 & -2.6 [-8.4, +3.8] & 0.85 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize $V_q(t)$ is the mean visibility of the instances that the query's audited object units refer to, computed by joining the query audit with the per-instance visibility table; it is available for all 367 usable queries at every stage. Within a fixed global coverage stage, the point estimate puts queries whose evidence is \emph{more} visible on the \emph{worse} side in all ten (stage, student) cells, but the halves carry 183--185 queries each and only one cell (bpartial\_a at 40\%) has an interval that excludes zero ($^{\dagger}$); we therefore report a failure to detect the hypothesised positive relation, not evidence for the reverse one. The regression on the usable subset agrees: global coverage adds 0.2\% pseudo-$R^2$, $V_q$ a further 0.2\% and length plus ambiguity 1.7\%, and in the full model $V_q$'s coefficient interval crosses zero ($[-0.71,+1.02]$) while the ambiguity coefficient does not.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize $V_q(t)$ is the mean visibility of the instances that the query's audited object units refer to, computed by joining the query audit with the per-instance visibility table; it is available for all 367 usable queries at every stage. Within a fixed global coverage stage, the point estimate puts queries whose evidence is \emph{more} visible on the \emph{worse} side in all ten (stage, student) cells, but the halves carry 183--185 queries each and only one cell (bpartial\_a at 40\%) has an interval that excludes zero ($^{\dagger}$); we therefore report a failure to detect the hypothesised positive relation, not evidence for the reverse one. The regression on the usable subset agrees: global coverage adds 0.2\% pseudo-$R^2$, $V_q$ a further 0.2\% and length plus ambiguity 1.7\%, and in the full model $V_q$'s coefficient interval crosses zero ($[-0.71,+1.02]$) while the ambiguity coefficient does not.}
+\end{table}

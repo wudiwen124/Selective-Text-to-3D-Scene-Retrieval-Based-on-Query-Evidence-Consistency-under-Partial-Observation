@@ -1,4 +1,4 @@
-Stage,Model,trajectory,contiguous,scattered,contig $-$ scat,stage $-$ contig
+Stage,Model,traj.,contig.,scat.,contig $-$ scat,stage $-$ contig
 20\%,bp\_v3b,4.67,4.81$\pm$0.87,10.21$\pm$0.94,"-5.40 [-7.26, -3.39]$^{\dagger}$","-0.15 [-1.80, +1.46]"
 20\%,bpartial\_a,5.67,4.24$\pm$1.12,9.85$\pm$0.38,"-5.61 [-7.66, -3.35]$^{\dagger}$","+1.43 [-0.45, +3.22]"
 40\%,bp\_v3b,5.40,5.95$\pm$0.88,10.21$\pm$0.96,"-4.27 [-5.85, -2.53]$^{\dagger}$","-0.55 [-2.56, +1.26]"

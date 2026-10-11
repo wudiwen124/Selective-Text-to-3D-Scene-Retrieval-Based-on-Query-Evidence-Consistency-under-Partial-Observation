@@ -1,13 +1,13 @@
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{A label-only upper bound separates missing information from a weak representation.}
   \label{tab:labelub}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{lrrrrr}
     \toprule
-    Stage & bp\_v3b R@1 & label-only R@1 & label-only (binary) & label-only R@1 (usable) & own units visible (mean) \\
+    Stage & bp\_v3b & label R@1 & label bin. & label usable & own vis. \\
     \midrule
     20\% & -- & 20.1 & 28.1 & 20.2 & 0.25 \\
     40\% & -- & 30.4 & 41.0 & 30.0 & 0.43 \\
@@ -16,5 +16,5 @@
     end & 6.47 & 48.2 & 48.0 & 51.2 & 0.82 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize The label-only reader uses no point cloud at all: a scene is represented by the instances visible at that stage (from the per-instance visibility table) and a query by its audited object units, matched with inverse-document-frequency weights. It is an \emph{oracle-assisted diagnostic baseline}: it reads the annotation, so it has strictly more information than any model consuming a partial cloud, and it is not a strict performance bound. It reaches 20--51\% R@1 where the student reaches 4.7--7.5\%, and it improves monotonically with coverage while the student is nearly flat: the information needed for retrieval is largely present in the observations, and the headroom lies in the representation rather than in the data. The last column shows that no stage has every one of a query's units fully visible, so even a perfect observer works with partially observed evidence.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize The label-only reader uses no point cloud at all: a scene is represented by the instances visible at that stage (from the per-instance visibility table) and a query by its audited object units, matched with inverse-document-frequency weights. It is an \emph{oracle-assisted diagnostic baseline}: it reads the annotation, so it has strictly more information than any model consuming a partial cloud, and it is not a strict performance bound. It reaches 20--51\% R@1 where the student reaches 4.7--7.5\%, and it improves monotonically with coverage while the student is nearly flat: the information needed for retrieval is largely present in the observations, and the headroom lies in the representation rather than in the data. The last column shows that no stage has every one of a query's units fully visible, so even a perfect observer works with partially observed evidence.}
+\end{table}

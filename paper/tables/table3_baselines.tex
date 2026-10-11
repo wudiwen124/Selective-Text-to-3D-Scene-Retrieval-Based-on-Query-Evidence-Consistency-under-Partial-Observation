@@ -1,11 +1,11 @@
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Baselines on the 150-scene gallery (full-scene observation).}
   \label{tab:base}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{rlrrrrp{3.3cm}}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{rlrrrrp{2.2cm}}
     \toprule
     \# & Method & R@1 & R@5 & R@10 & Med.\ rank & Protocol note \\
     \midrule
@@ -22,5 +22,5 @@
     11 & Text-only CLIP (leave-one-out, 9 references) & 46.00 & 71.93 & 83.27 & 2 & text upper bound \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize 150-scene gallery, full-scene queries, Text$\rightarrow$Scene. Rows 5--6 are recomputed from the same retrieval dumps used by the figures; rows 3,4,7--11 read from their own evaluation logs. Row 2 is a deliberate negative control: released patch tokens are \emph{not} in the text-aligned space. Rows 9 and 11 show that the caption side of SceneDepict-3D2T is unusually strong, so 3D numbers must be read against row 9, not row 11.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize 150-scene gallery, full-scene queries, Text$\rightarrow$Scene. Rows 5--6 are recomputed from the same retrieval dumps used by the figures; rows 3,4,7--11 read from their own evaluation logs. Row 2 is a deliberate negative control: released patch tokens are \emph{not} in the text-aligned space. Rows 9 and 11 show that the caption side of SceneDepict-3D2T is unusually strong, so 3D numbers must be read against row 9, not row 11.}
+\end{table}

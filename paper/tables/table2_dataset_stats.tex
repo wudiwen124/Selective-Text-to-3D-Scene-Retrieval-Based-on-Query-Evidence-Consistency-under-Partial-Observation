@@ -1,11 +1,11 @@
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Protocol and gallery statistics.}
   \label{tab:data}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{p{5.0cm}cp{7.6cm}}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{p{4.6cm}cp{7.0cm}}
     \toprule
     Item & Value & Note \\
     \midrule
@@ -22,5 +22,5 @@
     training scenes (gallery removed) & 444 & leak-free split (see Datasheet) \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize All numbers recomputed by \texttt{make\_paper\_tables.py} from the released audit tables.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize All numbers recomputed by \texttt{make\_paper\_tables.py} from the released audit tables.}
+\end{table}

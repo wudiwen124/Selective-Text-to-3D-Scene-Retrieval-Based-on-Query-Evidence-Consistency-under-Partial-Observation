@@ -10,6 +10,16 @@
 
 定位：**benchmark / diagnostic**（评测协议 + 失败分析），不是新方法论文。
 
+**目标期刊（2026-10-11 定）：Multimedia Tools and Applications（Springer，CCF-C）**
+
+* 格式：Springer Nature LaTeX 模板（`sn-jnl.cls`，单栏 10 pt）+ 编号制参考文献
+  （`sn-mathphys-num.bst`，正文方括号 `[1]`，条目带 DOI 链接）；
+* 投稿要求：**单个 .tex 文件**（不能拆多个 `\input`）→ 由
+  `scripts/build_submission.py` 生成 `paper/submission/mtap_manuscript.tex`；
+* 无页数上限；标题最多三级、十进制编号；必须包含 Statements and Declarations；
+* 结构：正文 6 图 5 表（Fig. 1–6 / Table 1–5），支撑材料进三个附录
+  （A 旧分解案例；B 支撑统计 Table B1–B8 + Fig. B1；C 失败探索 Table C1）。
+
 标题候选：
 1. **当前采用**：*Beyond Random Dropout: Evaluating Text-to-3D Scene Retrieval
    under Real Scan Trajectories*（scope 型标题，由剂量-反应数据支撑）
@@ -32,7 +42,10 @@
 | §3 Protocol & Construction | 数据链、gallery 选择、query 审计、stage 冻结、**泄漏发现与修复**、因果检查点 | `docs/pipeline_notes.md`、`docs/gallery_split_alignment.md`、`docs/stage_definition_freeze.md`、`docs/datasheet.md` | **Fig.2** 流水线；**Table 2** 数据统计 |
 | §4 Models & references | RoMa 复现、学生编码器、岭回归探针、文本基线（含协议差异） | `docs/roma_reproduction.md`、`docs/distill_point_encoder_verdict.md`、`docs/stats_taxonomy_baselines.md` §3 | **Table 3** 完整基线表 |
 | §5 Diagnosis（RQ1/RQ2） | 四条件曲线 + 连续曲线 + 噪声/区域分解 + 显著性 + RQ2 回归 | `docs/observation_curve_and_risk.md`、`docs/rq2_analysis.md`、`docs/stats_taxonomy_baselines.md` §1 | **Fig.3** 曲线；**Fig.4** 分解；**Fig.5** 连续曲线；**Table 4** 显著性；**Table 5** RQ2 |
-| §6 Can reliability be recovered? | 条件风险、error-first audit、taxonomy、Probe A/B/C、TARC 预检验（含 oracle 泄漏案例） | `docs/qes_no_go_decision.md`、`docs/tarc_pretest_result.md`、`docs/stats_taxonomy_baselines.md` §2 | **Fig.6** taxonomy；**Fig.7** risk-coverage；**Table 6** 探针与 TARC |
+| §8 Can reliability be recovered? | 条件风险（正文）+ 两个可靠性家族失败的摘要；细节进附录 C | `docs/qes_no_go_decision.md`、`docs/tarc_pretest_result.md`、`docs/stats_taxonomy_baselines.md` §2 | **Fig. 6** risk-coverage；**Table C1**（附录 C）探针与 TARC |
+| 附录 A | 被推翻的旧分解（未匹配对照）作为"未匹配对照会误导"的案例 | `docs/revision_plan_round3.md` §1.2 | **Fig. A1** |
+| 附录 B | 支撑统计：多重比较 / 可靠性参照 / V_q / RQ2 稳健性 / 区域与深度对照 / 标签上界 / 区域对照核查 | 见 §2 各行来源 | **Table B1–B8**、**Fig. B1** |
+| 附录 C | 失败探索的完整结果（Probe A/B/C、TARC、oracle 泄漏） | `docs/qes_no_go_decision.md`、`docs/tarc_pretest_result.md` | **Table C1** |
 | §7 Discussion & limitations | 覆盖率不是瓶颈；标注缺口主导；文本侧可恢复性；弱骨干的可解读范围 | `docs/datasheet.md` §2.6、`docs/tarc_review.md` P1 | — |
 | Related work | T3SR、partial 3D retrieval、noisy correspondence、selective prediction | `研究计划…v4_final` §相关工作 | Table 1 可放此处 |
 
@@ -103,18 +116,23 @@
 - [x] 统计显著性、错误 taxonomy、基线覆盖（≥10 系统）
 - [x] RQ2 正式分析
 - [x] 所有数字有唯一来源（本文件 §2）
-- [x] **主图（Fig.1–7）与主表（Table 1–6）已出图/出表** → `paper/figures/`、`paper/tables/`
+- [x] **图与表**：正文 6 图（Fig. 1–6）5 表（Table 1–5）、附录 A1 + B1–B8 + C1
+      → `paper/figures/`、`paper/tables/`
       （由 `scripts/make_paper_figures.py`、`scripts/make_paper_tables.py` 生成；
       `paper/tables/_combined_check.tex` 通过 pdflatex 语法自检，无 overfull）
-- [x] **正文初稿**：`paper/main.tex` + `sections/sec1..sec10`（IEEEtran journal 模板，
-      `pdflatex + bibtex` 编译通过：12 页、0 warning、0 overfull、引用全部解析）
+- [x] **正文初稿**：`paper/main.tex` + `sections/sec1..sec10` + 三个附录
+  （Springer Nature `sn-jnl` 模板，MTAP 单栏 10 pt，见本文件 §0），
+      `pdflatex + bibtex` 编译通过：38 页（含附录与参考文献）、0 error、0 overfull、
+      引用全部解析；投稿单文件版由 `scripts/build_submission.py` 生成并同样编译通过）
 - [x] **整体核验与优化（第 1 轮）**：`docs/paper_review_round1.md`
       （CRITICAL 0；MAJOR 7 全修；MINOR 3 全修；评分 8/10）。
       主要修正：Probe C 统计量名称、多重比较（新增 Table 7）、两处数字错误
       （74%→73%、15.6%→15.7%）、TARC 报五次区间、摘要 324→247 词、
       em-dash 19→0、引用 `~` 32 处、Fig.5 分箱与正文一致。
       核验后：13 页、0 error、0 warning、0 overfull、数字回归 60/60。
-- [ ] 待补：正文压缩到目标页数、投稿模板替换、附录（完整结果表、审计指南）
+- [x] **投稿模板替换 + 附录重排（B2）**：Springer Nature 模板（MTAP）、支撑统计进附录 B、
+  旧分解案例进附录 A、失败探索细节进附录 C、投稿包平铺成单个 .tex
+- [ ] 待补：正文可读性再压一轮（目前 38 页，MTAP 无页数上限，但审稿人偏好更紧）
 - [x] **Batch 0（外部评价的七项修改）**：见 `docs/revision_plan_external_review.md` §8。
       三项新分析（可靠性参照 / 双向转移 / $V_q$）+ 四项写作口径修改 + 标题改 scope 型。
       校验：数字回归 **82/82**，编译 15 页 0 overfull。

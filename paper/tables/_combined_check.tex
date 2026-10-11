@@ -6,13 +6,13 @@
 \begin{document}
 \section*{Table syntax check}
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Positioning against existing benchmarks and related settings.}
   \label{tab:bench}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{p{3.3cm}p{1.9cm}p{1.4cm}p{2.5cm}p{1.2cm}p{1.3cm}p{1.5cm}}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{p{3.0cm}p{1.7cm}p{1.2cm}p{2.3cm}p{1.1cm}p{1.2cm}p{1.3cm}}
     \toprule
     Setting / work & Task & Partial obs.? & Source of partialness & Causal clock & Query audit & Scale \\
     \midrule
@@ -25,17 +25,17 @@
     \textbf{Ours} & \textbf{scene--text retrieval} & \textbf{yes} & \textbf{RGB-D trajectory} & \textbf{yes} & \textbf{yes} & \textbf{150 scenes} \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize \emph{Partial obs.?} asks whether partial observability is the controlled study variable for cross-scene retrieval. Existing scene--text benchmarks assume complete scenes (or random dropout) and never control the observation process; partial-shape retrieval is object-level and non-textual; incremental-memory work exposes a stream but does not evaluate cross-scene retrieval reliability.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize \emph{Partial obs.?} asks whether partial observability is the controlled study variable for cross-scene retrieval. Existing scene--text benchmarks assume complete scenes (or random dropout) and never control the observation process; partial-shape retrieval is object-level and non-textual; incremental-memory work exposes a stream but does not evaluate cross-scene retrieval reliability.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Protocol and gallery statistics.}
   \label{tab:data}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{p{5.0cm}cp{7.6cm}}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{p{4.6cm}cp{7.0cm}}
     \toprule
     Item & Value & Note \\
     \midrule
@@ -52,17 +52,17 @@
     training scenes (gallery removed) & 444 & leak-free split (see Datasheet) \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize All numbers recomputed by \texttt{make\_paper\_tables.py} from the released audit tables.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize All numbers recomputed by \texttt{make\_paper\_tables.py} from the released audit tables.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Baselines on the 150-scene gallery (full-scene observation).}
   \label{tab:base}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{rlrrrrp{3.3cm}}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{rlrrrrp{2.2cm}}
     \toprule
     \# & Method & R@1 & R@5 & R@10 & Med.\ rank & Protocol note \\
     \midrule
@@ -79,82 +79,82 @@
     11 & Text-only CLIP (leave-one-out, 9 references) & 46.00 & 71.93 & 83.27 & 2 & text upper bound \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize 150-scene gallery, full-scene queries, Text$\rightarrow$Scene. Rows 5--6 are recomputed from the same retrieval dumps used by the figures; rows 3,4,7--11 read from their own evaluation logs. Row 2 is a deliberate negative control: released patch tokens are \emph{not} in the text-aligned space. Rows 9 and 11 show that the caption side of SceneDepict-3D2T is unusually strong, so 3D numbers must be read against row 9, not row 11.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize 150-scene gallery, full-scene queries, Text$\rightarrow$Scene. Rows 5--6 are recomputed from the same retrieval dumps used by the figures; rows 3,4,7--11 read from their own evaluation logs. Row 2 is a deliberate negative control: released patch tokens are \emph{not} in the text-aligned space. Rows 9 and 11 show that the caption side of SceneDepict-3D2T is unusually strong, so 3D numbers must be read against row 9, not row 11.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Statistical significance of the main contrasts.}
   \label{tab:sig}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{llccc}
     \toprule
     Contrast & Stage & $n$ & v3b $\Delta$R@1 [95\% CI] & bpartial\_a $\Delta$R@1 [95\% CI] \\
     \midrule
-    trajectory vs. scattered control & 20\% & 150 & -5.55 [-8.23, -3.00]$^{\dagger}$ & -4.19 [-7.55, -1.00]$^{\dagger}$ \\
-    trajectory vs. scattered control & 40\% & 150 & -4.81 [-7.85, -2.00]$^{\dagger}$ & -4.79 [-8.11, -1.97]$^{\dagger}$ \\
-    trajectory vs. scattered control & 60\% & 150 & -2.87 [-6.41, +0.46] & -4.35 [-7.41, -1.55]$^{\dagger}$ \\
-    trajectory vs. scattered control & 80\% & 131 & -5.45 [-8.90, -1.89]$^{\dagger}$ & -4.50 [-7.82, -1.16]$^{\dagger}$ \\
-    trajectory vs. scattered control & end & 150 & -3.95 [-7.09, -0.72]$^{\dagger}$ & -4.99 [-8.16, -1.83]$^{\dagger}$ \\
-    trajectory vs. clean points & 20\% & 150 & -1.60 [-4.93, +1.27] & -1.60 [-5.33, +1.93] \\
-    trajectory vs. clean points & 60\% & 150 & -1.87 [-5.80, +2.47] & -3.33 [-6.27, -0.27]$^{\dagger}$ \\
-    trajectory vs. clean points & 80\% & 131 & -5.57 [-9.31, -1.90]$^{\dagger}$ & -4.20 [-7.86, -0.84]$^{\dagger}$ \\
-    clean vs. scattered control & 20\% & 150 & -3.95 [-7.20, -0.76]$^{\dagger}$ & -2.59 [-6.31, +0.96] \\
-    clean vs. scattered control & 60\% & 150 & -1.00 [-3.25, +1.37] & -1.01 [-3.23, +1.20] \\
-    clean vs. scattered control & 80\% & 131 & +0.12 [-2.52, +2.67] & -0.31 [-2.64, +1.77] \\
-    partial vs. full scene & 20\% & 150 & -6.07 [-9.20, -3.40]$^{\dagger}$ & -5.73 [-9.67, -2.00]$^{\dagger}$ \\
-    partial vs. full scene & 60\% & 150 & -3.27 [-6.93, +0.47] & -5.40 [-9.00, -2.13]$^{\dagger}$ \\
-    clean points vs. full scene & 60\% & 150 & -1.40 [-4.00, +1.07] & -2.07 [-4.80, +0.33] \\
-    Degradation rate (full-correct $\rightarrow$ wrong) & 20\% & 150 & +80.75 [+67.09, +93.33]$^{\dagger}$ & +83.63 [+69.14, +95.07]$^{\dagger}$ \\
-    Degradation rate (full-correct $\rightarrow$ wrong) & 40\% & 150 & +78.88 [+64.12, +90.91]$^{\dagger}$ & +78.95 [+64.35, +90.91]$^{\dagger}$ \\
-    Degradation rate (full-correct $\rightarrow$ wrong) & 60\% & 150 & +78.88 [+63.51, +91.60]$^{\dagger}$ & +78.36 [+63.53, +91.23]$^{\dagger}$ \\
-    Degradation rate (full-correct $\rightarrow$ wrong) & 80\% & 131 & +80.60 [+67.85, +91.82]$^{\dagger}$ & +83.70 [+71.67, +94.83]$^{\dagger}$ \\
-    Degradation rate (full-correct $\rightarrow$ wrong) & end & 150 & +76.40 [+64.24, +88.15]$^{\dagger}$ & +83.04 [+70.66, +93.24]$^{\dagger}$ \\
+    trajectory $-$ scattered & 20\% & 150 & -5.55 [-8.23, -3.00]$^{\dagger}$ & -4.19 [-7.55, -1.00]$^{\dagger}$ \\
+    trajectory $-$ scattered & 40\% & 150 & -4.81 [-7.85, -2.00]$^{\dagger}$ & -4.79 [-8.11, -1.97]$^{\dagger}$ \\
+    trajectory $-$ scattered & 60\% & 150 & -2.87 [-6.41, +0.46] & -4.35 [-7.41, -1.55]$^{\dagger}$ \\
+    trajectory $-$ scattered & 80\% & 131 & -5.45 [-8.90, -1.89]$^{\dagger}$ & -4.50 [-7.82, -1.16]$^{\dagger}$ \\
+    trajectory $-$ scattered & end & 150 & -3.95 [-7.09, -0.72]$^{\dagger}$ & -4.99 [-8.16, -1.83]$^{\dagger}$ \\
+    trajectory $-$ clean & 20\% & 150 & -1.60 [-4.93, +1.27] & -1.60 [-5.33, +1.93] \\
+    trajectory $-$ clean & 60\% & 150 & -1.87 [-5.80, +2.47] & -3.33 [-6.27, -0.27]$^{\dagger}$ \\
+    trajectory $-$ clean & 80\% & 131 & -5.57 [-9.31, -1.90]$^{\dagger}$ & -4.20 [-7.86, -0.84]$^{\dagger}$ \\
+    clean $-$ scattered & 20\% & 150 & -3.95 [-7.20, -0.76]$^{\dagger}$ & -2.59 [-6.31, +0.96] \\
+    clean $-$ scattered & 60\% & 150 & -1.00 [-3.25, +1.37] & -1.01 [-3.23, +1.20] \\
+    clean $-$ scattered & 80\% & 131 & +0.12 [-2.52, +2.67] & -0.31 [-2.64, +1.77] \\
+    partial $-$ full scene & 20\% & 150 & -6.07 [-9.20, -3.40]$^{\dagger}$ & -5.73 [-9.67, -2.00]$^{\dagger}$ \\
+    partial $-$ full scene & 60\% & 150 & -3.27 [-6.93, +0.47] & -5.40 [-9.00, -2.13]$^{\dagger}$ \\
+    clean $-$ full scene & 60\% & 150 & -1.40 [-4.00, +1.07] & -2.07 [-4.80, +0.33] \\
+    Degradation rate & 20\% & 150 & +80.75 [+67.09, +93.33]$^{\dagger}$ & +83.63 [+69.14, +95.07]$^{\dagger}$ \\
+    Degradation rate & 40\% & 150 & +78.88 [+64.12, +90.91]$^{\dagger}$ & +78.95 [+64.35, +90.91]$^{\dagger}$ \\
+    Degradation rate & 60\% & 150 & +78.88 [+63.51, +91.60]$^{\dagger}$ & +78.36 [+63.53, +91.23]$^{\dagger}$ \\
+    Degradation rate & 80\% & 131 & +80.60 [+67.85, +91.82]$^{\dagger}$ & +83.70 [+71.67, +94.83]$^{\dagger}$ \\
+    Degradation rate & end & 150 & +76.40 [+64.24, +88.15]$^{\dagger}$ & +83.04 [+70.66, +93.24]$^{\dagger}$ \\
     Selective risk @50\% & full & 150 & +86.00 [+80.40, +90.53] & +84.67 [+78.93, +89.73] \\
     Selective risk @50\% & 20\% & 150 & +94.53 [+90.80, +97.60] & +92.93 [+88.40, +96.67] \\
     Selective risk @50\% & 60\% & 150 & +89.73 [+84.13, +94.00] & +91.47 [+86.53, +95.20] \\
     Selective risk @50\% & 80\% & 131 & +93.44 [+89.16, +96.95] & +93.44 [+89.62, +97.10] \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize All rows are recomputed from the single unified evaluation dump (\texttt{dump\_unified\_*.npz}, fixed encoder seed, identical scene list and point clouds). Paired scene-cluster bootstrap (B=1000, scene as the resampling unit; 10 descriptions share a scene representation). $\Delta$ is in R@1 percentage points; negative means the first condition is worse. $n$ scenes $=131$ at 80\% because 19 scenes never reach that coverage. n.s.\ = 95\% CI contains 0. C1 uses the coverage-matched \emph{scattered} subset as the control, averaged over its five draws per query. Note that C2 is significant only at high coverage and C5 is never significant for either model: point count per se is not the bottleneck. Rows under \emph{degradation rate} and \emph{selective risk} are levels (in \%), not differences; $^{\dagger}$ marks a 95\% CI that excludes 0. C2 and C3 compare clouds that differ in the sampling procedure as well as in the depth source or the region; with the sampling procedure held fixed (Table~\ref{tab:depthsource}) the depth-source effect is not significant, so C2 here is an upper bound.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize All rows are recomputed from the single unified evaluation dump (\texttt{dump\_unified\_*.npz}, fixed encoder seed, identical scene list and point clouds). Paired scene-cluster bootstrap (B=1000, scene as the resampling unit; 10 descriptions share a scene representation). $\Delta$ is in R@1 percentage points; negative means the first condition is worse. $n$ scenes $=131$ at 80\% because 19 scenes never reach that coverage. n.s.\ = 95\% CI contains 0. C1 uses the coverage-matched \emph{scattered} subset as the control, averaged over its five draws per query. Note that C2 is significant only at high coverage and C5 is never significant for either model: point count per se is not the bottleneck. Rows under \emph{degradation rate} and \emph{selective risk} are levels (in \%), not differences; $^{\dagger}$ marks a 95\% CI that excludes 0. C2 and C3 compare clouds that differ in the sampling procedure as well as in the depth source or the region; with the sampling procedure held fixed (Table~\ref{tab:depthsource}) the depth-source effect is not significant, so C2 here is an upper bound.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{RQ2: what explains retrieval errors once query length is controlled.}
   \label{tab:rq2}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{lrrrr}
     \toprule
-    Variable block & $\Delta R^2_{\rm p}$ (v3b) & 95\% CI (v3b) & $\Delta R^2_{\rm p}$ (bpart.\_a) & 95\% CI (bpart.\_a) \\
+    Variable block & v3b & 95\% CI & bpart.\_a & 95\% CI \\
     \midrule
-    \textit{all queries} ($n$=7310, base error 94.0\%) &  &  &  &  \\
-    $\Delta R^2_{\rm p}$: L query length & +0.32 & [0.05, 2.72] & +0.17 & [0.06, 2.26] \\
-    $\Delta R^2_{\rm p}$: V visibility & +0.17 & [0.02, 1.04] & +0.02 & [0.01, 0.79] \\
-    $\Delta R^2_{\rm p}$: A ambiguity & +0.02 & [0.00, 0.73] & +0.28 & [0.03, 1.11] \\
-    ~~coverage coef.\ (visible block) & -0.223 & [-1.302, +0.843] & -0.173 & [-1.114, +0.782] \\
-    \textit{object-groundable subset} ($n$=1765, base error 92.6\%) &  &  &  &  \\
-    $\Delta R^2_{\rm p}$: L query length & +5.85 & [1.86, 11.05] & +1.01 & [0.05, 5.69] \\
-    $\Delta R^2_{\rm p}$: V visibility & +0.40 & [0.04, 3.56] & +0.66 & [0.04, 2.64] \\
-    $\Delta R^2_{\rm p}$: A ambiguity & +1.47 & [0.27, 7.70] & +2.71 & [0.52, 7.75] \\
-    ~~coverage coef.\ (visible block) & -0.546 & [-2.225, +0.928] & +0.721 & [-0.478, +1.975] \\
+    \textit{all queries} ($n$=7310, err.\ 94.0\%) &  &  &  &  \\
+    L query length & +0.32 & [0.05, 2.72] & +0.17 & [0.06, 2.26] \\
+    V visibility & +0.17 & [0.02, 1.04] & +0.02 & [0.01, 0.79] \\
+    A ambiguity & +0.02 & [0.00, 0.73] & +0.28 & [0.03, 1.11] \\
+    ~~coverage coef. & -0.223 & [-1.302, +0.843] & -0.173 & [-1.114, +0.782] \\
+    \textit{object-groundable subset} ($n$=1765, err.\ 92.6\%) &  &  &  &  \\
+    L query length & +5.85 & [1.86, 11.05] & +1.01 & [0.05, 5.69] \\
+    V visibility & +0.40 & [0.04, 3.56] & +0.66 & [0.04, 2.64] \\
+    A ambiguity & +1.47 & [0.27, 7.70] & +2.71 & [0.52, 7.75] \\
+    ~~coverage coef. & -0.546 & [-2.225, +0.928] & +0.721 & [-0.478, +1.975] \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Nested logistic regression on (query, stage) samples; scene-cluster bootstrap (B=300). $\Delta R^2_{\rm p}$ is the McFadden pseudo-$R^2$ increment. ``L'' = query length ($M$, words), ``V'' = visibility (designed and measured coverage), ``A'' = gallery ambiguity ($|C_{\mathrm{ann}}|$, train-frozen $D_{\mathrm{pct}}$). Block $\Delta R^2$ for V has a CI lower bound above 0 but is two orders of magnitude smaller than L, and its \emph{coefficients} are non-significant for both models; the ambiguity block has significant coefficients for both models.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Nested logistic regression on (query, stage) samples; scene-cluster bootstrap (B=300). Each model column is the McFadden pseudo-$R^2$ increment $\Delta R^2_{\rm p}$ (\%) of that block, with its 95\% scene-cluster CI. ``L'' = query length ($M$, words), ``V'' = visibility (designed and measured coverage), ``A'' = gallery ambiguity ($|C_{\mathrm{ann}}|$, train-frozen $D_{\mathrm{pct}}$). Block $\Delta R^2$ for V has a CI lower bound above 0 but is two orders of magnitude smaller than L, and its \emph{coefficients} are non-significant for both models; the ambiguity block has significant coefficients for both models.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Causal probes and the TARC pretest verdict.}
   \label{tab:probe}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{p{4.9cm}p{3.7cm}p{1.9cm}p{2.9cm}}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{p{4.6cm}p{3.4cm}p{1.8cm}p{2.6cm}}
     \toprule
     Probe / test & Statistic & Value & Reading \\
     \midrule
@@ -173,74 +173,74 @@
     \textbf{Verdict} & \textbf{paper shape} & \textbf{B} & \textbf{benchmark + failure analysis (method lines No-Go)} \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Probe A/B/C follow the pre-registered criteria in the research plan; the TARC pretest uses the causal checkpoints ($\Delta$=10 usable frames) as the online clock. $\Delta$AURC is the change in area under the risk--coverage curve when trajectory features are added to static features. No setting shows a gain: the coarse clock's CI crosses 0, the fine clock's CI is significantly positive (adding trajectory features hurts), and the best single feature remains a \emph{static} one (entropy). An earlier run that looked like a large gain ($\Delta$AURC $=-0.1165$) used an oracle-only feature and is documented as a leakage case study.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Probe A/B/C follow the pre-registered criteria in the research plan; the TARC pretest uses the causal checkpoints ($\Delta$=10 usable frames) as the online clock. $\Delta$AURC is the change in area under the risk--coverage curve when trajectory features are added to static features. No setting shows a gain: the coarse clock's CI crosses 0, the fine clock's CI is significantly positive (adding trajectory features hurts), and the best single feature remains a \emph{static} one (entropy). An earlier run that looked like a large gain ($\Delta$AURC $=-0.1165$) used an oracle-only feature and is documented as a leakage case study.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Multiplicity check: Bonferroni-corrected intervals for the pre-specified contrasts.}
   \label{tab:multiplicity}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{llrrrr}
     \toprule
-    Contrast & Stage & v3b $\Delta$R@1 [95\% CI] & v3b [99.6\% CI] & bpart.\_a $\Delta$R@1 [95\% CI] & bpart.\_a [99.6\% CI] \\
+    Contrast & Stage & v3b [95\% CI] & v3b [99.6\% CI] & bpart.\_a [95\% CI] & bpart.\_a [99.6\% CI] \\
     \midrule
-    $\star$ trajectory vs. scattered control & 20\% & -5.55 [-8.23, -3.00] & [-9.48, -1.74]$^{\dagger}$ & -4.19 [-7.55, -1.00] & [-9.06, +0.66] \\
-    trajectory vs. scattered control & 40\% & -4.81 [-7.85, -2.00] & [-9.97, -0.76]$^{\dagger}$ & -4.79 [-8.11, -1.97] & [-9.67, -0.77]$^{\dagger}$ \\
-    trajectory vs. scattered control & 60\% & -2.87 [-6.41, +0.46] & [-9.30, +2.20] & -4.35 [-7.41, -1.55] & [-9.32, -0.48]$^{\dagger}$ \\
-    trajectory vs. scattered control & 80\% & -5.45 [-8.90, -1.89] & [-10.77, -0.50]$^{\dagger}$ & -4.50 [-7.82, -1.16] & [-9.31, +0.33] \\
-    trajectory vs. scattered control & end & -3.95 [-7.09, -0.72] & [-7.89, +0.98] & -4.99 [-8.16, -1.83] & [-9.15, -0.67]$^{\dagger}$ \\
-    trajectory vs. clean points & 20\% & -1.60 [-4.93, +1.27] & [-6.29, +2.28] & -1.60 [-5.33, +1.93] & [-6.78, +3.68] \\
-    trajectory vs. clean points & 60\% & -1.87 [-5.80, +2.47] & [-7.17, +4.39] & -3.33 [-6.27, -0.27] & [-7.68, +0.87] \\
-    trajectory vs. clean points & 80\% & -5.57 [-9.31, -1.90] & [-11.16, -0.47]$^{\dagger}$ & -4.20 [-7.86, -0.84] & [-8.93, +0.86] \\
-    clean vs. scattered control & 20\% & -3.95 [-7.20, -0.76] & [-8.57, +0.50] & -2.59 [-6.31, +0.96] & [-8.18, +2.68] \\
-    clean vs. scattered control & 60\% & -1.00 [-3.25, +1.37] & [-4.19, +2.67] & -1.01 [-3.23, +1.20] & [-4.53, +2.22] \\
-    clean vs. scattered control & 80\% & +0.12 [-2.52, +2.67] & [-3.41, +4.23] & -0.31 [-2.64, +1.77] & [-3.75, +2.58] \\
-    $\star$ partial vs. full scene & 20\% & -6.07 [-9.20, -3.40] & [-10.61, -1.99]$^{\dagger}$ & -5.73 [-9.67, -2.00] & [-11.35, -0.80]$^{\dagger}$ \\
-    partial vs. full scene & 60\% & -3.27 [-6.93, +0.47] & [-9.00, +2.30] & -5.40 [-9.00, -2.13] & [-11.27, -0.93]$^{\dagger}$ \\
-    $\star$ clean points vs. full scene & 60\% & -1.40 [-4.00, +1.07] & [-5.68, +2.76] & -2.07 [-4.80, +0.33] & [-6.38, +1.73] \\
+    $\star$ trajectory $-$ scattered & 20\% & -5.55 [-8.2, -3.0] & [-9.5, -1.7]$^{\dagger}$ & -4.19 [-7.5, -1.0] & [-9.1, +0.7] \\
+    trajectory $-$ scattered & 40\% & -4.81 [-7.9, -2.0] & [-10.0, -0.8]$^{\dagger}$ & -4.79 [-8.1, -2.0] & [-9.7, -0.8]$^{\dagger}$ \\
+    trajectory $-$ scattered & 60\% & -2.87 [-6.4, +0.5] & [-9.3, +2.2] & -4.35 [-7.4, -1.5] & [-9.3, -0.5]$^{\dagger}$ \\
+    trajectory $-$ scattered & 80\% & -5.45 [-8.9, -1.9] & [-10.8, -0.5]$^{\dagger}$ & -4.50 [-7.8, -1.2] & [-9.3, +0.3] \\
+    trajectory $-$ scattered & end & -3.95 [-7.1, -0.7] & [-7.9, +1.0] & -4.99 [-8.2, -1.8] & [-9.2, -0.7]$^{\dagger}$ \\
+    trajectory $-$ clean & 20\% & -1.60 [-4.9, +1.3] & [-6.3, +2.3] & -1.60 [-5.3, +1.9] & [-6.8, +3.7] \\
+    trajectory $-$ clean & 60\% & -1.87 [-5.8, +2.5] & [-7.2, +4.4] & -3.33 [-6.3, -0.3] & [-7.7, +0.9] \\
+    trajectory $-$ clean & 80\% & -5.57 [-9.3, -1.9] & [-11.2, -0.5]$^{\dagger}$ & -4.20 [-7.9, -0.8] & [-8.9, +0.9] \\
+    clean $-$ scattered & 20\% & -3.95 [-7.2, -0.8] & [-8.6, +0.5] & -2.59 [-6.3, +1.0] & [-8.2, +2.7] \\
+    clean $-$ scattered & 60\% & -1.00 [-3.3, +1.4] & [-4.2, +2.7] & -1.01 [-3.2, +1.2] & [-4.5, +2.2] \\
+    clean $-$ scattered & 80\% & +0.12 [-2.5, +2.7] & [-3.4, +4.2] & -0.31 [-2.6, +1.8] & [-3.8, +2.6] \\
+    $\star$ partial $-$ full scene & 20\% & -6.07 [-9.2, -3.4] & [-10.6, -2.0]$^{\dagger}$ & -5.73 [-9.7, -2.0] & [-11.3, -0.8]$^{\dagger}$ \\
+    partial $-$ full scene & 60\% & -3.27 [-6.9, +0.5] & [-9.0, +2.3] & -5.40 [-9.0, -2.1] & [-11.3, -0.9]$^{\dagger}$ \\
+    $\star$ clean $-$ full scene & 60\% & -1.40 [-4.0, +1.1] & [-5.7, +2.8] & -2.07 [-4.8, +0.3] & [-6.4, +1.7] \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Multiplicity check for the fourteen C1--C5 contrasts. The second interval for each model is a Bonferroni-corrected 99.6\% window ($\alpha=0.05/14$) obtained from the same paired scene-cluster bootstrap (B=1000) by widening the percentile window; $^{\dagger}$ marks a corrected interval that excludes zero. $\star$ marks the three contrasts that form the primary family of \S\ref{sec:protocol} (C1 at 20\%, C4 at 20\%, C5 at 60\%, one per sub-question of RQ1). Against that narrower family ($\alpha=0.05/3$) the contrasts that survive are --- bp\_v3b: C1@20\%, C4@20\%; bpartial\_a: C1@20\%, C4@20\%. Under the conservative fourteen-contrast window ($\alpha=0.05/14$) the surviving contrasts are --- bp\_v3b: C1@20\%, C1@40\%, C1@80\%, C2@80\%, C4@20\%; bpartial\_a: C1@40\%, C1@60\%, C1@end, C4@20\%, C4@60\%.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Multiplicity check for the fourteen C1--C5 contrasts; every entry is $\Delta$R@1 in percentage points. The second interval for each model is a Bonferroni-corrected 99.6\% window ($\alpha=0.05/14$) obtained from the same paired scene-cluster bootstrap (B=1000) by widening the percentile window; $^{\dagger}$ marks a corrected interval that excludes zero. $\star$ marks the three contrasts that form the primary family of \S\ref{sec:protocol} (C1 at 20\%, C4 at 20\%, C5 at 60\%, one per sub-question of RQ1). Against that narrower family ($\alpha=0.05/3$) the contrasts that survive are --- bp\_v3b: C1@20\%, C4@20\%; bpartial\_a: C1@20\%, C4@20\%. Under the conservative fourteen-contrast window ($\alpha=0.05/14$) the surviving contrasts are --- bp\_v3b: C1@20\%, C1@40\%, C1@80\%, C2@80\%, C4@20\%; bpartial\_a: C1@40\%, C1@60\%, C1@end, C4@20\%, C4@60\%.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Selective risk against two references: random acceptance and ideal ordering.}
   \label{tab:reliability}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{llrrrrrrrrr}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{llrrrrrrr}
     \toprule
-    Condition & Model & Err.\ rate & AUROC & AUPRC & AUPRC base & Risk@50 & AURC conf. & AURC rand. & AURC ideal & Gap closed (\%) \\
+    Condition & Model & Err.\ (\%) & AUROC & AUPRC & Risk@50 & AURC conf. & AURC ideal & Gap (\%) \\
     \midrule
-    full & bp\_v3b & 89.3 & 0.640 & 0.173 & 0.107 & 86.0 & 0.8464 & 0.8927 & 0.6534 & 19.3 \\
-    full & bpartial\_a & 88.6 & 0.642 & 0.184 & 0.114 & 84.7 & 0.8375 & 0.8860 & 0.6387 & 19.6 \\
-    partial 20\% & bp\_v3b & 95.3 & 0.574 & 0.060 & 0.047 & 94.5 & 0.9459 & 0.9533 & 0.8106 & 5.2 \\
-    partial 20\% & bpartial\_a & 94.3 & 0.601 & 0.106 & 0.057 & 92.9 & 0.9158 & 0.9433 & 0.7810 & 16.9 \\
-    partial 60\% & bp\_v3b & 92.5 & 0.636 & 0.101 & 0.075 & 89.7 & 0.9067 & 0.9253 & 0.7319 & 9.6 \\
-    partial 60\% & bpartial\_a & 94.0 & 0.694 & 0.126 & 0.060 & 91.5 & 0.9007 & 0.9400 & 0.7715 & 23.3 \\
-    partial 80\% & bp\_v3b & 94.1 & 0.543 & 0.065 & 0.059 & 93.4 & 0.9379 & 0.9412 & 0.7750 & 2.0 \\
-    partial 80\% & bpartial\_a & 94.7 & 0.593 & 0.095 & 0.053 & 93.4 & 0.9246 & 0.9473 & 0.7926 & 14.7 \\
-    clean 60\% & bp\_v3b & 90.7 & 0.631 & 0.145 & 0.093 & 87.5 & 0.8702 & 0.9067 & 0.6856 & 16.5 \\
-    clean 60\% & bpartial\_a & 90.7 & 0.721 & 0.194 & 0.093 & 85.5 & 0.8438 & 0.9067 & 0.6856 & 28.5 \\
-    scattered 20\% & bp\_v3b & 90.9 & 0.638 & 0.147 & 0.091 & 88.0 & 0.8712 & 0.9087 & 0.6904 & 17.2 \\
-    scattered 20\% & bpartial\_a & 90.8 & 0.745 & 0.217 & 0.092 & 84.8 & 0.8353 & 0.9080 & 0.6888 & 33.2 \\
+    full & bp\_v3b & 89.3 & 0.640 & 0.173 & 86.0 & 0.846 & 0.653 & 19.3 \\
+    full & bpartial\_a & 88.6 & 0.642 & 0.184 & 84.7 & 0.837 & 0.639 & 19.6 \\
+    partial 20\% & bp\_v3b & 95.3 & 0.574 & 0.060 & 94.5 & 0.946 & 0.811 & 5.2 \\
+    partial 20\% & bpartial\_a & 94.3 & 0.601 & 0.106 & 92.9 & 0.916 & 0.781 & 16.9 \\
+    partial 60\% & bp\_v3b & 92.5 & 0.636 & 0.101 & 89.7 & 0.907 & 0.732 & 9.6 \\
+    partial 60\% & bpartial\_a & 94.0 & 0.694 & 0.126 & 91.5 & 0.901 & 0.772 & 23.3 \\
+    partial 80\% & bp\_v3b & 94.1 & 0.543 & 0.065 & 93.4 & 0.938 & 0.775 & 2.0 \\
+    partial 80\% & bpartial\_a & 94.7 & 0.593 & 0.095 & 93.4 & 0.925 & 0.793 & 14.7 \\
+    clean 60\% & bp\_v3b & 90.7 & 0.631 & 0.145 & 87.5 & 0.870 & 0.686 & 16.5 \\
+    clean 60\% & bpartial\_a & 90.7 & 0.721 & 0.194 & 85.5 & 0.844 & 0.686 & 28.5 \\
+    scattered 20\% & bp\_v3b & 90.9 & 0.638 & 0.147 & 88.0 & 0.871 & 0.690 & 17.2 \\
+    scattered 20\% & bpartial\_a & 90.8 & 0.745 & 0.217 & 84.8 & 0.835 & 0.689 & 33.2 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Selective risk with two references added: \emph{AURC rand.} is the risk of accepting in random order (identical to the error rate) and \emph{AURC ideal} is the risk of a ranking that puts every correct query first. \emph{Gap closed} is $(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm conf})/(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm ideal})$, so 0\% means the confidence signal is no better than random and 100\% means it is perfect. The confidence signal closes at most 33\% of the gap and as little as 2\%, which is the quantitative form of the claim that ranking quality, not merely the error rate, is the problem.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Selective risk with two references: \emph{AURC ideal} is the risk of a ranking that puts every correct query first, and random acceptance has an AURC equal to the error rate, so both are omitted as columns (the AUPRC baseline is $1-$error rate for the same reason). \emph{Gap closed} is $(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm conf})/(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm ideal})$, so 0\% means the confidence signal is no better than random and 100\% means it is perfect. The confidence signal closes at most 33\% of the gap and as little as 2\%, which is the quantitative form of the claim that ranking quality, not merely the error rate, is the problem.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Query-evidence coverage $V_q(t)$ does not explain the failures.}
   \label{tab:evidence}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{lrrrr}
     \toprule
     Stage & v3b $\Delta$R@1 (high $-$ low $V_q$) & $V_q$ median & bpartial\_a $\Delta$R@1 & $V_q$ median \\
@@ -252,16 +252,16 @@
     end & -5.3 [-11.2, +0.7] & 0.85 & -2.6 [-8.4, +3.8] & 0.85 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize $V_q(t)$ is the mean visibility of the instances that the query's audited object units refer to, computed by joining the query audit with the per-instance visibility table; it is available for all 367 usable queries at every stage. Within a fixed global coverage stage, the point estimate puts queries whose evidence is \emph{more} visible on the \emph{worse} side in all ten (stage, student) cells, but the halves carry 183--185 queries each and only one cell (bpartial\_a at 40\%) has an interval that excludes zero ($^{\dagger}$); we therefore report a failure to detect the hypothesised positive relation, not evidence for the reverse one. The regression on the usable subset agrees: global coverage adds 0.2\% pseudo-$R^2$, $V_q$ a further 0.2\% and length plus ambiguity 1.7\%, and in the full model $V_q$'s coefficient interval crosses zero ($[-0.71,+1.02]$) while the ambiguity coefficient does not.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize $V_q(t)$ is the mean visibility of the instances that the query's audited object units refer to, computed by joining the query audit with the per-instance visibility table; it is available for all 367 usable queries at every stage. Within a fixed global coverage stage, the point estimate puts queries whose evidence is \emph{more} visible on the \emph{worse} side in all ten (stage, student) cells, but the halves carry 183--185 queries each and only one cell (bpartial\_a at 40\%) has an interval that excludes zero ($^{\dagger}$); we therefore report a failure to detect the hypothesised positive relation, not evidence for the reverse one. The regression on the usable subset agrees: global coverage adds 0.2\% pseudo-$R^2$, $V_q$ a further 0.2\% and length plus ambiguity 1.7\%, and in the full model $V_q$'s coefficient interval crosses zero ($[-0.71,+1.02]$) while the ambiguity coefficient does not.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{RQ2 robustness: block order, quadratic coverage, and a coverage split.}
   \label{tab:rq2robust}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{llrrr}
     \toprule
     Model & Setting & $\Delta R^2_{\rm p}$: L & $\Delta R^2_{\rm p}$: V & $\Delta R^2_{\rm p}$: A \\
@@ -280,19 +280,19 @@
     bpartial\_a & upper half of coverage & +1.04 & +0.29 & +3.14 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Robustness of the explanatory-power ordering on the 1765 usable (query, stage) samples. Each cell is the marginal $\Delta$pseudo-$R^2$ of that block in the order given (so the reversed rows show how much of a block's contribution is shared with the others). Across the four full-range specifications the visibility block is the smallest, and it stays below 0.35\% throughout. Splitting the sample at the median measured coverage \emph{reverses} the ranking, however: in the lower half visibility explains more than ambiguity, and in the upper half the reverse holds. The claim we support is therefore the full-range one; the split is the regression-side counterpart of the saturation in Fig.~\ref{fig:continuous}.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Robustness of the explanatory-power ordering on the 1765 usable (query, stage) samples. Each cell is the marginal $\Delta$pseudo-$R^2$ of that block in the order given (so the reversed rows show how much of a block's contribution is shared with the others). Across the four full-range specifications the visibility block is the smallest, and it stays below 0.35\% throughout. Splitting the sample at the median measured coverage \emph{reverses} the ranking, however: in the lower half visibility explains more than ambiguity, and in the upper half the reverse holds. The claim we support is therefore the full-range one; the split is the regression-side counterpart of the saturation in Fig.~\ref{fig:continuous}.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Region choice versus spatial layout: three controls at an identical budget.}
   \label{tab:regionvar}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{lrrrrrrr}
     \toprule
-    Stage & Model & trajectory & contiguous & scattered & contig $-$ scat & stage $-$ contig \\
+    Stage & Model & traj. & contig. & scat. & contig $-$ scat & stage $-$ contig \\
     \midrule
     20\% & bp\_v3b & 4.67 & 4.81$\pm$0.87 & 10.21$\pm$0.94 & -5.40 [-7.26, -3.39]$^{\dagger}$ & -0.15 [-1.80, +1.46] \\
     20\% & bpartial\_a & 5.67 & 4.24$\pm$1.12 & 9.85$\pm$0.38 & -5.61 [-7.66, -3.35]$^{\dagger}$ & +1.43 [-0.45, +3.22] \\
@@ -306,16 +306,16 @@
     end & bpartial\_a & 5.60 & 8.91$\pm$0.35 & 10.59$\pm$0.56 & -1.68 [-2.77, -0.62]$^{\dagger}$ & -3.31 [-5.78, -0.91]$^{\dagger}$ \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize R@1 (\%) for the same 2048-point, noise-free budget under three ways of choosing the observed region: the trajectory's own region, a random \emph{contiguous} region grown to the same voxel count, and a random \emph{scattered} subset of the same size. Contiguous values are means over five random regions per scene, with the standard deviation over draws; contrasts are paired scene-cluster bootstrap intervals (B=2000, $^{\dagger}$ marks an interval excluding zero). A contiguous observation is the hardest condition and a scattered one the easiest, near the full-scene level (10.7--11.4\%), and the trajectory sits with the contiguous control, not with the scattered one. The contiguous-versus-scattered gap is 1.2--5.6 points and excludes zero in all ten (stage, student) cells, so a localised sample is reliably worse at the same budget and the same coverage. Against a coverage-matched \emph{contiguous} patch the trajectory is indistinguishable in 6 of the 10 cells and significantly worse in 4 (80\% and end, both students), so the region the trajectory happens to cover is not what identifies it at low and mid coverage. Table~\ref{tab:regionstats} reports what the two controls actually are: the same coverage to the fourth decimal, 96--99\% of contiguous regions in a single connected component, and the caveat that the scattered subset is both more spread out and touches more distinct instances.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize R@1 (\%) for the same 2048-point, noise-free budget under three ways of choosing the observed region: the trajectory's own region, a random \emph{contiguous} region grown to the same voxel count, and a random \emph{scattered} subset of the same size. Contiguous values are means over five random regions per scene, with the standard deviation over draws; contrasts are paired scene-cluster bootstrap intervals (B=2000, $^{\dagger}$ marks an interval excluding zero). A contiguous observation is the hardest condition and a scattered one the easiest, near the full-scene level (10.7--11.4\%), and the trajectory sits with the contiguous control, not with the scattered one. The contiguous-versus-scattered gap is 1.2--5.6 points and excludes zero in all ten (stage, student) cells, so a localised sample is reliably worse at the same budget and the same coverage. Against a coverage-matched \emph{contiguous} patch the trajectory is indistinguishable in 6 of the 10 cells and significantly worse in 4 (80\% and end, both students), so the region the trajectory happens to cover is not what identifies it at low and mid coverage. Table~\ref{tab:regionstats} reports what the two controls actually are: the same coverage to the fourth decimal, 96--99\% of contiguous regions in a single connected component, and the caveat that the scattered subset is both more spread out and touches more distinct instances.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Depth source versus spatial layout, with the sampling procedure held fixed.}
   \label{tab:depthsource}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{llrrrrr}
     \toprule
     Stage & Model & trajectory & mesh depth & scattered & mesh $-$ traj. & mesh $-$ scat. \\
@@ -332,19 +332,19 @@
     end & bpartial\_a & 5.60 & 6.47 & 10.59 & +0.87 [-1.20, +2.99] & -4.12 [-5.79, -2.35]$^{\dagger}$ \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Same 2048-point budget throughout. \emph{mesh depth} re-renders the mesh along the \emph{identical} camera rays (same poses, pixel grid and stride, depth range, voxel accumulation and sampling), so \emph{mesh $-$ traj.} isolates the depth source: it is small and never significant, meaning the earlier clean-control gap mostly reflected the sampling procedure rather than sensor noise. \emph{mesh $-$ scat.} remains clearly negative, so the layout effect is not a noise artefact. Intervals are paired scene-cluster bootstrap (B=2000); $^{\dagger}$ marks an interval excluding zero.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Same 2048-point budget throughout. \emph{mesh depth} re-renders the mesh along the \emph{identical} camera rays (same poses, pixel grid and stride, depth range, voxel accumulation and sampling), so \emph{mesh $-$ traj.} isolates the depth source: it is small and never significant, meaning the earlier clean-control gap mostly reflected the sampling procedure rather than sensor noise. \emph{mesh $-$ scat.} remains clearly negative, so the layout effect is not a noise artefact. Intervals are paired scene-cluster bootstrap (B=2000); $^{\dagger}$ marks an interval excluding zero.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{A label-only upper bound separates missing information from a weak representation.}
   \label{tab:labelub}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{lrrrrr}
     \toprule
-    Stage & bp\_v3b R@1 & label-only R@1 & label-only (binary) & label-only R@1 (usable) & own units visible (mean) \\
+    Stage & bp\_v3b & label R@1 & label bin. & label usable & own vis. \\
     \midrule
     20\% & -- & 20.1 & 28.1 & 20.2 & 0.25 \\
     40\% & -- & 30.4 & 41.0 & 30.0 & 0.43 \\
@@ -353,16 +353,16 @@
     end & 6.47 & 48.2 & 48.0 & 51.2 & 0.82 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize The label-only reader uses no point cloud at all: a scene is represented by the instances visible at that stage (from the per-instance visibility table) and a query by its audited object units, matched with inverse-document-frequency weights. It is an \emph{oracle-assisted diagnostic baseline}: it reads the annotation, so it has strictly more information than any model consuming a partial cloud, and it is not a strict performance bound. It reaches 20--51\% R@1 where the student reaches 4.7--7.5\%, and it improves monotonically with coverage while the student is nearly flat: the information needed for retrieval is largely present in the observations, and the headroom lies in the representation rather than in the data. The last column shows that no stage has every one of a query's units fully visible, so even a perfect observer works with partially observed evidence.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize The label-only reader uses no point cloud at all: a scene is represented by the instances visible at that stage (from the per-instance visibility table) and a query by its audited object units, matched with inverse-document-frequency weights. It is an \emph{oracle-assisted diagnostic baseline}: it reads the annotation, so it has strictly more information than any model consuming a partial cloud, and it is not a strict performance bound. It reaches 20--51\% R@1 where the student reaches 4.7--7.5\%, and it improves monotonically with coverage while the student is nearly flat: the information needed for retrieval is largely present in the observations, and the headroom lies in the representation rather than in the data. The last column shows that no stage has every one of a query's units fully visible, so even a perfect observer works with partially observed evidence.}
+\end{table}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Verification of the two region controls: coverage, spread, connectivity and instance coverage.}
   \label{tab:regionstats}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2pt}
   \begin{tabular}{lcrcc}
     \toprule
     Stage & Coverage (\%) & Spread: traj / contig / scat & Single-comp.\ (\%) & Instances: traj / contig / scat \\
@@ -374,7 +374,7 @@
     end & 85.9 & 0.59 / 0.54 / 0.57 & 96 & 32 / 29 / 32 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize What the two noise-free controls actually are, re-derived from the mesh: coverage is the fraction of the scene's 5\,cm mesh voxels the region occupies and matches the trajectory's own coverage exactly for every scene and stage (max deviation 0). \emph{Spread} is the median distance from a sampled point to that cloud's centroid, in units where the scene radius is 1; the scattered subset is about twice the contiguous patch at 20\% coverage but converges to it by the end of the trajectory, because a large contiguous patch necessarily covers most of a room. \emph{Instances} counts how many annotated instances the region touches (median per scene of a median of 32 instances); the scattered subset touches essentially all of them at every stage. This is the limit of the comparison: the contig$-$scat R@1 gap tracks the spread gap ($r=-0.99$ over the ten (stage, student) cells) but equally tracks the instance gap ($r=-0.99$), and the two covariates are collinear ($r=1.00$). We therefore claim that \emph{localised} observations lose to spread ones, and leave separating spatial spread from object diversity to a control that matches both (\S\ref{sec:discussion}).}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize What the two noise-free controls actually are, re-derived from the mesh: coverage is the fraction of the scene's 5\,cm mesh voxels the region occupies and matches the trajectory's own coverage exactly for every scene and stage (max deviation 0). \emph{Spread} is the median distance from a sampled point to that cloud's centroid, in units where the scene radius is 1; the scattered subset is about twice the contiguous patch at 20\% coverage but converges to it by the end of the trajectory, because a large contiguous patch necessarily covers most of a room. \emph{Instances} counts how many annotated instances the region touches (median per scene of a median of 32 instances); the scattered subset touches essentially all of them at every stage. This is the limit of the comparison: the contig$-$scat R@1 gap tracks the spread gap ($r=-0.99$ over the ten (stage, student) cells) but equally tracks the instance gap ($r=-0.99$), and the two covariates are collinear ($r=1.00$). We therefore claim that \emph{localised} observations lose to spread ones, and leave separating spatial spread from object diversity to a control that matches both (\S\ref{sec:discussion}).}
+\end{table}
 
 \end{document}

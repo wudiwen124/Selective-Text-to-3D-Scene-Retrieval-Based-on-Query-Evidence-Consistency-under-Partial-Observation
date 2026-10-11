@@ -1,27 +1,27 @@
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
-\begin{table*}[t]
+\begin{table}[t]
   \centering
   \caption{Selective risk against two references: random acceptance and ideal ordering.}
   \label{tab:reliability}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{llrrrrrrrrr}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{llrrrrrrr}
     \toprule
-    Condition & Model & Err.\ rate & AUROC & AUPRC & AUPRC base & Risk@50 & AURC conf. & AURC rand. & AURC ideal & Gap closed (\%) \\
+    Condition & Model & Err.\ (\%) & AUROC & AUPRC & Risk@50 & AURC conf. & AURC ideal & Gap (\%) \\
     \midrule
-    full & bp\_v3b & 89.3 & 0.640 & 0.173 & 0.107 & 86.0 & 0.8464 & 0.8927 & 0.6534 & 19.3 \\
-    full & bpartial\_a & 88.6 & 0.642 & 0.184 & 0.114 & 84.7 & 0.8375 & 0.8860 & 0.6387 & 19.6 \\
-    partial 20\% & bp\_v3b & 95.3 & 0.574 & 0.060 & 0.047 & 94.5 & 0.9459 & 0.9533 & 0.8106 & 5.2 \\
-    partial 20\% & bpartial\_a & 94.3 & 0.601 & 0.106 & 0.057 & 92.9 & 0.9158 & 0.9433 & 0.7810 & 16.9 \\
-    partial 60\% & bp\_v3b & 92.5 & 0.636 & 0.101 & 0.075 & 89.7 & 0.9067 & 0.9253 & 0.7319 & 9.6 \\
-    partial 60\% & bpartial\_a & 94.0 & 0.694 & 0.126 & 0.060 & 91.5 & 0.9007 & 0.9400 & 0.7715 & 23.3 \\
-    partial 80\% & bp\_v3b & 94.1 & 0.543 & 0.065 & 0.059 & 93.4 & 0.9379 & 0.9412 & 0.7750 & 2.0 \\
-    partial 80\% & bpartial\_a & 94.7 & 0.593 & 0.095 & 0.053 & 93.4 & 0.9246 & 0.9473 & 0.7926 & 14.7 \\
-    clean 60\% & bp\_v3b & 90.7 & 0.631 & 0.145 & 0.093 & 87.5 & 0.8702 & 0.9067 & 0.6856 & 16.5 \\
-    clean 60\% & bpartial\_a & 90.7 & 0.721 & 0.194 & 0.093 & 85.5 & 0.8438 & 0.9067 & 0.6856 & 28.5 \\
-    scattered 20\% & bp\_v3b & 90.9 & 0.638 & 0.147 & 0.091 & 88.0 & 0.8712 & 0.9087 & 0.6904 & 17.2 \\
-    scattered 20\% & bpartial\_a & 90.8 & 0.745 & 0.217 & 0.092 & 84.8 & 0.8353 & 0.9080 & 0.6888 & 33.2 \\
+    full & bp\_v3b & 89.3 & 0.640 & 0.173 & 86.0 & 0.846 & 0.653 & 19.3 \\
+    full & bpartial\_a & 88.6 & 0.642 & 0.184 & 84.7 & 0.837 & 0.639 & 19.6 \\
+    partial 20\% & bp\_v3b & 95.3 & 0.574 & 0.060 & 94.5 & 0.946 & 0.811 & 5.2 \\
+    partial 20\% & bpartial\_a & 94.3 & 0.601 & 0.106 & 92.9 & 0.916 & 0.781 & 16.9 \\
+    partial 60\% & bp\_v3b & 92.5 & 0.636 & 0.101 & 89.7 & 0.907 & 0.732 & 9.6 \\
+    partial 60\% & bpartial\_a & 94.0 & 0.694 & 0.126 & 91.5 & 0.901 & 0.772 & 23.3 \\
+    partial 80\% & bp\_v3b & 94.1 & 0.543 & 0.065 & 93.4 & 0.938 & 0.775 & 2.0 \\
+    partial 80\% & bpartial\_a & 94.7 & 0.593 & 0.095 & 93.4 & 0.925 & 0.793 & 14.7 \\
+    clean 60\% & bp\_v3b & 90.7 & 0.631 & 0.145 & 87.5 & 0.870 & 0.686 & 16.5 \\
+    clean 60\% & bpartial\_a & 90.7 & 0.721 & 0.194 & 85.5 & 0.844 & 0.686 & 28.5 \\
+    scattered 20\% & bp\_v3b & 90.9 & 0.638 & 0.147 & 88.0 & 0.871 & 0.690 & 17.2 \\
+    scattered 20\% & bpartial\_a & 90.8 & 0.745 & 0.217 & 84.8 & 0.835 & 0.689 & 33.2 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize Selective risk with two references added: \emph{AURC rand.} is the risk of accepting in random order (identical to the error rate) and \emph{AURC ideal} is the risk of a ranking that puts every correct query first. \emph{Gap closed} is $(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm conf})/(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm ideal})$, so 0\% means the confidence signal is no better than random and 100\% means it is perfect. The confidence signal closes at most 33\% of the gap and as little as 2\%, which is the quantitative form of the claim that ranking quality, not merely the error rate, is the problem.}
-\end{table*}
+  \vspace{2pt}\parbox{0.98\linewidth}{\footnotesize Selective risk with two references: \emph{AURC ideal} is the risk of a ranking that puts every correct query first, and random acceptance has an AURC equal to the error rate, so both are omitted as columns (the AUPRC baseline is $1-$error rate for the same reason). \emph{Gap closed} is $(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm conf})/(\mathrm{AURC}_{\rm rand}-\mathrm{AURC}_{\rm ideal})$, so 0\% means the confidence signal is no better than random and 100\% means it is perfect. The confidence signal closes at most 33\% of the gap and as little as 2\%, which is the quantitative form of the claim that ranking quality, not merely the error rate, is the problem.}
+\end{table}

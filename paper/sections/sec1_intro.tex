@@ -141,25 +141,27 @@ report as a negative finding together with three confound checks.
   patch, random scattered subset, five draws each) and a point-budget
   dose--response, and we report both uncorrected intervals and a multiplicity
   correction (\S\ref{sec:diagnosis1},
-  Figs.~\ref{fig:curve}--\ref{fig:continuous}, Tables~\ref{tab:sig},
-  \ref{tab:multiplicity} and~\ref{tab:regionvar}).
+  Figs.~\ref{fig:curve}--\ref{fig:continuous}, Table~\ref{tab:sig}, and
+  Tables~\ref{tab:multiplicity}, \ref{tab:regionvar} of
+  Appendix~\ref{app:stats}).
 \item \textbf{An error decomposition that relocates the problem}: the dominant
   error source is an annotation gap, and after controlling query length the
   explanatory power sits with gallery ambiguity rather than with visibility; a
   direct test rejects the alternative explanation that the query's own evidence
   simply had not been observed yet (\S\ref{sec:explain}, Tables~\ref{tab:rq2}
-  and~\ref{tab:evidence}, Fig.~\ref{fig:taxonomy}).
+  and~\ref{tab:evidence} of Appendix~\ref{app:stats}, Fig.~\ref{fig:taxonomy}).
 \item \textbf{A negative result with a causal audit trail}: two families of
   reliability signals fail under controlled evaluation, and we quantify how
   little information the surviving confidence carries against random and ideal
   references (\S\ref{sec:reliability}, Fig.~\ref{fig:risk},
-  Tables~\ref{tab:probe} and~\ref{tab:reliability}), together with the design
+  Tables~\ref{tab:probe} and~\ref{tab:reliability} of
+  Appendices~\ref{app:negative} and~\ref{app:stats}), together with the design
   mistake that produces a large apparent gain.
 \end{enumerate}
 
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth]{fig1_running_example}
+  \includegraphics[width=\linewidth]{fig1_running_example}
   \caption{With the query and the point budget held fixed, only the observation
   decides the outcome: the full scene and a coverage-matched random
   \emph{subset} retrieve the correct scene at rank~1, whereas the
@@ -168,4 +170,4 @@ report as a negative finding together with three confound checks.
   layout, the trajectory cloud being one contiguous patch and the control a
   scene-wide scattered subset.}
   \label{fig:running}
-\end{figure*}
+\end{figure}

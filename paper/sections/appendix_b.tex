@@ -1,0 +1,50 @@
+\section{Supporting statistics}
+\label{app:stats}
+
+\setcounter{table}{0}
+\setcounter{figure}{0}
+
+This appendix collects the tables that the main text refers to but does not need
+in line: the multiplicity check, the reliability references, the query-evidence
+coverage analysis, the RQ2 robustness variants, the region and depth-source
+controls, the label-only upper bound, and the verification of the region
+controls.
+
+\subsection{Multiplicity}
+\input{tables/table7_multiplicity}
+
+\subsection{Reliability and selective risk}
+\input{tables/table8_reliability}
+\input{tables/table9_query_evidence}
+
+\subsection{RQ2 robustness}
+\input{tables/table10_rq2_robustness}
+
+\subsection{The region and depth-source controls}
+\input{tables/table11_region_variants}
+
+Fig.~\ref{fig:regionctl} draws the two controls against the full scene for two
+scenes, and Table~\ref{tab:regionstats} quantifies them; both are discussed in
+\S\ref{sec:diagnosis1}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig8_region_controls}
+  \caption{The two region controls, drawn against the full scene (light grey).
+  Rows are the three ways of spending the same 2048-point budget at the same
+  coverage---the real trajectory, a coverage-matched contiguous patch, and a
+  coverage-matched scattered subset---for two scenes (one whose trajectory hugs a
+  single wall, one whose early trajectory is a single corner); columns are the
+  coverage stages. The contiguous patch is one connected blob that grows and, at
+  80\% and end, necessarily fills most of the room; the scattered subset is spread
+  over the scene from the start. This is the figure that justifies calling the
+  contig$-$scat contrast a \emph{layout} contrast, and
+  Table~\ref{tab:regionstats} quantifies it.}
+  \label{fig:regionctl}
+\end{figure}
+
+\input{tables/table14_region_controls}
+\input{tables/table12_depth_source}
+
+\subsection{The label-only upper bound}
+\input{tables/table13_label_upper_bound}
