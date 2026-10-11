@@ -56,6 +56,10 @@ def main() -> None:
     ap.add_argument("--gallery", required=True)
     ap.add_argument("--coverage-threshold", type=float, default=0.8)
     ap.add_argument("--bin-width", type=float, default=0.05)
+    ap.add_argument("--pair-only", action="store_true",
+                    help="只评测最接近 40%% 与 80%% 的两个检查点（配对检验足够，省 40 分钟）")
+    ap.add_argument("--encoder-seed", type=int, default=0,
+                    help="OpenShape 的 FPS 采样是随机的；不固定则同一检查点两次评测能差 0.5–1 点")
     ap.add_argument("--out", default=str(ROOT / "outputs" / "tables" / "_trial" /
                                          "curve_composition.json"))
     args = ap.parse_args()
@@ -107,7 +111,14 @@ def main() -> None:
         return out
 
     ranks = np.full((k_max, n * CAPTIONS), 10 ** 6, np.int64)
-    for j in range(k_max):
+    mean_cov_all = np.array([np.mean([per_scene_cov[si][min(j, per_scene_nckpt[si] - 1)]
+                                      for si in range(n) if per_scene_nckpt[si] > 0])
+                             for j in range(k_max)])
+    j_target = [int(np.argmin(np.abs(mean_cov_all - 0.4))),
+                int(np.argmin(np.abs(mean_cov_all - 0.8)))]
+    todo = j_target if args.pair_only else list(range(k_max))
+    print(f"评测检查点 {len(todo)} 个" + ("（pair-only）" if args.pair_only else ""), flush=True)
+    for j in todo:
         active = [si for si in range(n) if per_scene_nckpt[si] > 0]
         if len(active) < 5:
             continue
@@ -117,6 +128,7 @@ def main() -> None:
             k = per_scene_nckpt[si]
             c = min(j, k - 1)
             items.append(np.concatenate([z[f"ckpt{c:03d}_xyz"], z[f"ckpt{c:03d}_rgb"]], -1))
+        torch.manual_seed(args.encoder_seed)      # 逐检查点重置，保证可复现
         Z = encode(items)
         Z = Z / np.maximum(np.linalg.norm(Z, axis=1, keepdims=True), 1e-12)
         cols = np.array([si * CAPTIONS + q for si in active for q in range(CAPTIONS)])
@@ -128,7 +140,7 @@ def main() -> None:
                 col = order[:, q]
                 r = int(np.where(col == li)[0][0])
                 ranks[j, si * CAPTIONS + q] = r
-        if j % 20 == 0 or j == k_max - 1:
+        if j % 20 == 0 or j == k_max - 1 or args.pair_only:
             print(f"  checkpoint {j}/{k_max - 1} 完成", flush=True)
 
     # ---- A. 每个覆盖率分箱的构成 ----
@@ -137,18 +149,21 @@ def main() -> None:
                          for j in range(k_max)])
     bins = []
     lo = args.bin_width
+    evaluated = set(todo)
     while lo < 1.0:
         sel = np.flatnonzero((mean_cov >= lo) & (mean_cov < lo + args.bin_width))
         if sel.size:
             frozen_scenes = int(np.sum(per_scene_nckpt <= sel[0] + 1))
             q_from_frozen = sum(CAPTIONS for si in range(n)
                                 if per_scene_nckpt[si] <= sel[0] + 1)
-            r1 = float((ranks[sel] < 1).mean())
-            bins.append({"coverage_lo": round(lo, 3), "n_checkpoints": int(sel.size),
-                         "mean_coverage": round(float(mean_cov[sel].mean()), 4),
-                         "R@1": round(100 * r1, 3),
-                         "scenes_already_frozen": frozen_scenes,
-                         "query_share_from_frozen": round(q_from_frozen / (n * CAPTIONS), 3)})
+            have = [j for j in sel if j in evaluated]
+            rec = {"coverage_lo": round(lo, 3), "n_checkpoints": int(sel.size),
+                   "mean_coverage": round(float(mean_cov[sel].mean()), 4),
+                   "scenes_already_frozen": frozen_scenes,
+                   "query_share_from_frozen": round(q_from_frozen / (n * CAPTIONS), 3)}
+            if have:
+                rec["R@1"] = round(100 * float((ranks[have] < 1).mean()), 3)
+            bins.append(rec)
         lo += args.bin_width
 
     # ---- B. 只保留最终覆盖率 ≥ 阈值的场景 ----
@@ -200,8 +215,9 @@ def main() -> None:
     print(f"\n写入 {path}")
     print("分箱（全体场景）：")
     for b in bins:
+        r1 = f"R@1 {b['R@1']:5.2f}  " if "R@1" in b else "R@1   --   "
         print(f"  {b['coverage_lo']:.2f}–{b['coverage_lo'] + args.bin_width:.2f}: "
-              f"R@1 {b['R@1']:5.2f}  已冻结场景 {b['scenes_already_frozen']:3d}  "
+              f"{r1}已冻结场景 {b['scenes_already_frozen']:3d}  "
               f"来自冻结场景的 query 占比 {b['query_share_from_frozen']:.2f}")
     print(f"场景内配对（40% vs 80%，n={paired['n_scenes']}）："
           f"ΔR@1 = {paired['delta_r1_points']} 点，CI {paired['ci95']}，"
