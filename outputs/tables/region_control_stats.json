@@ -1,0 +1,3081 @@
+{
+ "stages": {
+  "20": {
+   "n_scenes": 150,
+   "coverage": 0.20806802289953097,
+   "radius_traj": 0.3410606235265732,
+   "radius_contig": 0.2796664834022522,
+   "radius_scat": 0.5684933662414551,
+   "components_contig_mean": 1.008,
+   "components_contig_single_pct": 99.2,
+   "inst_traj": 16.5,
+   "inst_traj_ge10": 16.0,
+   "inst_contig": 10.0,
+   "inst_scat": 32.0,
+   "coverage_max_absdiff": 0.0,
+   "n_instances_scene": 32.0
+  },
+  "40": {
+   "n_scenes": 150,
+   "coverage": 0.4071926505847211,
+   "radius_traj": 0.47357073426246643,
+   "radius_contig": 0.38397082686424255,
+   "radius_scat": 0.568488359451294,
+   "components_contig_mean": 1.0333333333333334,
+   "components_contig_single_pct": 96.66666666666667,
+   "inst_traj": 24.0,
+   "inst_traj_ge10": 23.0,
+   "inst_contig": 17.0,
+   "inst_scat": 32.0,
+   "coverage_max_absdiff": 0.0,
+   "n_instances_scene": 32.0
+  },
+  "60": {
+   "n_scenes": 150,
+   "coverage": 0.6075040592324115,
+   "radius_traj": 0.5533577501773834,
+   "radius_contig": 0.4604627192020416,
+   "radius_scat": 0.5686081051826477,
+   "components_contig_mean": 1.0253333333333334,
+   "components_contig_single_pct": 97.46666666666667,
+   "inst_traj": 30.0,
+   "inst_traj_ge10": 29.0,
+   "inst_contig": 22.0,
+   "inst_scat": 32.0,
+   "coverage_max_absdiff": 0.0,
+   "n_instances_scene": 32.0
+  },
+  "80": {
+   "n_scenes": 131,
+   "coverage": 0.8044959128065395,
+   "radius_traj": 0.5766428112983704,
+   "radius_contig": 0.5216145515441895,
+   "radius_scat": 0.5684404373168945,
+   "components_contig_mean": 1.0396946564885496,
+   "components_contig_single_pct": 96.6412213740458,
+   "inst_traj": 31.0,
+   "inst_traj_ge10": 31.0,
+   "inst_contig": 27.0,
+   "inst_scat": 32.0,
+   "coverage_max_absdiff": 0.0,
+   "n_instances_scene": 32.0
+  },
+  "final": {
+   "n_scenes": 150,
+   "coverage": 0.8589032211628713,
+   "radius_traj": 0.5914973318576813,
+   "radius_contig": 0.5384209454059601,
+   "radius_scat": 0.5692338347434998,
+   "components_contig_mean": 1.0453333333333332,
+   "components_contig_single_pct": 95.86666666666666,
+   "inst_traj": 31.5,
+   "inst_traj_ge10": 31.0,
+   "inst_contig": 29.0,
+   "inst_scat": 32.0,
+   "coverage_max_absdiff": 0.0,
+   "n_instances_scene": 32.0
+  }
+ },
+ "traj_instances": {
+  "scene0003_00|stage20": {
+   "touched": 8,
+   "touched_ge10": 8
+  },
+  "scene0003_00|stage40": {
+   "touched": 15,
+   "touched_ge10": 15
+  },
+  "scene0003_00|stage60": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0003_00|stage80": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0003_00|stage100": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0001_00|stage20": {
+   "touched": 13,
+   "touched_ge10": 13
+  },
+  "scene0001_00|stage40": {
+   "touched": 20,
+   "touched_ge10": 19
+  },
+  "scene0001_00|stage60": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0001_00|stage80": {
+   "touched": 23,
+   "touched_ge10": 23
+  },
+  "scene0001_00|stage100": {
+   "touched": 23,
+   "touched_ge10": 23
+  },
+  "scene0002_00|stage20": {
+   "touched": 49,
+   "touched_ge10": 44
+  },
+  "scene0002_00|stage40": {
+   "touched": 58,
+   "touched_ge10": 54
+  },
+  "scene0002_00|stage60": {
+   "touched": 68,
+   "touched_ge10": 66
+  },
+  "scene0002_00|stage80": {
+   "touched": 70,
+   "touched_ge10": 70
+  },
+  "scene0002_00|stage100": {
+   "touched": 70,
+   "touched_ge10": 70
+  },
+  "scene0006_00|stage20": {
+   "touched": 21,
+   "touched_ge10": 19
+  },
+  "scene0006_00|stage40": {
+   "touched": 34,
+   "touched_ge10": 32
+  },
+  "scene0006_00|stage60": {
+   "touched": 43,
+   "touched_ge10": 42
+  },
+  "scene0006_00|stage80": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0006_00|stage100": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0000_00|stage20": {
+   "touched": 31,
+   "touched_ge10": 25
+  },
+  "scene0000_00|stage40": {
+   "touched": 59,
+   "touched_ge10": 52
+  },
+  "scene0000_00|stage60": {
+   "touched": 64,
+   "touched_ge10": 59
+  },
+  "scene0000_00|stage80": {
+   "touched": 67,
+   "touched_ge10": 67
+  },
+  "scene0000_00|stage100": {
+   "touched": 67,
+   "touched_ge10": 67
+  },
+  "scene0008_00|stage20": {
+   "touched": 14,
+   "touched_ge10": 11
+  },
+  "scene0008_00|stage40": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0008_00|stage60": {
+   "touched": 33,
+   "touched_ge10": 32
+  },
+  "scene0008_00|stage80": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0008_00|stage100": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0016_00|stage20": {
+   "touched": 35,
+   "touched_ge10": 34
+  },
+  "scene0016_00|stage40": {
+   "touched": 47,
+   "touched_ge10": 45
+  },
+  "scene0016_00|stage60": {
+   "touched": 53,
+   "touched_ge10": 51
+  },
+  "scene0016_00|stage80": {
+   "touched": 54,
+   "touched_ge10": 54
+  },
+  "scene0016_00|stage100": {
+   "touched": 54,
+   "touched_ge10": 54
+  },
+  "scene0020_00|stage20": {
+   "touched": 22,
+   "touched_ge10": 20
+  },
+  "scene0020_00|stage40": {
+   "touched": 35,
+   "touched_ge10": 32
+  },
+  "scene0020_00|stage60": {
+   "touched": 44,
+   "touched_ge10": 41
+  },
+  "scene0020_00|stage80": {
+   "touched": 45,
+   "touched_ge10": 43
+  },
+  "scene0020_00|stage100": {
+   "touched": 45,
+   "touched_ge10": 43
+  },
+  "scene0034_00|stage20": {
+   "touched": 25,
+   "touched_ge10": 22
+  },
+  "scene0034_00|stage40": {
+   "touched": 35,
+   "touched_ge10": 33
+  },
+  "scene0034_00|stage60": {
+   "touched": 49,
+   "touched_ge10": 49
+  },
+  "scene0034_00|stage80": {
+   "touched": 50,
+   "touched_ge10": 50
+  },
+  "scene0034_00|stage100": {
+   "touched": 50,
+   "touched_ge10": 50
+  },
+  "scene0039_00|stage20": {
+   "touched": 7,
+   "touched_ge10": 5
+  },
+  "scene0039_00|stage40": {
+   "touched": 10,
+   "touched_ge10": 10
+  },
+  "scene0039_00|stage60": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0039_00|stage80": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0039_00|stage100": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0025_00|stage20": {
+   "touched": 33,
+   "touched_ge10": 31
+  },
+  "scene0025_00|stage40": {
+   "touched": 40,
+   "touched_ge10": 37
+  },
+  "scene0025_00|stage60": {
+   "touched": 40,
+   "touched_ge10": 38
+  },
+  "scene0025_00|stage80": {
+   "touched": 42,
+   "touched_ge10": 41
+  },
+  "scene0025_00|stage100": {
+   "touched": 42,
+   "touched_ge10": 42
+  },
+  "scene0049_00|stage20": {
+   "touched": 23,
+   "touched_ge10": 18
+  },
+  "scene0049_00|stage40": {
+   "touched": 34,
+   "touched_ge10": 32
+  },
+  "scene0049_00|stage60": {
+   "touched": 34,
+   "touched_ge10": 34
+  },
+  "scene0049_00|stage80": {
+   "touched": 34,
+   "touched_ge10": 34
+  },
+  "scene0049_00|stage100": {
+   "touched": 34,
+   "touched_ge10": 34
+  },
+  "scene0062_00|stage20": {
+   "touched": 10,
+   "touched_ge10": 10
+  },
+  "scene0062_00|stage40": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0062_00|stage60": {
+   "touched": 23,
+   "touched_ge10": 22
+  },
+  "scene0062_00|stage80": {
+   "touched": 23,
+   "touched_ge10": 22
+  },
+  "scene0062_00|stage100": {
+   "touched": 24,
+   "touched_ge10": 23
+  },
+  "scene0060_00|stage20": {
+   "touched": 9,
+   "touched_ge10": 9
+  },
+  "scene0060_00|stage40": {
+   "touched": 14,
+   "touched_ge10": 13
+  },
+  "scene0060_00|stage60": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0060_00|stage80": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0060_00|stage100": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0068_00|stage20": {
+   "touched": 17,
+   "touched_ge10": 15
+  },
+  "scene0068_00|stage40": {
+   "touched": 32,
+   "touched_ge10": 32
+  },
+  "scene0068_00|stage60": {
+   "touched": 38,
+   "touched_ge10": 38
+  },
+  "scene0068_00|stage80": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0068_00|stage100": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0059_00|stage20": {
+   "touched": 29,
+   "touched_ge10": 28
+  },
+  "scene0059_00|stage40": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0059_00|stage60": {
+   "touched": 45,
+   "touched_ge10": 45
+  },
+  "scene0059_00|stage80": {
+   "touched": 45,
+   "touched_ge10": 45
+  },
+  "scene0059_00|stage100": {
+   "touched": 45,
+   "touched_ge10": 45
+  },
+  "scene0073_00|stage20": {
+   "touched": 14,
+   "touched_ge10": 14
+  },
+  "scene0073_00|stage40": {
+   "touched": 15,
+   "touched_ge10": 15
+  },
+  "scene0073_00|stage60": {
+   "touched": 20,
+   "touched_ge10": 18
+  },
+  "scene0073_00|stage80": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0073_00|stage100": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0056_00|stage20": {
+   "touched": 33,
+   "touched_ge10": 29
+  },
+  "scene0056_00|stage40": {
+   "touched": 39,
+   "touched_ge10": 35
+  },
+  "scene0056_00|stage60": {
+   "touched": 40,
+   "touched_ge10": 40
+  },
+  "scene0056_00|stage80": {
+   "touched": 40,
+   "touched_ge10": 40
+  },
+  "scene0056_00|stage100": {
+   "touched": 40,
+   "touched_ge10": 40
+  },
+  "scene0076_00|stage20": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0076_00|stage40": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0076_00|stage60": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0076_00|stage80": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0076_00|stage100": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0086_00|stage20": {
+   "touched": 13,
+   "touched_ge10": 13
+  },
+  "scene0086_00|stage40": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0086_00|stage60": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0086_00|stage80": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0086_00|stage100": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0091_00|stage20": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0091_00|stage40": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0091_00|stage60": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0091_00|stage80": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0091_00|stage100": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0085_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 18
+  },
+  "scene0085_00|stage40": {
+   "touched": 26,
+   "touched_ge10": 24
+  },
+  "scene0085_00|stage60": {
+   "touched": 35,
+   "touched_ge10": 33
+  },
+  "scene0085_00|stage80": {
+   "touched": 38,
+   "touched_ge10": 38
+  },
+  "scene0085_00|stage100": {
+   "touched": 39,
+   "touched_ge10": 39
+  },
+  "scene0105_00|stage20": {
+   "touched": 7,
+   "touched_ge10": 7
+  },
+  "scene0105_00|stage40": {
+   "touched": 10,
+   "touched_ge10": 9
+  },
+  "scene0105_00|stage60": {
+   "touched": 14,
+   "touched_ge10": 14
+  },
+  "scene0105_00|stage80": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0105_00|stage100": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0094_00|stage20": {
+   "touched": 11,
+   "touched_ge10": 11
+  },
+  "scene0094_00|stage40": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0094_00|stage60": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0094_00|stage80": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0094_00|stage100": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0098_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 15
+  },
+  "scene0098_00|stage40": {
+   "touched": 26,
+   "touched_ge10": 25
+  },
+  "scene0098_00|stage60": {
+   "touched": 33,
+   "touched_ge10": 32
+  },
+  "scene0098_00|stage80": {
+   "touched": 42,
+   "touched_ge10": 42
+  },
+  "scene0098_00|stage100": {
+   "touched": 42,
+   "touched_ge10": 42
+  },
+  "scene0108_00|stage20": {
+   "touched": 13,
+   "touched_ge10": 13
+  },
+  "scene0108_00|stage40": {
+   "touched": 24,
+   "touched_ge10": 23
+  },
+  "scene0108_00|stage60": {
+   "touched": 32,
+   "touched_ge10": 32
+  },
+  "scene0108_00|stage80": {
+   "touched": 36,
+   "touched_ge10": 36
+  },
+  "scene0108_00|stage100": {
+   "touched": 36,
+   "touched_ge10": 36
+  },
+  "scene0121_00|stage20": {
+   "touched": 14,
+   "touched_ge10": 10
+  },
+  "scene0121_00|stage40": {
+   "touched": 24,
+   "touched_ge10": 21
+  },
+  "scene0121_00|stage60": {
+   "touched": 29,
+   "touched_ge10": 28
+  },
+  "scene0121_00|stage80": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0121_00|stage100": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0135_00|stage20": {
+   "touched": 11,
+   "touched_ge10": 11
+  },
+  "scene0135_00|stage40": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0135_00|stage60": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0135_00|stage80": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0135_00|stage100": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0111_00|stage20": {
+   "touched": 24,
+   "touched_ge10": 23
+  },
+  "scene0111_00|stage40": {
+   "touched": 45,
+   "touched_ge10": 44
+  },
+  "scene0111_00|stage60": {
+   "touched": 47,
+   "touched_ge10": 47
+  },
+  "scene0111_00|stage80": {
+   "touched": 48,
+   "touched_ge10": 48
+  },
+  "scene0111_00|stage100": {
+   "touched": 48,
+   "touched_ge10": 48
+  },
+  "scene0131_00|stage20": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0131_00|stage40": {
+   "touched": 34,
+   "touched_ge10": 29
+  },
+  "scene0131_00|stage60": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0131_00|stage80": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0131_00|stage100": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0146_00|stage20": {
+   "touched": 10,
+   "touched_ge10": 10
+  },
+  "scene0146_00|stage40": {
+   "touched": 15,
+   "touched_ge10": 15
+  },
+  "scene0146_00|stage60": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0146_00|stage80": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0146_00|stage100": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0126_00|stage20": {
+   "touched": 24,
+   "touched_ge10": 22
+  },
+  "scene0126_00|stage40": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0126_00|stage60": {
+   "touched": 39,
+   "touched_ge10": 39
+  },
+  "scene0126_00|stage80": {
+   "touched": 40,
+   "touched_ge10": 40
+  },
+  "scene0126_00|stage100": {
+   "touched": 40,
+   "touched_ge10": 40
+  },
+  "scene0137_00|stage20": {
+   "touched": 20,
+   "touched_ge10": 18
+  },
+  "scene0137_00|stage40": {
+   "touched": 25,
+   "touched_ge10": 24
+  },
+  "scene0137_00|stage60": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0137_00|stage80": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0137_00|stage100": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0158_00|stage20": {
+   "touched": 16,
+   "touched_ge10": 15
+  },
+  "scene0158_00|stage40": {
+   "touched": 25,
+   "touched_ge10": 24
+  },
+  "scene0158_00|stage60": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0158_00|stage80": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0158_00|stage100": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0147_00|stage20": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0147_00|stage40": {
+   "touched": 26,
+   "touched_ge10": 25
+  },
+  "scene0147_00|stage60": {
+   "touched": 35,
+   "touched_ge10": 34
+  },
+  "scene0147_00|stage80": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0147_00|stage100": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0166_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 18
+  },
+  "scene0166_00|stage40": {
+   "touched": 30,
+   "touched_ge10": 29
+  },
+  "scene0166_00|stage60": {
+   "touched": 46,
+   "touched_ge10": 46
+  },
+  "scene0166_00|stage80": {
+   "touched": 52,
+   "touched_ge10": 52
+  },
+  "scene0166_00|stage100": {
+   "touched": 52,
+   "touched_ge10": 52
+  },
+  "scene0168_00|stage20": {
+   "touched": 29,
+   "touched_ge10": 28
+  },
+  "scene0168_00|stage40": {
+   "touched": 41,
+   "touched_ge10": 41
+  },
+  "scene0168_00|stage60": {
+   "touched": 51,
+   "touched_ge10": 49
+  },
+  "scene0168_00|stage80": {
+   "touched": 51,
+   "touched_ge10": 50
+  },
+  "scene0168_00|stage100": {
+   "touched": 51,
+   "touched_ge10": 50
+  },
+  "scene0191_00|stage20": {
+   "touched": 9,
+   "touched_ge10": 8
+  },
+  "scene0191_00|stage40": {
+   "touched": 11,
+   "touched_ge10": 10
+  },
+  "scene0191_00|stage60": {
+   "touched": 15,
+   "touched_ge10": 14
+  },
+  "scene0191_00|stage80": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0191_00|stage100": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0195_00|stage20": {
+   "touched": 17,
+   "touched_ge10": 16
+  },
+  "scene0195_00|stage40": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0195_00|stage60": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0195_00|stage80": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0195_00|stage100": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0178_00|stage20": {
+   "touched": 33,
+   "touched_ge10": 31
+  },
+  "scene0178_00|stage40": {
+   "touched": 36,
+   "touched_ge10": 35
+  },
+  "scene0178_00|stage60": {
+   "touched": 38,
+   "touched_ge10": 38
+  },
+  "scene0178_00|stage80": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0178_00|stage100": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0200_00|stage20": {
+   "touched": 8,
+   "touched_ge10": 7
+  },
+  "scene0200_00|stage40": {
+   "touched": 12,
+   "touched_ge10": 12
+  },
+  "scene0200_00|stage60": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0200_00|stage80": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0200_00|stage100": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0206_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 18
+  },
+  "scene0206_00|stage40": {
+   "touched": 31,
+   "touched_ge10": 30
+  },
+  "scene0206_00|stage60": {
+   "touched": 38,
+   "touched_ge10": 38
+  },
+  "scene0206_00|stage80": {
+   "touched": 38,
+   "touched_ge10": 38
+  },
+  "scene0206_00|stage100": {
+   "touched": 38,
+   "touched_ge10": 38
+  },
+  "scene0203_00|stage20": {
+   "touched": 27,
+   "touched_ge10": 26
+  },
+  "scene0203_00|stage40": {
+   "touched": 37,
+   "touched_ge10": 36
+  },
+  "scene0203_00|stage60": {
+   "touched": 45,
+   "touched_ge10": 44
+  },
+  "scene0203_00|stage80": {
+   "touched": 46,
+   "touched_ge10": 46
+  },
+  "scene0203_00|stage100": {
+   "touched": 46,
+   "touched_ge10": 46
+  },
+  "scene0212_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 16
+  },
+  "scene0212_00|stage40": {
+   "touched": 24,
+   "touched_ge10": 22
+  },
+  "scene0212_00|stage60": {
+   "touched": 25,
+   "touched_ge10": 25
+  },
+  "scene0212_00|stage80": {
+   "touched": 25,
+   "touched_ge10": 25
+  },
+  "scene0212_00|stage100": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0218_00|stage20": {
+   "touched": 15,
+   "touched_ge10": 15
+  },
+  "scene0218_00|stage40": {
+   "touched": 42,
+   "touched_ge10": 39
+  },
+  "scene0218_00|stage60": {
+   "touched": 59,
+   "touched_ge10": 57
+  },
+  "scene0218_00|stage80": {
+   "touched": 61,
+   "touched_ge10": 60
+  },
+  "scene0218_00|stage100": {
+   "touched": 61,
+   "touched_ge10": 60
+  },
+  "scene0229_00|stage20": {
+   "touched": 20,
+   "touched_ge10": 17
+  },
+  "scene0229_00|stage40": {
+   "touched": 26,
+   "touched_ge10": 23
+  },
+  "scene0229_00|stage60": {
+   "touched": 32,
+   "touched_ge10": 29
+  },
+  "scene0229_00|stage80": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0229_00|stage100": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0225_00|stage20": {
+   "touched": 13,
+   "touched_ge10": 13
+  },
+  "scene0225_00|stage40": {
+   "touched": 23,
+   "touched_ge10": 22
+  },
+  "scene0225_00|stage60": {
+   "touched": 38,
+   "touched_ge10": 37
+  },
+  "scene0225_00|stage80": {
+   "touched": 41,
+   "touched_ge10": 41
+  },
+  "scene0225_00|stage100": {
+   "touched": 41,
+   "touched_ge10": 41
+  },
+  "scene0221_00|stage20": {
+   "touched": 27,
+   "touched_ge10": 24
+  },
+  "scene0221_00|stage40": {
+   "touched": 36,
+   "touched_ge10": 34
+  },
+  "scene0221_00|stage60": {
+   "touched": 49,
+   "touched_ge10": 43
+  },
+  "scene0221_00|stage80": {
+   "touched": 52,
+   "touched_ge10": 52
+  },
+  "scene0221_00|stage100": {
+   "touched": 52,
+   "touched_ge10": 52
+  },
+  "scene0250_00|stage20": {
+   "touched": 24,
+   "touched_ge10": 24
+  },
+  "scene0250_00|stage40": {
+   "touched": 41,
+   "touched_ge10": 39
+  },
+  "scene0250_00|stage60": {
+   "touched": 46,
+   "touched_ge10": 46
+  },
+  "scene0250_00|stage80": {
+   "touched": 54,
+   "touched_ge10": 53
+  },
+  "scene0250_00|stage100": {
+   "touched": 55,
+   "touched_ge10": 55
+  },
+  "scene0235_00|stage20": {
+   "touched": 29,
+   "touched_ge10": 25
+  },
+  "scene0235_00|stage40": {
+   "touched": 37,
+   "touched_ge10": 33
+  },
+  "scene0235_00|stage60": {
+   "touched": 38,
+   "touched_ge10": 36
+  },
+  "scene0235_00|stage80": {
+   "touched": 40,
+   "touched_ge10": 40
+  },
+  "scene0235_00|stage100": {
+   "touched": 40,
+   "touched_ge10": 40
+  },
+  "scene0254_00|stage20": {
+   "touched": 14,
+   "touched_ge10": 11
+  },
+  "scene0254_00|stage40": {
+   "touched": 19,
+   "touched_ge10": 17
+  },
+  "scene0254_00|stage60": {
+   "touched": 27,
+   "touched_ge10": 25
+  },
+  "scene0254_00|stage80": {
+   "touched": 33,
+   "touched_ge10": 31
+  },
+  "scene0254_00|stage100": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0260_00|stage20": {
+   "touched": 13,
+   "touched_ge10": 13
+  },
+  "scene0260_00|stage40": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0260_00|stage60": {
+   "touched": 23,
+   "touched_ge10": 23
+  },
+  "scene0260_00|stage80": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0260_00|stage100": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0265_00|stage20": {
+   "touched": 13,
+   "touched_ge10": 12
+  },
+  "scene0265_00|stage40": {
+   "touched": 15,
+   "touched_ge10": 13
+  },
+  "scene0265_00|stage60": {
+   "touched": 20,
+   "touched_ge10": 19
+  },
+  "scene0265_00|stage80": {
+   "touched": 30,
+   "touched_ge10": 29
+  },
+  "scene0265_00|stage100": {
+   "touched": 31,
+   "touched_ge10": 30
+  },
+  "scene0246_00|stage20": {
+   "touched": 26,
+   "touched_ge10": 25
+  },
+  "scene0246_00|stage40": {
+   "touched": 32,
+   "touched_ge10": 29
+  },
+  "scene0246_00|stage60": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0246_00|stage80": {
+   "touched": 47,
+   "touched_ge10": 47
+  },
+  "scene0246_00|stage100": {
+   "touched": 47,
+   "touched_ge10": 47
+  },
+  "scene0263_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 18
+  },
+  "scene0263_00|stage40": {
+   "touched": 31,
+   "touched_ge10": 29
+  },
+  "scene0263_00|stage60": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0263_00|stage80": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0263_00|stage100": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0272_00|stage20": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0272_00|stage40": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0272_00|stage60": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0272_00|stage80": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0272_00|stage100": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0295_00|stage20": {
+   "touched": 11,
+   "touched_ge10": 10
+  },
+  "scene0295_00|stage40": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0295_00|stage60": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0295_00|stage80": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0295_00|stage100": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0285_00|stage20": {
+   "touched": 22,
+   "touched_ge10": 18
+  },
+  "scene0285_00|stage40": {
+   "touched": 26,
+   "touched_ge10": 23
+  },
+  "scene0285_00|stage60": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0285_00|stage80": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0285_00|stage100": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0297_00|stage20": {
+   "touched": 11,
+   "touched_ge10": 10
+  },
+  "scene0297_00|stage40": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0297_00|stage60": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0297_00|stage80": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0297_00|stage100": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0280_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0280_00|stage40": {
+   "touched": 24,
+   "touched_ge10": 24
+  },
+  "scene0280_00|stage60": {
+   "touched": 24,
+   "touched_ge10": 24
+  },
+  "scene0280_00|stage80": {
+   "touched": 25,
+   "touched_ge10": 25
+  },
+  "scene0280_00|stage100": {
+   "touched": 25,
+   "touched_ge10": 25
+  },
+  "scene0300_00|stage20": {
+   "touched": 10,
+   "touched_ge10": 10
+  },
+  "scene0300_00|stage40": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0300_00|stage60": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0300_00|stage80": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0300_00|stage100": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0311_00|stage20": {
+   "touched": 8,
+   "touched_ge10": 8
+  },
+  "scene0311_00|stage40": {
+   "touched": 14,
+   "touched_ge10": 13
+  },
+  "scene0311_00|stage60": {
+   "touched": 20,
+   "touched_ge10": 19
+  },
+  "scene0311_00|stage80": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0311_00|stage100": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0308_00|stage20": {
+   "touched": 20,
+   "touched_ge10": 17
+  },
+  "scene0308_00|stage40": {
+   "touched": 33,
+   "touched_ge10": 28
+  },
+  "scene0308_00|stage60": {
+   "touched": 35,
+   "touched_ge10": 33
+  },
+  "scene0308_00|stage80": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0308_00|stage100": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0302_00|stage20": {
+   "touched": 24,
+   "touched_ge10": 21
+  },
+  "scene0302_00|stage40": {
+   "touched": 31,
+   "touched_ge10": 29
+  },
+  "scene0302_00|stage60": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0302_00|stage80": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0302_00|stage100": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0317_00|stage20": {
+   "touched": 12,
+   "touched_ge10": 10
+  },
+  "scene0317_00|stage40": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0317_00|stage60": {
+   "touched": 20,
+   "touched_ge10": 20
+  },
+  "scene0317_00|stage80": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0317_00|stage100": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0332_00|stage20": {
+   "touched": 11,
+   "touched_ge10": 11
+  },
+  "scene0332_00|stage40": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0332_00|stage60": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0332_00|stage80": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0332_00|stage100": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0325_00|stage20": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0325_00|stage40": {
+   "touched": 27,
+   "touched_ge10": 25
+  },
+  "scene0325_00|stage60": {
+   "touched": 28,
+   "touched_ge10": 27
+  },
+  "scene0325_00|stage80": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0325_00|stage100": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0349_00|stage20": {
+   "touched": 9,
+   "touched_ge10": 7
+  },
+  "scene0349_00|stage40": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0349_00|stage60": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0349_00|stage80": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0349_00|stage100": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0347_00|stage20": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0347_00|stage40": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0347_00|stage60": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0347_00|stage80": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0347_00|stage100": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0341_00|stage20": {
+   "touched": 25,
+   "touched_ge10": 23
+  },
+  "scene0341_00|stage40": {
+   "touched": 39,
+   "touched_ge10": 38
+  },
+  "scene0341_00|stage60": {
+   "touched": 55,
+   "touched_ge10": 54
+  },
+  "scene0341_00|stage80": {
+   "touched": 59,
+   "touched_ge10": 58
+  },
+  "scene0341_00|stage100": {
+   "touched": 59,
+   "touched_ge10": 58
+  },
+  "scene0356_00|stage20": {
+   "touched": 12,
+   "touched_ge10": 12
+  },
+  "scene0356_00|stage40": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0356_00|stage60": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0356_00|stage80": {
+   "touched": 24,
+   "touched_ge10": 24
+  },
+  "scene0356_00|stage100": {
+   "touched": 24,
+   "touched_ge10": 24
+  },
+  "scene0351_00|stage20": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0351_00|stage40": {
+   "touched": 24,
+   "touched_ge10": 23
+  },
+  "scene0351_00|stage60": {
+   "touched": 24,
+   "touched_ge10": 24
+  },
+  "scene0351_00|stage80": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0351_00|stage100": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0357_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 18
+  },
+  "scene0357_00|stage40": {
+   "touched": 22,
+   "touched_ge10": 19
+  },
+  "scene0357_00|stage60": {
+   "touched": 30,
+   "touched_ge10": 29
+  },
+  "scene0357_00|stage80": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0357_00|stage100": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0359_00|stage20": {
+   "touched": 8,
+   "touched_ge10": 8
+  },
+  "scene0359_00|stage40": {
+   "touched": 15,
+   "touched_ge10": 14
+  },
+  "scene0359_00|stage60": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0359_00|stage80": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0359_00|stage100": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0364_00|stage20": {
+   "touched": 10,
+   "touched_ge10": 9
+  },
+  "scene0364_00|stage40": {
+   "touched": 12,
+   "touched_ge10": 11
+  },
+  "scene0364_00|stage60": {
+   "touched": 17,
+   "touched_ge10": 16
+  },
+  "scene0364_00|stage80": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0364_00|stage100": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0375_00|stage20": {
+   "touched": 11,
+   "touched_ge10": 8
+  },
+  "scene0375_00|stage40": {
+   "touched": 20,
+   "touched_ge10": 20
+  },
+  "scene0375_00|stage60": {
+   "touched": 20,
+   "touched_ge10": 20
+  },
+  "scene0375_00|stage80": {
+   "touched": 23,
+   "touched_ge10": 23
+  },
+  "scene0375_00|stage100": {
+   "touched": 23,
+   "touched_ge10": 23
+  },
+  "scene0380_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 18
+  },
+  "scene0380_00|stage40": {
+   "touched": 20,
+   "touched_ge10": 19
+  },
+  "scene0380_00|stage60": {
+   "touched": 23,
+   "touched_ge10": 23
+  },
+  "scene0380_00|stage80": {
+   "touched": 24,
+   "touched_ge10": 24
+  },
+  "scene0380_00|stage100": {
+   "touched": 24,
+   "touched_ge10": 24
+  },
+  "scene0384_00|stage20": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0384_00|stage40": {
+   "touched": 45,
+   "touched_ge10": 45
+  },
+  "scene0384_00|stage60": {
+   "touched": 72,
+   "touched_ge10": 67
+  },
+  "scene0384_00|stage80": {
+   "touched": 89,
+   "touched_ge10": 89
+  },
+  "scene0384_00|stage100": {
+   "touched": 89,
+   "touched_ge10": 89
+  },
+  "scene0370_00|stage20": {
+   "touched": 24,
+   "touched_ge10": 20
+  },
+  "scene0370_00|stage40": {
+   "touched": 35,
+   "touched_ge10": 33
+  },
+  "scene0370_00|stage60": {
+   "touched": 42,
+   "touched_ge10": 41
+  },
+  "scene0370_00|stage80": {
+   "touched": 45,
+   "touched_ge10": 45
+  },
+  "scene0370_00|stage100": {
+   "touched": 45,
+   "touched_ge10": 45
+  },
+  "scene0389_00|stage20": {
+   "touched": 10,
+   "touched_ge10": 10
+  },
+  "scene0389_00|stage40": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0389_00|stage60": {
+   "touched": 27,
+   "touched_ge10": 25
+  },
+  "scene0389_00|stage80": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0389_00|stage100": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0396_00|stage20": {
+   "touched": 7,
+   "touched_ge10": 6
+  },
+  "scene0396_00|stage40": {
+   "touched": 9,
+   "touched_ge10": 8
+  },
+  "scene0396_00|stage60": {
+   "touched": 9,
+   "touched_ge10": 9
+  },
+  "scene0396_00|stage80": {
+   "touched": 13,
+   "touched_ge10": 13
+  },
+  "scene0396_00|stage100": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0399_00|stage20": {
+   "touched": 13,
+   "touched_ge10": 11
+  },
+  "scene0399_00|stage40": {
+   "touched": 16,
+   "touched_ge10": 15
+  },
+  "scene0399_00|stage60": {
+   "touched": 17,
+   "touched_ge10": 16
+  },
+  "scene0399_00|stage80": {
+   "touched": 20,
+   "touched_ge10": 20
+  },
+  "scene0399_00|stage100": {
+   "touched": 20,
+   "touched_ge10": 20
+  },
+  "scene0392_00|stage20": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0392_00|stage40": {
+   "touched": 31,
+   "touched_ge10": 28
+  },
+  "scene0392_00|stage60": {
+   "touched": 37,
+   "touched_ge10": 36
+  },
+  "scene0392_00|stage80": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0392_00|stage100": {
+   "touched": 44,
+   "touched_ge10": 44
+  },
+  "scene0409_00|stage20": {
+   "touched": 17,
+   "touched_ge10": 14
+  },
+  "scene0409_00|stage40": {
+   "touched": 27,
+   "touched_ge10": 26
+  },
+  "scene0409_00|stage60": {
+   "touched": 32,
+   "touched_ge10": 32
+  },
+  "scene0409_00|stage80": {
+   "touched": 34,
+   "touched_ge10": 34
+  },
+  "scene0409_00|stage100": {
+   "touched": 34,
+   "touched_ge10": 34
+  },
+  "scene0415_00|stage20": {
+   "touched": 13,
+   "touched_ge10": 12
+  },
+  "scene0415_00|stage40": {
+   "touched": 15,
+   "touched_ge10": 15
+  },
+  "scene0415_00|stage60": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0415_00|stage80": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0415_00|stage100": {
+   "touched": 30,
+   "touched_ge10": 29
+  },
+  "scene0394_00|stage20": {
+   "touched": 43,
+   "touched_ge10": 37
+  },
+  "scene0394_00|stage40": {
+   "touched": 54,
+   "touched_ge10": 49
+  },
+  "scene0394_00|stage60": {
+   "touched": 78,
+   "touched_ge10": 74
+  },
+  "scene0394_00|stage80": {
+   "touched": 83,
+   "touched_ge10": 83
+  },
+  "scene0394_00|stage100": {
+   "touched": 83,
+   "touched_ge10": 83
+  },
+  "scene0403_00|stage20": {
+   "touched": 45,
+   "touched_ge10": 42
+  },
+  "scene0403_00|stage40": {
+   "touched": 60,
+   "touched_ge10": 57
+  },
+  "scene0403_00|stage60": {
+   "touched": 68,
+   "touched_ge10": 65
+  },
+  "scene0403_00|stage80": {
+   "touched": 69,
+   "touched_ge10": 69
+  },
+  "scene0403_00|stage100": {
+   "touched": 69,
+   "touched_ge10": 69
+  },
+  "scene0412_00|stage20": {
+   "touched": 18,
+   "touched_ge10": 16
+  },
+  "scene0412_00|stage40": {
+   "touched": 24,
+   "touched_ge10": 24
+  },
+  "scene0412_00|stage60": {
+   "touched": 29,
+   "touched_ge10": 28
+  },
+  "scene0412_00|stage80": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0412_00|stage100": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0434_00|stage20": {
+   "touched": 10,
+   "touched_ge10": 10
+  },
+  "scene0434_00|stage40": {
+   "touched": 23,
+   "touched_ge10": 20
+  },
+  "scene0434_00|stage60": {
+   "touched": 27,
+   "touched_ge10": 24
+  },
+  "scene0434_00|stage80": {
+   "touched": 31,
+   "touched_ge10": 28
+  },
+  "scene0434_00|stage100": {
+   "touched": 32,
+   "touched_ge10": 29
+  },
+  "scene0417_00|stage20": {
+   "touched": 10,
+   "touched_ge10": 9
+  },
+  "scene0417_00|stage40": {
+   "touched": 13,
+   "touched_ge10": 13
+  },
+  "scene0417_00|stage60": {
+   "touched": 15,
+   "touched_ge10": 15
+  },
+  "scene0417_00|stage80": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0417_00|stage100": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0425_00|stage20": {
+   "touched": 20,
+   "touched_ge10": 19
+  },
+  "scene0425_00|stage40": {
+   "touched": 28,
+   "touched_ge10": 26
+  },
+  "scene0425_00|stage60": {
+   "touched": 31,
+   "touched_ge10": 30
+  },
+  "scene0425_00|stage80": {
+   "touched": 32,
+   "touched_ge10": 31
+  },
+  "scene0425_00|stage100": {
+   "touched": 32,
+   "touched_ge10": 31
+  },
+  "scene0441_00|stage20": {
+   "touched": 8,
+   "touched_ge10": 8
+  },
+  "scene0441_00|stage40": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0441_00|stage60": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0441_00|stage80": {
+   "touched": 22,
+   "touched_ge10": 21
+  },
+  "scene0441_00|stage100": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0439_00|stage20": {
+   "touched": 14,
+   "touched_ge10": 13
+  },
+  "scene0439_00|stage40": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0439_00|stage60": {
+   "touched": 33,
+   "touched_ge10": 32
+  },
+  "scene0439_00|stage80": {
+   "touched": 38,
+   "touched_ge10": 38
+  },
+  "scene0439_00|stage100": {
+   "touched": 38,
+   "touched_ge10": 38
+  },
+  "scene0447_00|stage20": {
+   "touched": 21,
+   "touched_ge10": 19
+  },
+  "scene0447_00|stage40": {
+   "touched": 27,
+   "touched_ge10": 24
+  },
+  "scene0447_00|stage60": {
+   "touched": 33,
+   "touched_ge10": 31
+  },
+  "scene0447_00|stage80": {
+   "touched": 36,
+   "touched_ge10": 34
+  },
+  "scene0447_00|stage100": {
+   "touched": 36,
+   "touched_ge10": 35
+  },
+  "scene0449_00|stage20": {
+   "touched": 15,
+   "touched_ge10": 13
+  },
+  "scene0449_00|stage40": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0449_00|stage60": {
+   "touched": 23,
+   "touched_ge10": 22
+  },
+  "scene0449_00|stage80": {
+   "touched": 26,
+   "touched_ge10": 25
+  },
+  "scene0449_00|stage100": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0462_00|stage20": {
+   "touched": 14,
+   "touched_ge10": 14
+  },
+  "scene0462_00|stage40": {
+   "touched": 20,
+   "touched_ge10": 19
+  },
+  "scene0462_00|stage60": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0462_00|stage80": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0462_00|stage100": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0422_00|stage20": {
+   "touched": 23,
+   "touched_ge10": 22
+  },
+  "scene0422_00|stage40": {
+   "touched": 46,
+   "touched_ge10": 45
+  },
+  "scene0422_00|stage60": {
+   "touched": 49,
+   "touched_ge10": 48
+  },
+  "scene0422_00|stage80": {
+   "touched": 49,
+   "touched_ge10": 49
+  },
+  "scene0422_00|stage100": {
+   "touched": 49,
+   "touched_ge10": 49
+  },
+  "scene0455_00|stage20": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0455_00|stage40": {
+   "touched": 25,
+   "touched_ge10": 25
+  },
+  "scene0455_00|stage60": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0455_00|stage80": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0455_00|stage100": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0467_00|stage20": {
+   "touched": 24,
+   "touched_ge10": 24
+  },
+  "scene0467_00|stage40": {
+   "touched": 34,
+   "touched_ge10": 34
+  },
+  "scene0467_00|stage60": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0467_00|stage80": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0467_00|stage100": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0478_00|stage20": {
+   "touched": 10,
+   "touched_ge10": 9
+  },
+  "scene0478_00|stage40": {
+   "touched": 15,
+   "touched_ge10": 15
+  },
+  "scene0478_00|stage60": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0478_00|stage80": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0478_00|stage100": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0469_00|stage20": {
+   "touched": 20,
+   "touched_ge10": 16
+  },
+  "scene0469_00|stage40": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0469_00|stage60": {
+   "touched": 41,
+   "touched_ge10": 40
+  },
+  "scene0469_00|stage80": {
+   "touched": 41,
+   "touched_ge10": 41
+  },
+  "scene0469_00|stage100": {
+   "touched": 41,
+   "touched_ge10": 41
+  },
+  "scene0486_00|stage20": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0486_00|stage40": {
+   "touched": 29,
+   "touched_ge10": 28
+  },
+  "scene0486_00|stage60": {
+   "touched": 44,
+   "touched_ge10": 43
+  },
+  "scene0486_00|stage80": {
+   "touched": 49,
+   "touched_ge10": 49
+  },
+  "scene0486_00|stage100": {
+   "touched": 49,
+   "touched_ge10": 49
+  },
+  "scene0492_00|stage20": {
+   "touched": 12,
+   "touched_ge10": 12
+  },
+  "scene0492_00|stage40": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0492_00|stage60": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0492_00|stage80": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0492_00|stage100": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0508_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 18
+  },
+  "scene0508_00|stage40": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0508_00|stage60": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0508_00|stage80": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0508_00|stage100": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0504_00|stage20": {
+   "touched": 15,
+   "touched_ge10": 12
+  },
+  "scene0504_00|stage40": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0504_00|stage60": {
+   "touched": 31,
+   "touched_ge10": 31
+  },
+  "scene0504_00|stage80": {
+   "touched": 32,
+   "touched_ge10": 32
+  },
+  "scene0504_00|stage100": {
+   "touched": 32,
+   "touched_ge10": 32
+  },
+  "scene0510_00|stage20": {
+   "touched": 29,
+   "touched_ge10": 28
+  },
+  "scene0510_00|stage40": {
+   "touched": 45,
+   "touched_ge10": 43
+  },
+  "scene0510_00|stage60": {
+   "touched": 57,
+   "touched_ge10": 53
+  },
+  "scene0510_00|stage80": {
+   "touched": 67,
+   "touched_ge10": 64
+  },
+  "scene0510_00|stage100": {
+   "touched": 69,
+   "touched_ge10": 66
+  },
+  "scene0514_00|stage20": {
+   "touched": 11,
+   "touched_ge10": 10
+  },
+  "scene0514_00|stage40": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0514_00|stage60": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0514_00|stage80": {
+   "touched": 23,
+   "touched_ge10": 23
+  },
+  "scene0514_00|stage100": {
+   "touched": 23,
+   "touched_ge10": 23
+  },
+  "scene0523_00|stage20": {
+   "touched": 12,
+   "touched_ge10": 10
+  },
+  "scene0523_00|stage40": {
+   "touched": 15,
+   "touched_ge10": 13
+  },
+  "scene0523_00|stage60": {
+   "touched": 21,
+   "touched_ge10": 19
+  },
+  "scene0523_00|stage80": {
+   "touched": 27,
+   "touched_ge10": 24
+  },
+  "scene0523_00|stage100": {
+   "touched": 30,
+   "touched_ge10": 29
+  },
+  "scene0518_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 18
+  },
+  "scene0518_00|stage40": {
+   "touched": 21,
+   "touched_ge10": 20
+  },
+  "scene0518_00|stage60": {
+   "touched": 22,
+   "touched_ge10": 21
+  },
+  "scene0518_00|stage80": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0518_00|stage100": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0539_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 18
+  },
+  "scene0539_00|stage40": {
+   "touched": 24,
+   "touched_ge10": 23
+  },
+  "scene0539_00|stage60": {
+   "touched": 36,
+   "touched_ge10": 35
+  },
+  "scene0539_00|stage80": {
+   "touched": 42,
+   "touched_ge10": 42
+  },
+  "scene0539_00|stage100": {
+   "touched": 43,
+   "touched_ge10": 43
+  },
+  "scene0521_00|stage20": {
+   "touched": 26,
+   "touched_ge10": 24
+  },
+  "scene0521_00|stage40": {
+   "touched": 40,
+   "touched_ge10": 38
+  },
+  "scene0521_00|stage60": {
+   "touched": 51,
+   "touched_ge10": 50
+  },
+  "scene0521_00|stage80": {
+   "touched": 54,
+   "touched_ge10": 54
+  },
+  "scene0521_00|stage100": {
+   "touched": 54,
+   "touched_ge10": 54
+  },
+  "scene0534_00|stage20": {
+   "touched": 14,
+   "touched_ge10": 13
+  },
+  "scene0534_00|stage40": {
+   "touched": 26,
+   "touched_ge10": 24
+  },
+  "scene0534_00|stage60": {
+   "touched": 34,
+   "touched_ge10": 31
+  },
+  "scene0534_00|stage80": {
+   "touched": 34,
+   "touched_ge10": 34
+  },
+  "scene0534_00|stage100": {
+   "touched": 34,
+   "touched_ge10": 34
+  },
+  "scene0541_00|stage20": {
+   "touched": 9,
+   "touched_ge10": 9
+  },
+  "scene0541_00|stage40": {
+   "touched": 24,
+   "touched_ge10": 23
+  },
+  "scene0541_00|stage60": {
+   "touched": 33,
+   "touched_ge10": 32
+  },
+  "scene0541_00|stage80": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0541_00|stage100": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0550_00|stage20": {
+   "touched": 20,
+   "touched_ge10": 16
+  },
+  "scene0550_00|stage40": {
+   "touched": 24,
+   "touched_ge10": 21
+  },
+  "scene0550_00|stage60": {
+   "touched": 26,
+   "touched_ge10": 25
+  },
+  "scene0550_00|stage80": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0550_00|stage100": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0547_00|stage20": {
+   "touched": 17,
+   "touched_ge10": 15
+  },
+  "scene0547_00|stage40": {
+   "touched": 37,
+   "touched_ge10": 34
+  },
+  "scene0547_00|stage60": {
+   "touched": 52,
+   "touched_ge10": 50
+  },
+  "scene0547_00|stage80": {
+   "touched": 54,
+   "touched_ge10": 54
+  },
+  "scene0547_00|stage100": {
+   "touched": 54,
+   "touched_ge10": 54
+  },
+  "scene0563_00|stage20": {
+   "touched": 15,
+   "touched_ge10": 14
+  },
+  "scene0563_00|stage40": {
+   "touched": 15,
+   "touched_ge10": 15
+  },
+  "scene0563_00|stage60": {
+   "touched": 17,
+   "touched_ge10": 16
+  },
+  "scene0563_00|stage80": {
+   "touched": 24,
+   "touched_ge10": 23
+  },
+  "scene0563_00|stage100": {
+   "touched": 24,
+   "touched_ge10": 23
+  },
+  "scene0556_00|stage20": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0556_00|stage40": {
+   "touched": 26,
+   "touched_ge10": 25
+  },
+  "scene0556_00|stage60": {
+   "touched": 35,
+   "touched_ge10": 34
+  },
+  "scene0556_00|stage80": {
+   "touched": 41,
+   "touched_ge10": 41
+  },
+  "scene0556_00|stage100": {
+   "touched": 41,
+   "touched_ge10": 41
+  },
+  "scene0571_00|stage20": {
+   "touched": 14,
+   "touched_ge10": 14
+  },
+  "scene0571_00|stage40": {
+   "touched": 20,
+   "touched_ge10": 19
+  },
+  "scene0571_00|stage60": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0571_00|stage80": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0571_00|stage100": {
+   "touched": 30,
+   "touched_ge10": 30
+  },
+  "scene0565_00|stage20": {
+   "touched": 23,
+   "touched_ge10": 20
+  },
+  "scene0565_00|stage40": {
+   "touched": 31,
+   "touched_ge10": 29
+  },
+  "scene0565_00|stage60": {
+   "touched": 37,
+   "touched_ge10": 36
+  },
+  "scene0565_00|stage80": {
+   "touched": 41,
+   "touched_ge10": 41
+  },
+  "scene0565_00|stage100": {
+   "touched": 41,
+   "touched_ge10": 41
+  },
+  "scene0574_00|stage20": {
+   "touched": 5,
+   "touched_ge10": 5
+  },
+  "scene0574_00|stage40": {
+   "touched": 14,
+   "touched_ge10": 13
+  },
+  "scene0574_00|stage60": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0574_00|stage80": {
+   "touched": 26,
+   "touched_ge10": 24
+  },
+  "scene0574_00|stage100": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0569_00|stage20": {
+   "touched": 27,
+   "touched_ge10": 22
+  },
+  "scene0569_00|stage40": {
+   "touched": 28,
+   "touched_ge10": 26
+  },
+  "scene0569_00|stage60": {
+   "touched": 41,
+   "touched_ge10": 38
+  },
+  "scene0569_00|stage80": {
+   "touched": 43,
+   "touched_ge10": 43
+  },
+  "scene0569_00|stage100": {
+   "touched": 43,
+   "touched_ge10": 43
+  },
+  "scene0581_00|stage20": {
+   "touched": 11,
+   "touched_ge10": 11
+  },
+  "scene0581_00|stage40": {
+   "touched": 23,
+   "touched_ge10": 21
+  },
+  "scene0581_00|stage60": {
+   "touched": 34,
+   "touched_ge10": 32
+  },
+  "scene0581_00|stage80": {
+   "touched": 41,
+   "touched_ge10": 40
+  },
+  "scene0581_00|stage100": {
+   "touched": 41,
+   "touched_ge10": 41
+  },
+  "scene0597_00|stage20": {
+   "touched": 12,
+   "touched_ge10": 12
+  },
+  "scene0597_00|stage40": {
+   "touched": 25,
+   "touched_ge10": 24
+  },
+  "scene0597_00|stage60": {
+   "touched": 32,
+   "touched_ge10": 31
+  },
+  "scene0597_00|stage80": {
+   "touched": 40,
+   "touched_ge10": 40
+  },
+  "scene0597_00|stage100": {
+   "touched": 40,
+   "touched_ge10": 40
+  },
+  "scene0584_00|stage20": {
+   "touched": 31,
+   "touched_ge10": 21
+  },
+  "scene0584_00|stage40": {
+   "touched": 38,
+   "touched_ge10": 28
+  },
+  "scene0584_00|stage60": {
+   "touched": 40,
+   "touched_ge10": 38
+  },
+  "scene0584_00|stage80": {
+   "touched": 40,
+   "touched_ge10": 39
+  },
+  "scene0584_00|stage100": {
+   "touched": 40,
+   "touched_ge10": 39
+  },
+  "scene0593_00|stage20": {
+   "touched": 15,
+   "touched_ge10": 15
+  },
+  "scene0593_00|stage40": {
+   "touched": 29,
+   "touched_ge10": 27
+  },
+  "scene0593_00|stage60": {
+   "touched": 33,
+   "touched_ge10": 32
+  },
+  "scene0593_00|stage80": {
+   "touched": 34,
+   "touched_ge10": 34
+  },
+  "scene0593_00|stage100": {
+   "touched": 34,
+   "touched_ge10": 34
+  },
+  "scene0601_00|stage20": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0601_00|stage40": {
+   "touched": 20,
+   "touched_ge10": 20
+  },
+  "scene0601_00|stage60": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0601_00|stage80": {
+   "touched": 36,
+   "touched_ge10": 36
+  },
+  "scene0601_00|stage100": {
+   "touched": 36,
+   "touched_ge10": 36
+  },
+  "scene0612_00|stage20": {
+   "touched": 17,
+   "touched_ge10": 16
+  },
+  "scene0612_00|stage40": {
+   "touched": 24,
+   "touched_ge10": 24
+  },
+  "scene0612_00|stage60": {
+   "touched": 31,
+   "touched_ge10": 30
+  },
+  "scene0612_00|stage80": {
+   "touched": 33,
+   "touched_ge10": 32
+  },
+  "scene0612_00|stage100": {
+   "touched": 33,
+   "touched_ge10": 32
+  },
+  "scene0605_00|stage20": {
+   "touched": 17,
+   "touched_ge10": 16
+  },
+  "scene0605_00|stage40": {
+   "touched": 22,
+   "touched_ge10": 21
+  },
+  "scene0605_00|stage60": {
+   "touched": 26,
+   "touched_ge10": 26
+  },
+  "scene0605_00|stage80": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0605_00|stage100": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0625_00|stage20": {
+   "touched": 9,
+   "touched_ge10": 8
+  },
+  "scene0625_00|stage40": {
+   "touched": 14,
+   "touched_ge10": 14
+  },
+  "scene0625_00|stage60": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0625_00|stage80": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0625_00|stage100": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0620_00|stage20": {
+   "touched": 6,
+   "touched_ge10": 6
+  },
+  "scene0620_00|stage40": {
+   "touched": 11,
+   "touched_ge10": 11
+  },
+  "scene0620_00|stage60": {
+   "touched": 12,
+   "touched_ge10": 12
+  },
+  "scene0620_00|stage80": {
+   "touched": 14,
+   "touched_ge10": 14
+  },
+  "scene0620_00|stage100": {
+   "touched": 14,
+   "touched_ge10": 14
+  },
+  "scene0606_00|stage20": {
+   "touched": 18,
+   "touched_ge10": 18
+  },
+  "scene0606_00|stage40": {
+   "touched": 31,
+   "touched_ge10": 30
+  },
+  "scene0606_00|stage60": {
+   "touched": 38,
+   "touched_ge10": 36
+  },
+  "scene0606_00|stage80": {
+   "touched": 38,
+   "touched_ge10": 38
+  },
+  "scene0606_00|stage100": {
+   "touched": 38,
+   "touched_ge10": 38
+  },
+  "scene0633_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 17
+  },
+  "scene0633_00|stage40": {
+   "touched": 26,
+   "touched_ge10": 25
+  },
+  "scene0633_00|stage60": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0633_00|stage80": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0633_00|stage100": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0628_00|stage20": {
+   "touched": 8,
+   "touched_ge10": 8
+  },
+  "scene0628_00|stage40": {
+   "touched": 16,
+   "touched_ge10": 15
+  },
+  "scene0628_00|stage60": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0628_00|stage80": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0628_00|stage100": {
+   "touched": 22,
+   "touched_ge10": 22
+  },
+  "scene0652_00|stage20": {
+   "touched": 12,
+   "touched_ge10": 12
+  },
+  "scene0652_00|stage40": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0652_00|stage60": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0652_00|stage80": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0652_00|stage100": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0644_00|stage20": {
+   "touched": 47,
+   "touched_ge10": 39
+  },
+  "scene0644_00|stage40": {
+   "touched": 54,
+   "touched_ge10": 50
+  },
+  "scene0644_00|stage60": {
+   "touched": 54,
+   "touched_ge10": 53
+  },
+  "scene0644_00|stage80": {
+   "touched": 63,
+   "touched_ge10": 63
+  },
+  "scene0644_00|stage100": {
+   "touched": 63,
+   "touched_ge10": 63
+  },
+  "scene0654_00|stage20": {
+   "touched": 14,
+   "touched_ge10": 13
+  },
+  "scene0654_00|stage40": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0654_00|stage60": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0654_00|stage80": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0654_00|stage100": {
+   "touched": 29,
+   "touched_ge10": 29
+  },
+  "scene0629_00|stage20": {
+   "touched": 15,
+   "touched_ge10": 15
+  },
+  "scene0629_00|stage40": {
+   "touched": 25,
+   "touched_ge10": 25
+  },
+  "scene0629_00|stage60": {
+   "touched": 31,
+   "touched_ge10": 30
+  },
+  "scene0629_00|stage80": {
+   "touched": 32,
+   "touched_ge10": 31
+  },
+  "scene0629_00|stage100": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0664_00|stage20": {
+   "touched": 10,
+   "touched_ge10": 10
+  },
+  "scene0664_00|stage40": {
+   "touched": 14,
+   "touched_ge10": 14
+  },
+  "scene0664_00|stage60": {
+   "touched": 20,
+   "touched_ge10": 20
+  },
+  "scene0664_00|stage80": {
+   "touched": 24,
+   "touched_ge10": 23
+  },
+  "scene0664_00|stage100": {
+   "touched": 25,
+   "touched_ge10": 25
+  },
+  "scene0661_00|stage20": {
+   "touched": 11,
+   "touched_ge10": 10
+  },
+  "scene0661_00|stage40": {
+   "touched": 19,
+   "touched_ge10": 18
+  },
+  "scene0661_00|stage60": {
+   "touched": 20,
+   "touched_ge10": 19
+  },
+  "scene0661_00|stage80": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0661_00|stage100": {
+   "touched": 21,
+   "touched_ge10": 21
+  },
+  "scene0674_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0674_00|stage40": {
+   "touched": 25,
+   "touched_ge10": 24
+  },
+  "scene0674_00|stage60": {
+   "touched": 25,
+   "touched_ge10": 25
+  },
+  "scene0674_00|stage80": {
+   "touched": 25,
+   "touched_ge10": 25
+  },
+  "scene0674_00|stage100": {
+   "touched": 25,
+   "touched_ge10": 25
+  },
+  "scene0681_00|stage20": {
+   "touched": 13,
+   "touched_ge10": 12
+  },
+  "scene0681_00|stage40": {
+   "touched": 15,
+   "touched_ge10": 14
+  },
+  "scene0681_00|stage60": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0681_00|stage80": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0681_00|stage100": {
+   "touched": 16,
+   "touched_ge10": 16
+  },
+  "scene0677_00|stage20": {
+   "touched": 12,
+   "touched_ge10": 12
+  },
+  "scene0677_00|stage40": {
+   "touched": 26,
+   "touched_ge10": 25
+  },
+  "scene0677_00|stage60": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0677_00|stage80": {
+   "touched": 35,
+   "touched_ge10": 34
+  },
+  "scene0677_00|stage100": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0672_00|stage20": {
+   "touched": 20,
+   "touched_ge10": 18
+  },
+  "scene0672_00|stage40": {
+   "touched": 23,
+   "touched_ge10": 22
+  },
+  "scene0672_00|stage60": {
+   "touched": 26,
+   "touched_ge10": 25
+  },
+  "scene0672_00|stage80": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0672_00|stage100": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0685_00|stage20": {
+   "touched": 9,
+   "touched_ge10": 8
+  },
+  "scene0685_00|stage40": {
+   "touched": 13,
+   "touched_ge10": 13
+  },
+  "scene0685_00|stage60": {
+   "touched": 17,
+   "touched_ge10": 17
+  },
+  "scene0685_00|stage80": {
+   "touched": 20,
+   "touched_ge10": 20
+  },
+  "scene0685_00|stage100": {
+   "touched": 20,
+   "touched_ge10": 20
+  },
+  "scene0688_00|stage20": {
+   "touched": 15,
+   "touched_ge10": 14
+  },
+  "scene0688_00|stage40": {
+   "touched": 23,
+   "touched_ge10": 23
+  },
+  "scene0688_00|stage60": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0688_00|stage80": {
+   "touched": 36,
+   "touched_ge10": 36
+  },
+  "scene0688_00|stage100": {
+   "touched": 36,
+   "touched_ge10": 36
+  },
+  "scene0695_00|stage20": {
+   "touched": 9,
+   "touched_ge10": 9
+  },
+  "scene0695_00|stage40": {
+   "touched": 24,
+   "touched_ge10": 22
+  },
+  "scene0695_00|stage60": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0695_00|stage80": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0695_00|stage100": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0697_00|stage20": {
+   "touched": 19,
+   "touched_ge10": 19
+  },
+  "scene0697_00|stage40": {
+   "touched": 35,
+   "touched_ge10": 35
+  },
+  "scene0697_00|stage60": {
+   "touched": 37,
+   "touched_ge10": 37
+  },
+  "scene0697_00|stage80": {
+   "touched": 37,
+   "touched_ge10": 37
+  },
+  "scene0697_00|stage100": {
+   "touched": 37,
+   "touched_ge10": 37
+  },
+  "scene0704_00|stage20": {
+   "touched": 18,
+   "touched_ge10": 17
+  },
+  "scene0704_00|stage40": {
+   "touched": 25,
+   "touched_ge10": 25
+  },
+  "scene0704_00|stage60": {
+   "touched": 27,
+   "touched_ge10": 27
+  },
+  "scene0704_00|stage80": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0704_00|stage100": {
+   "touched": 28,
+   "touched_ge10": 28
+  },
+  "scene0698_00|stage20": {
+   "touched": 14,
+   "touched_ge10": 14
+  },
+  "scene0698_00|stage40": {
+   "touched": 37,
+   "touched_ge10": 35
+  },
+  "scene0698_00|stage60": {
+   "touched": 46,
+   "touched_ge10": 43
+  },
+  "scene0698_00|stage80": {
+   "touched": 48,
+   "touched_ge10": 46
+  },
+  "scene0698_00|stage100": {
+   "touched": 48,
+   "touched_ge10": 48
+  },
+  "scene0706_00|stage20": {
+   "touched": 17,
+   "touched_ge10": 16
+  },
+  "scene0706_00|stage40": {
+   "touched": 32,
+   "touched_ge10": 29
+  },
+  "scene0706_00|stage60": {
+   "touched": 33,
+   "touched_ge10": 32
+  },
+  "scene0706_00|stage80": {
+   "touched": 33,
+   "touched_ge10": 33
+  },
+  "scene0706_00|stage100": {
+   "touched": 33,
+   "touched_ge10": 33
+  }
+ }
+}

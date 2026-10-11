@@ -547,6 +547,68 @@ def table7() -> None:
 
 
 # --------------------------------------------------------------------------- #
+# Table 14  region-control verification（B1.4）
+# --------------------------------------------------------------------------- #
+def table14() -> None:
+    """两个区域对照到底是什么：覆盖率、空间跨度、连通性、触及实例数。"""
+    path = TAB / "region_control_stats.json"
+    if not path.exists():
+        print("  [跳过 table14] 缺少 region_control_stats.json，请先跑 "
+              "scripts/analyze_region_controls.py")
+        return
+    st = read_json(path)["stages"]
+    labels = [("20", "20\\%"), ("40", "40\\%"), ("60", "60\\%"), ("80", "80\\%"),
+              ("final", "end")]
+    rows = []
+    for tag, lab in labels:
+        s = st[tag]
+        rows.append([lab, f"{100 * s['coverage']:.1f}",
+                     f"{s['radius_traj']:.2f} / {s['radius_contig']:.2f} / "
+                     f"{s['radius_scat']:.2f}",
+                     f"{s['components_contig_single_pct']:.0f}",
+                     f"{s['inst_traj']:.0f} / {s['inst_contig']:.0f} / "
+                     f"{s['inst_scat']:.0f}"])
+    header = ["Stage", "Coverage (\\%)", "Spread: traj / contig / scat",
+              "Single-comp.\\ (\\%)", "Instances: traj / contig / scat"]
+
+    # 表注里的相关系数也从数据算
+    gaps, span_gaps, inst_gaps = [], [], []
+    for t in ("v3b", "bpartial_a"):
+        rv = read_json(TAB / f"region_variants_{t}.json")
+        for tag in ("20", "40", "60", "80", "final"):
+            if tag not in rv["stages"]:
+                continue
+            gaps.append(rv["stages"][tag]["contrasts"]["contig - scat"]["value"])
+            span_gaps.append(st[tag]["radius_scat"] - st[tag]["radius_contig"])
+            inst_gaps.append(st[tag]["inst_scat"] - st[tag]["inst_contig"])
+    r_span = float(np.corrcoef(gaps, span_gaps)[0, 1])
+    r_inst = float(np.corrcoef(gaps, inst_gaps)[0, 1])
+    r_cov = float(np.corrcoef(span_gaps, inst_gaps)[0, 1])
+    inst_scene = float(np.median([st[tag]["n_instances_scene"] for tag in st]))
+    notes = ("What the two noise-free controls actually are, re-derived from the mesh: "
+             "coverage is the fraction of the scene's 5\\,cm mesh voxels the region "
+             "occupies and matches the trajectory's own coverage exactly for every "
+             "scene and stage (max deviation 0). \\emph{Spread} is the median distance "
+             "from a sampled point to that cloud's centroid, in units where the scene "
+             "radius is 1; the scattered subset is about twice the contiguous patch at "
+             "20\\% coverage but converges to it by the end of the trajectory, because a "
+             "large contiguous patch necessarily covers most of a room. \\emph{Instances} "
+             "counts how many annotated instances the region touches (median per scene of "
+             f"a median of {inst_scene:.0f} instances); the scattered subset touches "
+             "essentially all of them at every stage. This is the limit of the comparison: "
+             f"the contig$-$scat R@1 gap tracks the spread gap ($r={r_span:.2f}$ over the "
+             f"ten (stage, student) cells) but equally tracks the instance gap "
+             f"($r={r_inst:.2f}$), and the two covariates are collinear ($r={r_cov:.2f}$). "
+             "We therefore claim that \\emph{localised} observations lose to spread ones, "
+             "and leave separating spatial spread from object diversity to a control that "
+             "matches both (\\S\\ref{sec:discussion}).")
+    tex = booktabs("Verification of the two region controls: coverage, spread, "
+                   "connectivity and instance coverage.", "tab:regionstats", header, rows,
+                   "lcrcc", notes, font="\\footnotesize", full_width=True)
+    write("table14_region_controls", tex, rows, header)
+
+
+# --------------------------------------------------------------------------- #
 # Table 8  reliability references（Batch-0 0.3）
 # --------------------------------------------------------------------------- #
 def table8() -> None:
@@ -705,6 +767,16 @@ def table11() -> None:
                          cell("contig - scat"), cell("stage - contig")])
     header = ["Stage", "Model", "trajectory", "contiguous", "scattered",
               "contig $-$ scat", "stage $-$ contig"]
+    # 表注里的数字全部从落盘结果算出来，避免以后再次和表格脱节
+    gaps = [abs(data[t]["stages"][tag]["contrasts"]["contig - scat"]["value"])
+            for t in data for tag in data[t]["stages"]]
+    gap_lo, gap_hi = min(gaps), max(gaps)
+    cells_all, cells_sig = 0, 0
+    for t in data:
+        for tag in data[t]["stages"]:
+            c = data[t]["stages"][tag]["contrasts"]["stage - contig"]["ci95"]
+            cells_all += 1
+            cells_sig += int(c[0] > 0 or c[1] < 0)
     notes = ("R@1 (\\%) for the same 2048-point, noise-free budget under three ways of "
              "choosing the observed region: the trajectory's own region, a random "
              "\\emph{contiguous} region grown to the same voxel count, and a random "
@@ -713,12 +785,19 @@ def table11() -> None:
              "contrasts are paired scene-cluster bootstrap intervals (B=2000, "
              "$^{\\dagger}$ marks an interval excluding zero). A contiguous observation is "
              "the hardest condition and a scattered one the easiest, near the full-scene "
-             "level (10.7--11.4\\%): what costs retrieval is that the observed points form one "
-             "local patch rather than being spread over the scene, not which particular "
-             "patch was seen. The pattern is identical in both students: the "
-             "contiguous-versus-scattered gap is 6.3--7.7 points and excludes zero in all "
-             "ten (stage, student) cells, while the trajectory beats a random contiguous "
-             "patch in nine of ten.")
+             "level (10.7--11.4\\%), and the trajectory sits with the contiguous control, "
+             "not with the scattered one. The contiguous-versus-scattered gap is "
+             f"{gap_lo:.1f}--{gap_hi:.1f} points and excludes zero in all ten "
+             "(stage, student) cells, so a localised sample is reliably worse at the same "
+             "budget and the same coverage. Against a coverage-matched \\emph{contiguous} "
+             f"patch the trajectory is indistinguishable in {cells_all - cells_sig} of the "
+             f"{cells_all} cells and significantly worse in {cells_sig} "
+             "(80\\% and end, both students), so the region the "
+             "trajectory happens to cover is not what identifies it at low and mid "
+             "coverage. Table~\\ref{tab:regionstats} reports what the two controls "
+             "actually are: the same coverage to the fourth decimal, 96--99\\% of contiguous "
+             "regions in a single connected component, and the caveat that the scattered "
+             "subset is both more spread out and touches more distinct instances.")
     tex = booktabs("Region choice versus spatial layout: three controls at an identical "
                    "budget.", "tab:regionvar", header, rows, "lrrrrrrr", notes,
                    font="\\footnotesize", full_width=True)
@@ -826,6 +905,7 @@ def main() -> None:
     table11()
     table12()
     table13()
+    table14()
     write_combined_check()
     print(f"\n全部写入 {OUT}")
 

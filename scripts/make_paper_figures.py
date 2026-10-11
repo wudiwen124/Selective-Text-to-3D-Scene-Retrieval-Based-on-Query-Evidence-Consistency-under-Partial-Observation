@@ -433,6 +433,91 @@ def fig7_risk_coverage(dump: dict, outdir: Path) -> None:
 
 
 # --------------------------------------------------------------------------- #
+# Fig.8  region controls under the microscope（B1.4 核查图）
+# --------------------------------------------------------------------------- #
+def fig8_region_controls(outdir: Path, scenes_in: tuple[str, ...] = ("scene0001_00",
+                                                                    "scene0593_00"),
+                         draw: int = 1) -> None:
+    """同一个 2048 点预算下的三个条件：轨迹 / 同覆盖率连续块 / 同覆盖率散点。
+
+    这不是"结果图"，是**核查图**：每个场景三行，用完全相同的坐标范围与灰色完整场景
+    作底。读者可以自己看"连续小块"和"铺满场景"差在哪里，以及覆盖率升高后
+    两者是否还分得开（实测 20% 档中位半径 0.28 vs 0.57，80% 档 0.52 vs 0.57）。
+    """
+    packed = np.load(ROOT / "data" / "processed" / "region_variants_packed.npy",
+                     mmap_mode="r")
+    meta = json.loads((ROOT / "data" / "processed" / "region_variants_packed.keys.json")
+                      .read_text(encoding="utf-8"))
+    keys, scenes = meta["keys"], [str(s) for s in meta["scenes"]]
+    clouds = np.load(ROOT / "data" / "interim" / "cloud_cache.npz", allow_pickle=True)
+    split_map = gallery_split_map()
+    stages = ("20", "40", "60", "80", "final")
+
+    def full_scene(scene: str) -> np.ndarray:
+        split = split_map.get(scene, "train")
+        if scene not in [str(s) for s in clouds[f"{split}_scenes"]]:
+            split = "val" if split == "train" else "train"
+        row = [str(s) for s in clouds[f"{split}_scenes"]].index(scene)
+        return np.concatenate([clouds[f"{split}_xyz"][row, 0],
+                               clouds[f"{split}_rgb"][row, 0]], -1)
+
+    fulls = {s: full_scene(s) for s in scenes_in}
+    lo, hi = _cube_limits(*fulls.values())
+    span = np.maximum(hi - lo, 1e-6)
+    aspect = span / span.max()
+
+    rows = []
+    for scene in scenes_in:
+        gi = scenes.index(scene)
+        part = np.load(ROOT / "data" / "processed" / "partial_clouds" / f"{scene}.npz")
+        traj = [np.asarray(part["final_xyz"] if st == "final" else part[f"stage{st}_xyz"])
+                for st in stages]
+        contig = [np.asarray(packed[gi, keys.index(f"contig{draw}_{st}")])[:, :3]
+                  for st in stages]
+        scat = [np.asarray(packed[gi, keys.index(f"scat{draw}_{st}")])[:, :3]
+                for st in stages]
+        rows += [(scene, "trajectory\n(real scan)", C["stage"], traj),
+                 (scene, "contiguous\n(same coverage)", C["clean"], contig),
+                 (scene, "scattered\n(same coverage)", C["rand"], scat)]
+
+    n_rows = len(rows)
+    fig = plt.figure(figsize=(7.2, 1.45 * n_rows + 0.5))
+    for r, (scene, label, col, series) in enumerate(rows):
+        bg = fulls[scene][:: max(1, len(fulls[scene]) // 5000)]
+        for c, st in enumerate(stages):
+            ax = fig.add_subplot(n_rows, 5, r * 5 + c + 1, projection="3d")
+            ax.scatter(bg[:, 0], bg[:, 1], bg[:, 2], s=0.2, c="#dcdcdc",
+                       marker=".", linewidths=0, alpha=0.5, rasterized=True)
+            pts = series[c]
+            ax.scatter(pts[:, 0], pts[:, 1], pts[:, 2], s=0.6, c=col,
+                       marker=".", linewidths=0, alpha=0.95, rasterized=True)
+            for setter, bounds in ((ax.set_xlim, (lo[0], hi[0])),
+                                   (ax.set_ylim, (lo[1], hi[1])),
+                                   (ax.set_zlim, (lo[2], hi[2]))):
+                setter(*bounds)
+            for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
+                axis.set_ticklabels([])
+                axis.set_ticks([])
+                axis.pane.set_facecolor((1, 1, 1, 0))
+                axis.pane.set_edgecolor("#cccccc")
+                axis.line.set_color("#cccccc")
+            ax.set_box_aspect(tuple(aspect))
+            ax.view_init(elev=16, azim=-62)
+            ax.grid(False)
+            if r == 0:
+                ax.set_title("end" if st == "final" else STAGE_LABEL[f"stage{st}"],
+                             fontsize=7.5, pad=-2)
+            if c == 0:
+                ax.text2D(-0.16, 0.5, label, transform=ax.transAxes, rotation=90,
+                          va="center", ha="center", fontsize=6.4, color=col)
+                ax.text2D(-0.62, 0.5, scene, transform=ax.transAxes, rotation=90,
+                          va="center", ha="center", fontsize=6.4, color="#444444")
+    fig.subplots_adjust(left=0.055, right=0.995, top=0.965, bottom=0.005,
+                        wspace=0.0, hspace=0.02)
+    save(fig, "fig8_region_controls", outdir)
+
+
+# --------------------------------------------------------------------------- #
 # Fig.6  error taxonomy
 # --------------------------------------------------------------------------- #
 def fig6_taxonomy(outdir: Path) -> None:
@@ -499,6 +584,7 @@ def main() -> None:
     fig5_continuous(pretest_fine["visibility_curve"], pretest["visibility_curve"], outdir)
     fig6_taxonomy(outdir)
     fig7_risk_coverage(dump, outdir)
+    fig8_region_controls(outdir)
     print(f"\n全部写入 {outdir}")
 
 

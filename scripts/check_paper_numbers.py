@@ -191,6 +191,27 @@ def lub(key: str, subset: str = "all") -> float:
 RV = read_json(TAB / "region_variants_v3b.json") if (TAB / "region_variants_v3b.json").exists() else {}
 RV_BPA = read_json(TAB / "region_variants_bpartial_a.json") \
     if (TAB / "region_variants_bpartial_a.json").exists() else {}
+RC = read_json(TAB / "region_control_stats.json")["stages"] \
+    if (TAB / "region_control_stats.json").exists() else {}
+
+
+def rc(stage: str, key: str) -> float:
+    return float(RC[stage][key])
+
+
+def rc_corr(which: str) -> float:
+    """contig−scat 的 R@1 差距 与 跨度差/实例差 在十个格点上的相关。"""
+    gaps, span, inst = [], [], []
+    for t in ("v3b", "bpartial_a"):
+        rv = read_json(TAB / f"region_variants_{t}.json")
+        for st in ("20", "40", "60", "80", "final"):
+            if st not in rv["stages"]:
+                continue
+            gaps.append(rv["stages"][st]["contrasts"]["contig - scat"]["value"])
+            span.append(rc(st, "radius_scat") - rc(st, "radius_contig"))
+            inst.append(rc(st, "inst_scat") - rc(st, "inst_contig"))
+    a, b = (span, inst) if which == "span_inst" else (gaps, span if which == "span" else inst)
+    return float(np.corrcoef(a, b)[0, 1])
 
 
 def rv_bpa_range(key: str) -> tuple[float, float]:
@@ -400,6 +421,23 @@ CHECKS: list[tuple[str, str, float, int]] = [
     ("标签上界 end（usable）", "51.2", lub("final", "usable"), 1),
     ("标签上界 end 自身单位平均可见度（usable）", "0.82",
      float(LUB["stages"]["final_usable"]["own_units_visible_mean"]), 2),
+    # --- B1.4 区域对照核查 ---
+    ("区域对照覆盖率最大偏差", "0.0", rc("20", "coverage_max_absdiff"), 1),
+    ("单连通分量占比下界（%）", "96", rc("final", "components_contig_single_pct"), 0),
+    ("单连通分量占比上界（%）", "99", rc("20", "components_contig_single_pct"), 0),
+    ("连通分量数下界", "1.01", rc("20", "components_contig_mean"), 2),
+    ("连通分量数上界", "1.05", rc("final", "components_contig_mean"), 2),
+    ("20% 轨迹跨度", "0.34", rc("20", "radius_traj"), 2),
+    ("20% 连续对照跨度", "0.28", rc("20", "radius_contig"), 2),
+    ("20% 散点对照跨度", "0.57", rc("20", "radius_scat"), 2),
+    ("end 轨迹跨度", "0.59", rc("final", "radius_traj"), 2),
+    ("end 连续对照跨度", "0.54", rc("final", "radius_contig"), 2),
+    ("end 散点对照跨度", "0.57", rc("final", "radius_scat"), 2),
+    ("20% 连续对照触及实例", "10", rc("20", "inst_contig"), 0),
+    ("20% 散点对照触及实例", "32", rc("20", "inst_scat"), 0),
+    ("场景实例数中位数", "32", rc("20", "n_instances_scene"), 0),
+    ("contig−scat 与跨度差的相关", "-0.99", rc_corr("span"), 2),
+    ("两个协变量的相关", "1.00", rc_corr("span_inst"), 2),
 ]
 
 # 以"代价区间"形式写在正文里的两处：检查区间字符串与其两端点

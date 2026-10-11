@@ -86,6 +86,26 @@ selective prediction, ScanNet.
 \input{tables/table12_depth_source}
 \input{tables/table13_label_upper_bound}
 
+% 支撑材料（B1.4 核查）：B2 会把这两块正式移入附录；放在这里是为了让图表编号
+% 与正文叙述的顺序一致（正文在 §6 引用）。
+\input{tables/table14_region_controls}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig8_region_controls}
+  \caption{The two region controls, drawn against the full scene (light grey).
+  Rows are the three ways of spending the same 2048-point budget at the same
+  coverage---the real trajectory, a coverage-matched contiguous patch, and a
+  coverage-matched scattered subset---for two scenes (one whose trajectory hugs a
+  single wall, one whose early trajectory is a single corner); columns are the
+  coverage stages. The contiguous patch is one connected blob that grows and, at
+  80\% and end, necessarily fills most of the room; the scattered subset is spread
+  over the scene from the start. This is the figure that justifies calling the
+  contig$-$scat contrast a \emph{layout} contrast, and
+  Table~\ref{tab:regionstats} quantifies it.}
+  \label{fig:regionctl}
+\end{figure*}
+
 \section*{Data and code availability}
 The protocol code, configuration, audit tables and analysis scripts are
 released under Apache-2.0. ScanNet \cite{dai2017scannet} forbids

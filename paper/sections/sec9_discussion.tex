@@ -84,6 +84,17 @@ and the trajectory is a human scan rather than a robot exploration policy. The
 protocol is therefore a controlled model of partial observation, not a
 simulation of deployment.
 
+\textbf{Spread versus object diversity.} The two region controls of
+\S\ref{sec:diagnosis1} are coverage-matched, but at low coverage the scattered
+subset is also spread out \emph{and} touches three times as many distinct
+instances, and the two covariates move together across stages
+(Table~\ref{tab:regionstats}). The claim we can defend is that a localised sample
+loses to a spread one; separating "the points are spread" from "the sample touches
+more objects" needs a third control that matches instance coverage---for example a
+scattered subset restricted to the same instance set as the contiguous patch, at
+the same budget. We did not run it, and we report the collinearity rather than
+resolving it in favour of the more attractive explanation.
+
 \textbf{Annotation gap.} Roughly three quarters of the queries are not fully
 groundable against ScanNet's annotation, which is why we report the usable
 subset alongside every decisive comparison. The usable subset carries its own

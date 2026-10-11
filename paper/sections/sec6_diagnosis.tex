@@ -83,6 +83,29 @@ secondary role at low and mid coverage.
 Standard deviations over the five draws are 0.4--1.1 points, so a single random
 draw could have moved a conclusion by about a point; this is why we average five.
 
+\textbf{What the controls are, and what they are not.} Because the whole argument
+rests on these two controls, we re-derived them from the mesh rather than trusting
+the generator (Table~\ref{tab:regionstats}, Fig.~\ref{fig:regionctl}). Coverage is
+exact: the contiguous and scattered regions occupy the same number of mesh voxels
+as the trajectory observed, and the two coverages agree with the trajectory's own
+to the last decimal in every scene and stage (maximum deviation 0.0). The
+contiguous region really is contiguous: 96--99\% of the five-draw regions are a
+single 26-connected component (mean 1.01--1.05 components). Spread separates them
+at low coverage and stops separating them late: as a median distance to the
+cloud's own centroid (scene radius $=1$), the trajectory, contiguous and scattered
+clouds measure $0.34/0.28/0.57$ at 20\% coverage but $0.59/0.54/0.57$ at the end,
+because a contiguous patch covering 86\% of a room is necessarily spread out.
+Two consequences follow. First, the contig$-$scat loss tracks exactly how much
+more spread the scattered cloud is: it falls from $-5.4/-5.6$ points at 20\% to
+$-1.2/-1.7$ at the end, and over the ten (stage, student) cells the gap correlates
+at $r=-0.99$ with the spread gap. Second, and this is the limit of the design, the
+scattered subset also touches more distinct annotated instances---10 versus 32 of a
+median of 32 at 20\% coverage---and that gap shrinks with coverage in step with the
+spread gap ($r=1.00$ between the two covariates). We can therefore claim that
+\emph{localised} observations lose to spread ones at the same budget and coverage,
+but this protocol cannot tell spatial spread apart from how many distinct objects
+the sample happens to touch; \S\ref{sec:discussion} lists the control that would.
+
 Taken with the dose--response above, the picture is that the cost of partial
 observation is neither the number of points nor which particular part of the room
 the trajectory covered, but whether the observation is \emph{spatially spread}.

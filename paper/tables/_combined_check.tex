@@ -252,7 +252,7 @@
     end & -5.3 [-11.2, +0.7] & 0.85 & -2.6 [-8.4, +3.8] & 0.85 \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize $V_q(t)$ is the mean visibility of the instances that the query's audited object units refer to, computed by joining the query audit with the per-instance visibility table; it is available for all 367 usable queries at every stage. Within a fixed global coverage stage, queries whose evidence is \emph{more} visible are retrieved \emph{worse}, not better ($^{\dagger}$ marks a 95\% scene-cluster interval excluding zero). Three checks argue against a confound: $V_q$ is uncorrelated with object commonness ($r=-0.13$), query length ($r=0.00$) and length-controlled discriminability ($r=+0.01$); min-visibility and rarest-unit aggregations keep the negative sign; and a within-scene comparison is negative but not significant ($-4.7$ and $-1.3$ points on 34--36 scenes) because few scenes carry four or more usable queries. In the regression of \S\ref{sec:explain}, $V_q$ adds 0.9--1.1\% pseudo-$R^2$ against 0.0--0.2\% for global coverage and 2.3--2.4\% for ambiguity, but its coefficient is not significant once coverage is controlled (the two are collinear). We therefore report this as a negative result: partial-observation failures are not explained by how much of the query's own evidence has been seen.}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize $V_q(t)$ is the mean visibility of the instances that the query's audited object units refer to, computed by joining the query audit with the per-instance visibility table; it is available for all 367 usable queries at every stage. Within a fixed global coverage stage, the point estimate puts queries whose evidence is \emph{more} visible on the \emph{worse} side in all ten (stage, student) cells, but the halves carry 183--185 queries each and only one cell (bpartial\_a at 40\%) has an interval that excludes zero ($^{\dagger}$); we therefore report a failure to detect the hypothesised positive relation, not evidence for the reverse one. The regression on the usable subset agrees: global coverage adds 0.2\% pseudo-$R^2$, $V_q$ a further 0.2\% and length plus ambiguity 1.7\%, and in the full model $V_q$'s coefficient interval crosses zero ($[-0.71,+1.02]$) while the ambiguity coefficient does not.}
 \end{table*}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
@@ -306,7 +306,7 @@
     end & bpartial\_a & 5.60 & 8.91$\pm$0.35 & 10.59$\pm$0.56 & -1.68 [-2.77, -0.62]$^{\dagger}$ & -3.31 [-5.78, -0.91]$^{\dagger}$ \\
     \bottomrule
   \end{tabular}
-  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize R@1 (\%) for the same 2048-point, noise-free budget under three ways of choosing the observed region: the trajectory's own region, a random \emph{contiguous} region grown to the same voxel count, and a random \emph{scattered} subset of the same size. Contiguous values are means over five random regions per scene, with the standard deviation over draws; contrasts are paired scene-cluster bootstrap intervals (B=2000, $^{\dagger}$ marks an interval excluding zero). A contiguous observation is the hardest condition and a scattered one the easiest, near the full-scene level (10.7--11.4\%): what costs retrieval is that the observed points form one local patch rather than being spread over the scene, not which particular patch was seen. The pattern is identical in both students: the contiguous-versus-scattered gap is 6.3--7.7 points and excludes zero in all ten (stage, student) cells, while the trajectory beats a random contiguous patch in nine of ten.}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize R@1 (\%) for the same 2048-point, noise-free budget under three ways of choosing the observed region: the trajectory's own region, a random \emph{contiguous} region grown to the same voxel count, and a random \emph{scattered} subset of the same size. Contiguous values are means over five random regions per scene, with the standard deviation over draws; contrasts are paired scene-cluster bootstrap intervals (B=2000, $^{\dagger}$ marks an interval excluding zero). A contiguous observation is the hardest condition and a scattered one the easiest, near the full-scene level (10.7--11.4\%), and the trajectory sits with the contiguous control, not with the scattered one. The contiguous-versus-scattered gap is 1.2--5.6 points and excludes zero in all ten (stage, student) cells, so a localised sample is reliably worse at the same budget and the same coverage. Against a coverage-matched \emph{contiguous} patch the trajectory is indistinguishable in 6 of the 10 cells and significantly worse in 4 (80\% and end, both students), so the region the trajectory happens to cover is not what identifies it at low and mid coverage. Table~\ref{tab:regionstats} reports what the two controls actually are: the same coverage to the fourth decimal, 96--99\% of contiguous regions in a single connected component, and the caveat that the scattered subset is both more spread out and touches more distinct instances.}
 \end{table*}
 
 % 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
@@ -354,6 +354,27 @@
     \bottomrule
   \end{tabular}
   \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize The label-only reader uses no point cloud at all: a scene is represented by the instances visible at that stage (from the per-instance visibility table) and a query by its audited object units, matched with inverse-document-frequency weights. It is an \emph{oracle-assisted diagnostic baseline}: it reads the annotation, so it has strictly more information than any model consuming a partial cloud, and it is not a strict performance bound. It reaches 20--51\% R@1 where the student reaches 4.7--7.5\%, and it improves monotonically with coverage while the student is nearly flat: the information needed for retrieval is largely present in the observations, and the headroom lies in the representation rather than in the data. The last column shows that no stage has every one of a query's units fully visible, so even a perfect observer works with partially observed evidence.}
+\end{table*}
+
+% 由 scripts/make_paper_tables.py 生成；需要 \usepackage{booktabs}
+\begin{table*}[t]
+  \centering
+  \caption{Verification of the two region controls: coverage, spread, connectivity and instance coverage.}
+  \label{tab:regionstats}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcrcc}
+    \toprule
+    Stage & Coverage (\%) & Spread: traj / contig / scat & Single-comp.\ (\%) & Instances: traj / contig / scat \\
+    \midrule
+    20\% & 20.8 & 0.34 / 0.28 / 0.57 & 99 & 16 / 10 / 32 \\
+    40\% & 40.7 & 0.47 / 0.38 / 0.57 & 97 & 24 / 17 / 32 \\
+    60\% & 60.8 & 0.55 / 0.46 / 0.57 & 97 & 30 / 22 / 32 \\
+    80\% & 80.4 & 0.58 / 0.52 / 0.57 & 97 & 31 / 27 / 32 \\
+    end & 85.9 & 0.59 / 0.54 / 0.57 & 96 & 32 / 29 / 32 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}\parbox{0.98\textwidth}{\footnotesize What the two noise-free controls actually are, re-derived from the mesh: coverage is the fraction of the scene's 5\,cm mesh voxels the region occupies and matches the trajectory's own coverage exactly for every scene and stage (max deviation 0). \emph{Spread} is the median distance from a sampled point to that cloud's centroid, in units where the scene radius is 1; the scattered subset is about twice the contiguous patch at 20\% coverage but converges to it by the end of the trajectory, because a large contiguous patch necessarily covers most of a room. \emph{Instances} counts how many annotated instances the region touches (median per scene of a median of 32 instances); the scattered subset touches essentially all of them at every stage. This is the limit of the comparison: the contig$-$scat R@1 gap tracks the spread gap ($r=-0.99$ over the ten (stage, student) cells) but equally tracks the instance gap ($r=-0.99$), and the two covariates are collinear ($r=1.00$). We therefore claim that \emph{localised} observations lose to spread ones, and leave separating spatial spread from object diversity to a control that matches both (\S\ref{sec:discussion}).}
 \end{table*}
 
 \end{document}
